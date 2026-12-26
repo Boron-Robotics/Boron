@@ -68,6 +68,11 @@ SettingValues SettingValuesOf(const core::ProjectData& p) {
         {Word("setting.progress"), num(r.progress)},
         {Word("setting.progress_around"), on(r.progress_around)},
         {Word("setting.goal_bonus"), num(r.goal_bonus)},
+        {Word("setting.reach"), num(r.reach)},
+        {Word("setting.lift"), num(r.lift)},
+        {Word("setting.object_bonus"), num(r.object_bonus)},
+        {Word("setting.pace"), num(r.pace)},
+        {Word("setting.pace_speed"), num(r.pace_speed)},
         {Word("setting.alive"), num(r.alive)},
         {Word("setting.crash"), num(r.crash_penalty)},
         {Word("setting.clearance"), num(r.clearance)},
@@ -76,6 +81,7 @@ SettingValues SettingValuesOf(const core::ProjectData& p) {
         {Word("setting.smoothness"), num(r.smoothness_penalty)},
         {Word("setting.time"), num(r.time_penalty)},
         {Word("setting.touch"), num(r.touch_penalty)},
+        {Word("setting.hard_landing"), num(r.hard_landing)},
         {Word("card.touch_rules"), chosen ? Say("touch_rule.changed", {{"count", chosen}}) : Word("touch_rule.automatic")},
     };
 }

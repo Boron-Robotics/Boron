@@ -74,7 +74,7 @@ bool LoadEpisode(const std::filesystem::path& file, Episode& out, std::string& o
     std::memcpy(&h, bytes.data(), sizeof(h));
     const size_t rest = bytes.size() - sizeof(h);
     if (h.magic != kMagic || h.parts > kMaxPerFrame || h.objects > kMaxPerFrame || !(h.frame_seconds > 0) ||
-        !std::isfinite(h.frame_seconds) || h.end > static_cast<uint32_t>(EpisodeEnd::Fell) || rest < 4 * size_t{h.objects}) return damaged();
+        !std::isfinite(h.frame_seconds) || h.end >= kEpisodeEnds || rest < 4 * size_t{h.objects}) return damaged();
     const size_t frame = 28 * (size_t{h.parts} + h.objects), data = rest - 4 * size_t{h.objects};
     if (frame == 0 || data == 0 || data % frame != 0) return damaged();
     Episode e;

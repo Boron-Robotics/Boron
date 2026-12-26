@@ -1622,8 +1622,8 @@ function touchTable() {
 }
 function rewardCard() {
   const r = (label, v, top) => numRow(label, v, { min: 0, max: top * 100, smin: 0, smax: top });
-  return withHelp(card('Reward Tuner', r('Progress', 1.5, 5) + chkRow('Around Objects', false) + r('Goal Bonus', 100, 200) + r('Alive', 0, 1) + r('Crash Pen', 35, 100) + r('Clearance', 0.25, 1) + r('Attitude Pen', 0, 1) +
-    r('Effort Pen', 0, 0.2) + r('Smoothness', 0.02, 0.2) + r('Time Pen', 0.01, 0.1) + numRow('Touch Pen', 5, { min: 0, max: 1000, smin: 0, smax: 20 }) + valRow('Touch Rules', '1 changed') + touchTable()));
+  return withHelp(card('Reward Tuner', r('Progress', 1.5, 5) + chkRow('Around Objects', false) + r('Goal Bonus', 100, 200) + r('Pace', 0, 1) + r('Alive', 0, 1) + r('Crash Pen', 35, 100) + r('Clearance', 0.25, 1) + r('Attitude Pen', 0, 1) +
+    r('Effort Pen', 0, 0.2) + r('Smoothness', 0.02, 0.2) + r('Time Pen', 0.01, 0.1) + numRow('Touch Pen', 5, { min: 0, max: 1000, smin: 0, smax: 20 }) + numRow('Hard Landing', 0, { min: 0, max: 100, smin: 0, smax: 10, unit: 'm/s' }) + valRow('Touch Rules', '1 changed') + touchTable()));
 }
 
 // ===================== SETTINGS HELP =====================
@@ -1798,6 +1798,46 @@ const HELP = [
     "default": "100"
    },
    {
+    "id": "reward.reach",
+    "title": "Reach",
+    "text": "For goals that objects have to reach: points per metre that the hand comes closer to the next object, taken back when it moves away. The hand is the Object Tracker that follows the Next Object.",
+    "higher": "Goes to objects sooner.",
+    "lower": "Other rewards matter more.",
+    "default": "0"
+   },
+   {
+    "id": "reward.lift",
+    "title": "Lift",
+    "text": "For goals that objects have to reach: points per metre that an object is lifted, taken back when it goes down again.",
+    "higher": "Picks up sooner, but may hold objects up instead of bringing them.",
+    "lower": "Less pull to pick up.",
+    "default": "0"
+   },
+   {
+    "id": "reward.object_bonus",
+    "title": "Each Object",
+    "text": "For goals that objects have to reach: points for every object that gets into its goal, taken back when it leaves again.",
+    "higher": "Every object counts more.",
+    "lower": "Finishing all of them counts more.",
+    "default": "0"
+   },
+   {
+    "id": "reward.pace",
+    "title": "Pace",
+    "text": "Points for every decision, for moving to the goal at the Pace Speed. Good for walking: slower and faster both give less.",
+    "higher": "Keeps to the speed more.",
+    "lower": "Cares less about how fast it goes.",
+    "default": "0"
+   },
+   {
+    "id": "reward.pace_speed",
+    "title": "Pace Speed",
+    "text": "The speed that Pace pays the most for.",
+    "higher": "Walks faster.",
+    "lower": "Walks slower.",
+    "default": "0.5"
+   },
+   {
     "id": "reward.alive",
     "title": "Alive",
     "text": "Points for every decision without a crash. Good for balancing or hovering.",
@@ -1860,6 +1900,14 @@ const HELP = [
     "higher": "Avoids touching more.",
     "lower": "Minds touching less."
   },
+   {
+    "id": "reward.hard_landing",
+    "title": "Hard Landing",
+    "text": "Touching anything faster than this is a crash, even where touching is allowed. 0 switches it off. For landing softly.",
+    "higher": "Forgives harder landings.",
+    "lower": "Has to land softer.",
+    "default": "0"
+   },
    {
     "id": "touch-rules",
     "title": "Touch Rules", "default": "Automatic",

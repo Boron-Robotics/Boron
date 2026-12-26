@@ -1199,6 +1199,30 @@
               <div style="display:flex;gap:5px;"><span class="chip">2 Wheels</span><span class="chip">LiDAR</span><span class="chip chip-blue" style="margin-left:auto;">Starter</span></div>
             </div>
           </div>
+          <div class="proj-card" onclick="openProject('Rocket_Landing')">
+            <div class="proj-thumb"><svg width="64" height="64" style="color:var(--text-secondary);" role="img" aria-label="Boron"><use href="#boron-logo"/></svg></div>
+            <div class="proj-info">
+              <div class="proj-name"><span>Rocket Landing</span></div>
+              <div class="proj-desc">Falling rocket that lands upright on a pad</div>
+              <div style="display:flex;gap:5px;"><span class="chip">5 Thrusters</span><span class="chip">2 Hinges</span><span class="chip chip-blue" style="margin-left:auto;">Starter</span></div>
+            </div>
+          </div>
+          <div class="proj-card" onclick="openProject('Walking_Duck')">
+            <div class="proj-thumb"><svg width="64" height="64" style="color:var(--text-secondary);" role="img" aria-label="Boron"><use href="#boron-logo"/></svg></div>
+            <div class="proj-info">
+              <div class="proj-name"><span>Walking Duck</span></div>
+              <div class="proj-desc">Two-legged duck on four kinds of ground</div>
+              <div style="display:flex;gap:5px;"><span class="chip">6 Servos</span><span class="chip">Depth Grid</span><span class="chip chip-blue" style="margin-left:auto;">Starter</span></div>
+            </div>
+          </div>
+          <div class="proj-card" onclick="openProject('Robot_Arm')">
+            <div class="proj-thumb"><svg width="64" height="64" style="color:var(--text-secondary);" role="img" aria-label="Boron"><use href="#boron-logo"/></svg></div>
+            <div class="proj-info">
+              <div class="proj-name"><span>Robot Arm</span></div>
+              <div class="proj-desc">Arm that puts four balls into a basket</div>
+              <div style="display:flex;gap:5px;"><span class="chip">6 Joints</span><span class="chip">Gripper</span><span class="chip chip-blue" style="margin-left:auto;">Starter</span></div>
+            </div>
+          </div>
           <div class="proj-card" onclick="openProject('Blank_Scene')">
             <div class="proj-thumb"><svg width="64" height="64" style="color:var(--text-secondary);" role="img" aria-label="Boron"><use href="#boron-logo"/></svg></div>
             <div class="proj-info">
@@ -1617,8 +1641,8 @@ function touchTable() {
 }
 function rewardCard() {
   const r = (label, v, top) => numRow(label, v, { min: 0, max: top * 100, smin: 0, smax: top });
-  return withHelp(card('Reward Tuner', r('Progress', 1.5, 5) + chkRow('Around Objects', false) + r('Goal Bonus', 100, 200) + r('Alive', 0, 1) + r('Crash Pen', 35, 100) + r('Clearance', 0.25, 1) + r('Attitude Pen', 0, 1) +
-    r('Effort Pen', 0, 0.2) + r('Smoothness', 0.02, 0.2) + r('Time Pen', 0.01, 0.1) + numRow('Touch Pen', 5, { min: 0, max: 1000, smin: 0, smax: 20 }) + valRow('Touch Rules', '1 changed') + touchTable()));
+  return withHelp(card('Reward Tuner', r('Progress', 1.5, 5) + chkRow('Around Objects', false) + r('Goal Bonus', 100, 200) + r('Pace', 0, 1) + r('Alive', 0, 1) + r('Crash Pen', 35, 100) + r('Clearance', 0.25, 1) + r('Attitude Pen', 0, 1) +
+    r('Effort Pen', 0, 0.2) + r('Smoothness', 0.02, 0.2) + r('Time Pen', 0.01, 0.1) + numRow('Touch Pen', 5, { min: 0, max: 1000, smin: 0, smax: 20 }) + numRow('Hard Landing', 0, { min: 0, max: 100, smin: 0, smax: 10, unit: 'm/s' }) + valRow('Touch Rules', '1 changed') + touchTable()));
 }
 
 // ===================== SETTINGS HELP =====================
@@ -1793,6 +1817,46 @@ const HELP = [
     "default": "100"
    },
    {
+    "id": "reward.reach",
+    "title": "Reach",
+    "text": "For goals that objects have to reach: points per metre that the hand comes closer to the next object, taken back when it moves away. The hand is the Object Tracker that follows the Next Object.",
+    "higher": "Goes to objects sooner.",
+    "lower": "Other rewards matter more.",
+    "default": "0"
+   },
+   {
+    "id": "reward.lift",
+    "title": "Lift",
+    "text": "For goals that objects have to reach: points per metre that an object is lifted, taken back when it goes down again.",
+    "higher": "Picks up sooner, but may hold objects up instead of bringing them.",
+    "lower": "Less pull to pick up.",
+    "default": "0"
+   },
+   {
+    "id": "reward.object_bonus",
+    "title": "Each Object",
+    "text": "For goals that objects have to reach: points for every object that gets into its goal, taken back when it leaves again.",
+    "higher": "Every object counts more.",
+    "lower": "Finishing all of them counts more.",
+    "default": "0"
+   },
+   {
+    "id": "reward.pace",
+    "title": "Pace",
+    "text": "Points for every decision, for moving to the goal at the Pace Speed. Good for walking: slower and faster both give less.",
+    "higher": "Keeps to the speed more.",
+    "lower": "Cares less about how fast it goes.",
+    "default": "0"
+   },
+   {
+    "id": "reward.pace_speed",
+    "title": "Pace Speed",
+    "text": "The speed that Pace pays the most for.",
+    "higher": "Walks faster.",
+    "lower": "Walks slower.",
+    "default": "0.5"
+   },
+   {
     "id": "reward.alive",
     "title": "Alive",
     "text": "Points for every decision without a crash. Good for balancing or hovering.",
@@ -1855,6 +1919,14 @@ const HELP = [
     "higher": "Avoids touching more.",
     "lower": "Minds touching less."
   },
+   {
+    "id": "reward.hard_landing",
+    "title": "Hard Landing",
+    "text": "Touching anything faster than this is a crash, even where touching is allowed. 0 switches it off. For landing softly.",
+    "higher": "Forgives harder landings.",
+    "lower": "Has to land softer.",
+    "default": "0"
+   },
    {
     "id": "touch-rules",
     "title": "Touch Rules", "default": "Automatic",
@@ -2314,11 +2386,13 @@ function detailsOf(kind, name) {
       numRow('Radius', 6, { min: 0.1, max: 500, smin: 1, smax: 20, unit: 'm' }) + numRow('Strength', 0.8, { min: 0, max: 10, smin: 0, smax: 2 }));
     case 'trigger': return card('Trigger Volume', textRow('Name', name) + selRow('Kind', ['Spawn Point', 'Goal Zone', 'Kill Zone'], name.startsWith('Spawn') ? 'Spawn Point' : name.startsWith('Goal') ? 'Goal Zone' : 'Kill Zone') +
       vecRow('Position (m)', ['-40.000', '0.000', '12.000']) + vecRow('Half Extents (m)', ['3.000', '3.000', '2.000']) + (name.startsWith('Spawn')
-        ? numRow('Yaw Jitter', 15, { min: 0, max: 180, smin: 0, smax: 180, unit: 'deg' }) + numRow('Start Speed', 12, { min: 0, max: 500, unit: 'm/s' }) : '')) + DELETE_BTN;
+        ? numRow('Yaw Jitter', 15, { min: 0, max: 180, smin: 0, smax: 180, unit: 'deg' }) + numRow('Start Speed', 12, { min: 0, max: 500, unit: 'm/s' }) + numRow('Fall Speed', 0, { min: 0, max: 500, unit: 'm/s' }) + numRow('Tilt Jitter', 0, { min: 0, max: 180, smin: 0, smax: 90, unit: 'deg' })
+        : name.startsWith('Goal') ? selRow('Reached By', ['Robot', 'Objects']) + numRow('Max Speed', 0, { min: 0, max: 500, unit: 'm/s' }) + numRow('Max Tilt', 0, { min: 0, max: 180, smin: 0, smax: 90, unit: 'deg' }) + numRow('Stay For', 0, { min: 0, max: 60, unit: 's' }) +
+          '<div class="hint">The robot has to touch it, this slow and this upright. 0 = does not matter.</div>' : '')) + DELETE_BTN;
     case 'container': return card('Container', textRow('Name', name) + placeRows(['0.000', '0.000', '0.000'], true) + valRow('Items', '3') + '<div class="hint">Everything inside moves with it</div>') + DELETE_BTN;
     case 'object': return card('3D Object', textRow('Name', name) + placeRows(['12.000', '4.000', '0.000'], true)) +
       card('Collision Proxy', selRow('Shape', shapes, 'Cylinder') + vecRow('Half Extents (m)', ['0.300', '0.300', '4.000']) + vecRow('Shape Center (m)', ['0.000', '0.000', '4.000']) + mass(0, 100000, 0) + grip + '<div class="hint">0 kg = fixed in place</div>') + DELETE_BTN;
-    case 'robot': return card('Robot', textRow('Name', name.replace('Robot ', '')) + placeRows(['-40.000', '0.000', '12.000']) + valRow('Total Mass', '1.320 kg') + valRow('Parts', '7') + valRow('Engines', '4') + valRow('Sensors', '3') +
+    case 'robot': return card('Robot', textRow('Name', name.replace('Robot ', '')) + placeRows(['-40.000', '0.000', '12.000']) + chkRow('Fixed in Place', false) + valRow('Total Mass', '1.320 kg') + valRow('Parts', '7') + valRow('Engines', '4') + valRow('Sensors', '3') +
       '<div class="hint">Training starts at the spawn point</div>') + DELETE_BTN;
     default: return card('Part', textRow('Name', name) + selRow('Parent', name === 'Fuselage' ? ['RC_Plane_v1'] : ['Fuselage', 'RC_Plane_v1']) + placeRows(['0.000', '0.000', '0.000'], true)) +
       card('Mass &amp; Collision', mass(0.18, 10000, 0.0001) + grip + selRow('Rolls', ['No', 'Around X', 'Around Y', 'Around Z', 'Every Direction']) + selRow('Shape', shapes) + vecRow('Half Extents (m)', ['0.110', '0.450', '0.010']) + vecRow('Shape Center (m)', ['0.000', '0.000', '0.000'])) +

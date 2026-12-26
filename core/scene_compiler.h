@@ -36,7 +36,8 @@ enum class EngineControl : uint8_t { Power, Position };
 
 // The scene as a MuJoCo model. How it is built:
 //   - Flat terrain is a box, any other a height field.
-//   - The robot starts at the spawn point, raised if that would put it in the ground. Its parts are held
+//   - The robot starts at the spawn point, raised if that would put it in the ground. One that is fixed
+//     has no joint to the world and stays exactly there. Its parts are held
 //     together, except where a hinge or piston moves one or it rolls freely. Parts that overlap from the start never collide.
 //   - An object with mass moves freely. One without is fixed to the nearest object above it in the
 //     hierarchy that has mass, or else to the world.
@@ -72,6 +73,8 @@ bool CompileScene(const ProjectData& p, Driver driver, CompiledScene& out, std::
 
 // The robot raised just enough that no part starts in the ground.
 Rigid ClearOfGround(const ProjectData& p, Rigid start);
+// How fast the robot is when it starts there, turned like `robot`.
+Vec3 StartVelocity(const TriggerVolume& spawn, const Mat3& robot);
 
 // Writes the scene for other MuJoCo programs. Imported meshes are not in it, only their collision shapes.
 bool ExportMjz(const ProjectData& p, const std::filesystem::path& file, std::string& out_error);

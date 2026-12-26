@@ -71,7 +71,8 @@ Rigid PartInRoot(const ProjectData& p, const RobotPart& part);
 
 // Where the robot starts an episode: at the first spawn point, or 1 m above the origin, turned the way it
 // was built.
-Rigid SpawnPose(const ProjectData& p);
+Rigid SpawnPose(const ProjectData& p);  // of the first spawn point
+Rigid SpawnPose(const ProjectData& p, const TriggerVolume& spawn);
 
 // Terrain is centred on the origin. Points outside are clamped to the edge.
 float TerrainHeightAt(const ProjectData& p, float x, float y);

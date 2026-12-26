@@ -80,7 +80,7 @@ ordered_json InputOf(const ProjectData& p, const Signal& s) {
         }
         if (sensor.kind == SensorKind::ObjectTracker) {
             const auto target = TargetOf(p, sensor);
-            text = "Direction to " + (target ? EntityName(p, *target) : std::string("its target")) + ", length 1, seen from the sensor: x ahead, y left, z up. Then the distance divided by max_range. "
+            text = "Direction to " + (target ? EntityName(p, *target) : FollowsNext(sensor) ? std::string("the nearest object that is not at its goal yet") : std::string("its target")) + ", length 1, seen from the sensor: x ahead, y left, z up. Then the distance divided by max_range. "
                    "0, 0, 0, 1 while it is not seen";
         }
         if (sensor.kind != SensorKind::Altimeter) more["field_of_view_deg"] = Plain(sensor.fov_deg);

@@ -314,16 +314,17 @@ TEST_CASE("The suggested project name follows the template until the user types 
     click(-502, 269);  // + New Project
     for (int i = 0; i < 4; ++i) ui.RunRootFrame(draw);
     CHECK(std::string(hub.NewProjectName()) == "RC_Plane_Forest_A_to_B");
-    click(-104, 110);
+    click(-104, 91);
     CHECK(std::string(hub.NewProjectName()) == "Ground_Rover_Maze");
 
-    click(0, -65);
+    click(0, -84);
     REQUIRE(ImGui::GetIO().WantTextInput);
     ImGui::GetIO().AddInputCharactersUTF8("2");
     ui.RunRootFrame(draw);
     const std::string typed = hub.NewProjectName();
     CHECK(typed != "Ground_Rover_Maze");
-    click(18, 110);
+    click(18, 91);
+    click(-120, 130);  // the second row
     CHECK(hub.NewProjectName() == typed);
     std::filesystem::remove_all(root);
 }

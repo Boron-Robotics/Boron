@@ -130,6 +130,36 @@
         "lower": "Getting close is nearly as good as arriving."
       },
       {
+        "title": "setting.reach",
+        "text": "For goals that objects have to reach: points per metre that the hand comes closer to the next object, taken back when it moves away. The hand is the Object Tracker that follows the Next Object.",
+        "higher": "Goes to objects sooner.",
+        "lower": "Other rewards matter more."
+      },
+      {
+        "title": "setting.lift",
+        "text": "For goals that objects have to reach: points per metre that an object is lifted, taken back when it goes down again.",
+        "higher": "Picks up sooner, but may hold objects up instead of bringing them.",
+        "lower": "Less pull to pick up."
+      },
+      {
+        "title": "setting.object_bonus",
+        "text": "For goals that objects have to reach: points for every object that gets into its goal, taken back when it leaves again.",
+        "higher": "Every object counts more.",
+        "lower": "Finishing all of them counts more."
+      },
+      {
+        "title": "setting.pace",
+        "text": "Points for every decision, for moving to the goal at the Pace Speed. Good for walking: slower and faster both give less.",
+        "higher": "Keeps to the speed more.",
+        "lower": "Cares less about how fast it goes."
+      },
+      {
+        "title": "setting.pace_speed",
+        "text": "The speed that Pace pays the most for.",
+        "higher": "Walks faster.",
+        "lower": "Walks slower."
+      },
+      {
         "title": "setting.alive",
         "text": "Points for every decision without a crash. Good for balancing or hovering.",
         "higher": "Staying safe pays more. Too much, and the robot just waits.",
@@ -176,6 +206,12 @@
         "text": "Points taken per second, for every part that touches something while its touch rule is Lose Points.",
         "higher": "Avoids touching more.",
         "lower": "Minds touching less."
+      },
+      {
+        "title": "setting.hard_landing",
+        "text": "Touching anything faster than this is a crash, even where touching is allowed. 0 switches it off. For landing softly.",
+        "higher": "Forgives harder landings.",
+        "lower": "Has to land softer."
       },
       {
         "title": "card.touch_rules",

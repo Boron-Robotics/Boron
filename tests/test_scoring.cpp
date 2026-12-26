@@ -1,11 +1,15 @@
+#include "core/graph.h"
 #include "core/robot_pool.h"
+#include "core/scene_json.h"
 #include "core/scene_ops.h"
 #include "core/scoring.h"
 #include "core/touch_rules.h"
+#include "core/training_changes.h"
 #include "studio/serializer.h"
 #include "tests/robot_helpers.h"
 
 #include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
 
 #include <chrono>
 #include <cmath>
@@ -323,4 +327,222 @@ TEST_CASE("Many robots are scored like one, and the totals add up") {
     const auto sum = pool->Sum();
     CHECK(sum.episodes >= sum.goals + sum.crashes);
     CHECK(sum.recent_goals < 1);  // the others stood still
+}
+
+namespace {
+
+ProjectData WithGoal(ProjectData p, Vec3 at) {
+    AddTrigger(p, TriggerKind::GoalZone, at);
+    p.triggers.back().half_extents = {1, 1, 0.3f};
+    return p;
+}
+
+// When it is reached, or nothing within `seconds`.
+std::optional<double> GoalAfter(const ProjectData& p, double seconds) {
+    const Run run(p);
+    while (run.sim->Time() < seconds) {
+        REQUIRE(run.sim->Step());
+        if (const auto event = run.sim->Event(); event && event->end == EpisodeEnd::Goal) return run.sim->Time();
+    }
+    return std::nullopt;
+}
+
+std::string AddBall(ProjectData& p, Vec3 at) {
+    const std::string id = AddObstacle(p, ProxyShape::Box, at);
+    auto& o = p.obstacles.back();
+    o.transform = {};
+    o.transform.pos = at;
+    o.half_extents = {0.1f, 0.1f, 0.1f};
+    o.proxy_center = {0, 0, 0};
+    o.mass = 0.5f;
+    return id;
+}
+
+}  // namespace
+
+TEST_CASE("A goal can ask for being slow, upright and staying") {
+    // It falls into the zone from half a metre above it, and comes to rest there.
+    ProjectData p = WithGoal(BoxRobot(1), {0, 0, 0.3f});
+    p.parts[0].touch_ground = TouchRule::Allowed;
+    const auto any = GoalAfter(p, 3);
+    REQUIRE(any);
+    p.triggers.back().max_speed = 0.2f;
+    const auto slow = GoalAfter(p, 3);
+    REQUIRE(slow);
+    CHECK(*slow > *any + 0.1);
+    p.triggers.back().hold_sec = 1;
+    const auto stays = GoalAfter(p, 3);
+    REQUIRE(stays);
+    CHECK(*stays == doctest::Approx(*slow + 1).epsilon(0.1));
+    p.triggers.back().max_tilt_deg = 10;
+    CHECK(GoalAfter(p, 3));
+    // Lying on its side is not how it was built.
+    p.triggers.front().tilt_jitter_deg = 0;
+    const auto run = Run(p);
+    CHECK(run.sim->Motion().lean == doctest::Approx(0));
+}
+
+TEST_CASE("Touching too fast is a crash, even where touching is allowed") {
+    ProjectData p = BoxRobot(1.2f);  // hits the ground with about 4.4 m/s
+    p.parts[0].touch_ground = TouchRule::Allowed;
+    const auto ends = [&] {
+        Run run(p);
+        while (run.sim->Time() < 2 && !run.sim->Event()) REQUIRE(run.sim->Step());
+        return run.sim->Event();
+    };
+    CHECK(!ends());
+    p.rewards.hard_landing = 6;
+    CHECK(!ends());
+    p.rewards.hard_landing = 3;
+    REQUIRE(ends());
+    CHECK(ends()->end == EpisodeEnd::HardLanding);
+    CHECK(IsCrash(ends()->end));
+    CHECK(!EventText(*ends()).empty());
+}
+
+TEST_CASE("An episode can start falling, leaning and at one of several places") {
+    ProjectData p = BoxRobot(5);
+    p.triggers[0].fall_speed = 3;
+    p.triggers[0].tilt_jitter_deg = 20;
+    AddTrigger(p, TriggerKind::SpawnPoint, {10, 0, 5});
+    p.triggers.back().half_extents = {0, 0, 0};
+    const Run run(p);
+    CHECK(run.sim->PartPose(0).pos[0] == doctest::Approx(0));
+    CHECK(run.sim->Motion().lean == doctest::Approx(0));
+    int first = 0, second = 0;
+    float most = 0;
+    for (uint32_t seed = 1; seed <= 60; ++seed) {
+        run.sim->Reset(seed);
+        const Rigid at = run.sim->PartPose(0);
+        const bool here = at.pos[0] < 5;
+        ++(here ? first : second);
+        const float lean = std::acos(std::min(1.0f, at.rot[2][2])) * 57.29578f;
+        if (here) most = std::max(most, lean);
+        else CHECK(lean < 0.1f);
+        CHECK(run.sim->Part(0).speed == doctest::Approx(here ? 3 : 0));
+        run.sim->Reset(seed);
+        CHECK(run.sim->PartPose(0).pos == at.pos);  // the same seed, the same start
+    }
+    CHECK(first > 15);
+    CHECK(second > 15);
+    CHECK(most > 10);
+    CHECK(most <= 20.1f);
+}
+
+TEST_CASE("A fixed robot stays where it is") {
+    ProjectData p = BoxRobot(2);
+    p.triggers[0].half_extents = {1, 1, 1};
+    p.triggers[0].yaw_jitter_deg = 90;
+    p.triggers[0].initial_speed = 5;
+    p.robot_fixed = true;
+    const Run run(p);
+    for (const uint32_t seed : {0u, 1u, 2u}) {
+        run.sim->Reset(seed);
+        for (int i = 0; i < 200; ++i) REQUIRE(run.sim->Step());
+        const Vec3 at = run.sim->PartPose(0).pos;
+        CHECK(at[0] == doctest::Approx(0));
+        CHECK(at[2] == doctest::Approx(2));
+        CHECK(!run.sim->Event());
+    }
+    ProjectData now = p;
+    now.robot_fixed = false;
+    CHECK(ChangesSince(p, now).size() == 1);
+}
+
+TEST_CASE("Pace pays the most at its speed, and next to nothing for standing") {
+    const auto pays = [](float speed) {
+        ProjectData p = BoxRobot(50);
+        p.triggers[0].initial_speed = speed;
+        p.rewards.pace = 1;
+        p.rewards.pace_speed = 2;
+        return Run(p).Decision().pace;
+    };
+    CHECK(pays(2) == doctest::Approx(1).epsilon(0.02));
+    CHECK(pays(0) < 0.05f);
+    CHECK(pays(-2) < 0.01f);
+    CHECK(pays(5) < 0.05f);
+}
+
+TEST_CASE("Objects can be what has to reach the goal") {
+    ProjectData p = WithGoal(BoxRobot(0.2f), {5, 0, 0.3f});
+    p.parts[0].touch_ground = TouchRule::Allowed;
+    p.triggers.back().for_objects = true;
+    const std::string far = AddBall(p, {3, 0, 0.1f}), done = AddBall(p, {5, 0, 0.1f});
+    p.rewards.goal_bonus = 100;
+    p.rewards.object_bonus = 10;
+    p.rewards.progress = 1;
+    p.rewards.lift = 1;
+    AddSensor(p, SensorKind::ObjectTracker, p.parts[0].id);
+    auto& tracker = p.sensors.back();
+    tracker.target_id = kNextObject;
+    tracker.pos = {0, 0, 0};
+    tracker.rot_deg = {0, 0, 0};
+    CHECK(FollowsNext(tracker));
+    CHECK(HasTarget(p, tracker));
+    {
+        Run run(p);
+        ObjectsState state = run.sim->Objects();
+        CHECK(state.total == 2);
+        CHECK(state.done == 1);
+        CHECK(state.distance == doctest::Approx(2).epsilon(0.05));
+        REQUIRE(state.reach);
+        CHECK(*state.reach == doctest::Approx(3).epsilon(0.05));  // not the one that is there already
+        CHECK(!run.sim->WayToGoal());
+        run.Decision();
+        CHECK(!run.sim->Event());  // the robot being anywhere does not count
+        CHECK(run.judge.Sum().progress == doctest::Approx(0).epsilon(0.01));
+    }
+    // Both in there: reached.
+    ProjectData both = p;
+    for (auto& o : both.obstacles) if (o.id == far) o.transform.pos = {5.5f, 0, 0.1f};
+    Run run(both);
+    run.ToEnd();
+    CHECK(run.judge.Event()->end == EpisodeEnd::Goal);
+    CHECK(run.judge.Sum().goal == 100);
+    // A hidden one does not have to get there.
+    ProjectData hidden = p;
+    for (auto& o : hidden.obstacles) if (o.id == far) o.hidden = true;
+    Run fewer(hidden);
+    fewer.ToEnd();
+    CHECK(fewer.judge.Event()->end == EpisodeEnd::Goal);
+    // One that falls in from above is paid for, and one that falls to the ground is lost.
+    ProjectData falls = p;
+    for (auto& o : falls.obstacles) if (o.id == far) o.transform.pos = {5, 0, 1};
+    Run in(falls);
+    in.ToEnd();
+    CHECK(in.judge.Event()->end == EpisodeEnd::Goal);
+    CHECK(in.judge.Sum().objects == doctest::Approx(10));
+    for (auto& o : falls.obstacles) if (o.id == far) o.transform.pos = {3, 0, 1};
+    Run lost(falls);
+    lost.ToEnd();
+    CHECK(lost.judge.Event()->end == EpisodeEnd::ObjectLost);
+
+    // They start somewhere else every time, and only as far away as they may.
+    p.obstacles.front().start_jitter = {0.5f, 0, 0};
+    const Run jitter(p);
+    float least = 100, most = 0;
+    for (uint32_t seed = 1; seed <= 40; ++seed) {
+        jitter.sim->Reset(seed);
+        const Vec3 at = jitter.sim->ObstaclePose(0).pos;
+        least = std::min(least, at[0]);
+        most = std::max(most, at[0]);
+        CHECK(at[1] == doctest::Approx(0));
+    }
+    CHECK(least > 2.49f);
+    CHECK(most < 3.51f);
+    CHECK(most - least > 0.6f);
+
+    // Saved and opened again, all of it is the same.
+    p.robot_fixed = true;
+    p.rewards.hard_landing = 2;
+    p.rewards.reach = 3;
+    ProjectData again;
+    std::string err;
+    REQUIRE_MESSAGE(ProjectFromJson(ProjectToJson(p), again, err), err);
+    CHECK(again.robot_fixed);
+    CHECK(again.triggers.back().for_objects);
+    CHECK(again.sensors.back().target_id == kNextObject);
+    CHECK(again.obstacles.front().start_jitter == p.obstacles.front().start_jitter);
+    CHECK(ProjectToJson(again) == ProjectToJson(p));
+    (void)done;
 }

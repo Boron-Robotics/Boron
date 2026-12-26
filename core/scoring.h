@@ -11,18 +11,24 @@ uint32_t DecisionsPerEpisode(const SimulationSettings& s);  // until the time is
 
 // What each reward setting has given or taken.
 struct Points {
-    float progress = 0, goal = 0, alive = 0, time = 0, attitude = 0, effort = 0, smoothness = 0, clearance = 0, touch = 0, crash = 0;
-    float Total() const { return progress + goal + alive + time + attitude + effort + smoothness + clearance + touch + crash; }
+    float progress = 0, goal = 0, alive = 0, time = 0, attitude = 0, effort = 0, smoothness = 0, clearance = 0, touch = 0, crash = 0,
+          pace = 0, reach = 0, lift = 0, objects = 0;
+    float Total() const { return progress + goal + alive + time + attitude + effort + smoothness + clearance + touch + crash + pace + reach + lift + objects; }
     Points& operator+=(const Points& b);
 };
 
 // Follows one episode: gives points with the project's reward settings and says when it is over.
 //   Progress     per metre closer to the nearest goal, straight or around objects, taken back when it moves away
 //   Goal Bonus   once, for touching the goal
+//   Pace         per decision, the full value at the chosen speed towards the goal, next to nothing when standing
 //   Alive        per decision
 //   Crash        once
 //   Touch Pen    per second, for every part that touches something its rule takes points for
 //   Clearance    per decision, up to its full value the closer an object is, from one robot length on
+//   For goals that objects have to reach, Progress counts the way of the objects, and
+//   Reach        per metre that the tracker of the next object comes closer to it
+//   Lift         per metre that objects are higher than they started
+//   Each Object  for every object that gets into its goal, taken back when it leaves
 //   Attitude     per decision, for leaning over (1 = upside down) and spinning (1 = 10 rad/s)
 //   Effort       per decision, for the squared share of every engine's power
 //   Smoothness   per decision, for the squared change of that share
@@ -45,6 +51,7 @@ private:
     std::optional<RobotEvent> event_;
     Points sum_;
     std::optional<float> goal_distance_;
+    ObjectsState objects_;
     std::vector<float> commands_;
     std::vector<char> driven_;  // by engine: whether the network controls it
     double touch_seconds_ = 0;  // since the last decision, of all parts together

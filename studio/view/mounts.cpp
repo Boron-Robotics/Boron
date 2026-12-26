@@ -141,22 +141,34 @@ void StartOnSurface(core::ProjectData& p, const std::string& sensor_id) {
     PutOnSurface(p, sensor_id, nullptr);
 }
 
-std::optional<core::Vec3> TargetPlace(const core::ProjectData& p, const core::SensorMount& s, std::span<const core::Rigid> obstacles, std::span<const core::Vec3> triggers) {
+std::optional<core::Vec3> TargetPlace(const core::ProjectData& p, const core::SensorMount& s, std::span<const core::Rigid> obstacles, std::span<const core::Vec3> triggers, const core::Vec3& from) {
+    const auto middle_of = [&](size_t i) {
+        const auto& o = p.obstacles[i];
+        core::Vec3 middle = o.proxy_center;
+        for (size_t k = 0; k < 3; ++k) middle[k] *= o.transform.scale[k];
+        return obstacles[i].Apply(middle);
+    };
+    if (core::FollowsNext(s)) {  // nothing is in its goal before it starts
+        std::optional<core::Vec3> next;
+        for (size_t i = 0; i < p.obstacles.size() && i < obstacles.size(); ++i) {
+            if (!(p.obstacles[i].mass > 0) || core::IsHidden(p, p.obstacles[i].id)) continue;
+            const core::Vec3 at = middle_of(i);
+            if (!next || glm::length(ToGlm(at) - ToGlm(from)) < glm::length(ToGlm(*next) - ToGlm(from))) next = at;
+        }
+        return next;
+    }
     const auto target = core::TargetOf(p, s);
     if (!target) return std::nullopt;
     const size_t i = target->index;
     if (target->kind == core::EntityKind::Trigger) return i < triggers.size() ? std::optional(triggers[i]) : std::nullopt;
     if (i >= obstacles.size()) return std::nullopt;
-    const auto& o = p.obstacles[i];
-    core::Vec3 middle = o.proxy_center;
-    for (size_t k = 0; k < 3; ++k) middle[k] *= o.transform.scale[k];
-    return obstacles[i].Apply(middle);
+    return middle_of(i);
 }
 
 core::SensorReading LookAround(const core::ProjectData& p, std::span<const core::Rigid> parts, std::span<const core::Rigid> obstacles,
                                std::span<const core::Vec3> triggers, const Mount& sensor) {
     core::SensorMount s = p.sensors[sensor.index];
-    if (s.kind == core::SensorKind::ObjectTracker) return core::TrackerReading(s, sensor.pose, TargetPlace(p, s, obstacles, triggers));
+    if (s.kind == core::SensorKind::ObjectTracker) return core::TrackerReading(s, sensor.pose, TargetPlace(p, s, obstacles, triggers, sensor.pose.pos));
     s.num_rays = std::min(s.num_rays, s.kind == core::SensorKind::DepthGrid ? kEditGridSide : kEditRays);
     s.rows = std::min(s.rows, kEditGridSide);
     const core::RobotPart* own = core::OwningPart(p, s.part_id);

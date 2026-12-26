@@ -31,7 +31,8 @@ const std::set<std::string_view> kUnnoticed = {
 const std::map<std::string_view, std::string_view> kLabels = {
     {"pos", "field.position"}, {"rot_deg", "field.rotation"}, {"parent_id", "field.place"}, {"part_id", "field.place"},
     {"proxy_center", "field.shape_center"}, {"roll", "field.rolls"}, {"roll_friction", "field.bearing_friction"}, {"aero", "card.aero"},
-    {"air_drag", "field.air_drag"}, {"yaw_jitter_deg", "field.yaw_jitter"}, {"initial_speed", "field.start_speed"},
+    {"air_drag", "field.air_drag"}, {"yaw_jitter_deg", "field.yaw_jitter"}, {"initial_speed", "field.start_speed"}, {"fall_speed", "field.fall_speed"},
+    {"tilt_jitter_deg", "field.tilt_jitter"}, {"for_objects", "field.goal_for"}, {"max_tilt_deg", "field.max_tilt"}, {"hold_sec", "field.hold"}, {"start_jitter", "field.start_jitter"},
     {"lag_alpha", "field.response_lag"}, {"range_min", "field.lowest_angle"}, {"range_max", "field.highest_angle"}, {"power_min", "field.min_power"}, {"power_max", "field.max_power"}, {"max_speed", "field.max_speed"}, {"in_network", "field.in_network"}, {"to_position", "field.brain_sets"}, {"follows_id", "field.follows"}, {"follow_share", "field.follow_share"},
     {"num_rays", "field.rays"}, {"rows", "field.rows"}, {"fov_up_deg", "field.field_of_view_up"}, {"target_id", "field.follows"}, {"fov_deg", "field.field_of_view"}, {"min_range", "field.blind_zone"}, {"noise_std", "field.noise_std"},
     {"update_hz", "field.update_rate"}, {"geomgroup", "field.group"}, {"geomgroup_mask", "field.sees"},
@@ -40,7 +41,8 @@ const std::map<std::string_view, std::string_view> kLabels = {
     {"ambient_temp_celsius", "field.temperature"}, {"width", "field.terrain_width"}, {"height", "field.terrain_height"},
     {"cell_size", "field.terrain_cell"}, {"crash_penalty", "setting.crash"}, {"attitude_penalty", "setting.attitude"},
     {"effort_penalty", "setting.effort"}, {"smoothness_penalty", "setting.smoothness"}, {"time_penalty", "setting.time"},
-    {"touch_penalty", "setting.touch"}, {"custom_enabled", "field.custom_reward"}, {"custom_python", "field.custom_script"},
+    {"touch_penalty", "setting.touch"}, {"hard_landing", "setting.hard_landing"}, {"pace", "setting.pace"}, {"pace_speed", "setting.pace_speed"},
+    {"reach", "setting.reach"}, {"lift", "setting.lift"}, {"object_bonus", "setting.object_bonus"}, {"custom_enabled", "field.custom_reward"}, {"custom_python", "field.custom_script"},
     {"algo", "setting.algorithm"}, {"mini_batch", "setting.mini_batch"}, {"learning_rate", "setting.learn_rate"},
     {"entropy_coef", "setting.entropy"}, {"gae_lambda", "setting.gae_lambda"}, {"clip_eps", "setting.clip"},
     {"value_coef", "setting.value_weight"}, {"checkpoint_every", "setting.checkpoint_every"}, {"mass", "field.mass"},
@@ -207,6 +209,7 @@ std::vector<ProjectChange> ChangesSince(const ProjectData& all_trained, const Pr
     for (const char* list : {"parts", "engines", "sensors", "containers"}) d.Entities(ChangeKind::Robot, "robot_rig", list);
     // Where it stands does not matter, episodes start at the spawn point.
     if (trained.robot_pose.rot_deg != now.robot_pose.rot_deg) d.out.push_back({ChangeKind::Robot, Say("change.robot_rotation")});
+    if (trained.robot_fixed != now.robot_fixed) d.out.push_back({ChangeKind::Robot, Say(now.robot_fixed ? "change.robot_fixed" : "change.robot_free")});
     d.Settings(ChangeKind::Rewards, "rewards");
     TouchChanges(trained, now, d.out);
     for (const char* list : {"triggers", "obstacles", "containers"}) d.Entities(ChangeKind::Scene, "environment", list);

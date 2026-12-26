@@ -124,7 +124,8 @@ void BrainPanel::Results(const core::SuccessResult& r) {
     const std::array kRows = {
         Row{EpisodeEnd::TimeUp, Word("brain_panel.end.time_up")}, Row{EpisodeEnd::HitObject, Word("brain_panel.end.object")},
         Row{EpisodeEnd::HitGround, Word("brain_panel.end.ground")}, Row{EpisodeEnd::KillZone, Word("brain_panel.end.kill_zone")},
-        Row{EpisodeEnd::Fell, Word("brain_panel.end.fell")}, Row{EpisodeEnd::Unstable, Word("brain_panel.end.unstable")}};
+        Row{EpisodeEnd::Fell, Word("brain_panel.end.fell")}, Row{EpisodeEnd::HardLanding, Word("brain_panel.end.hard_landing")},
+        Row{EpisodeEnd::ObjectLost, Word("brain_panel.end.object_lost")}, Row{EpisodeEnd::Unstable, Word("brain_panel.end.unstable")}};
     for (const Row& row : kRows) if (r.Count(row.end) && (r.has_goal || row.end != EpisodeEnd::TimeUp)) PropertyValue(row.label, std::to_string(r.Count(row.end)));
     PropertyValue(Word("field.average_score"), ScoreText(r.score));
 }

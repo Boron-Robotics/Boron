@@ -122,6 +122,13 @@ struct Simulation::State {
     std::vector<Mount> mounts;
     std::mt19937 random;
     std::vector<int> robot_geoms, object_geoms, goal_geoms, kill_geoms;
+    std::vector<const TriggerVolume*> goals;  // of goal_geoms
+    std::vector<double> held;                 // for how long each of them has had what it takes, s
+    bool robot_goal = false, object_goal = false;  // whether there is one for the robot, and one for objects
+    std::vector<size_t> movers;               // objects with a mass of their own
+    std::vector<float> start_heights;         // of the middles of all objects
+    std::optional<size_t> hand;               // the sensor that follows the next object
+    std::string hard_landing;                 // the part that hit something too fast
     std::vector<int> wary_geoms;     // of the robot, that should not touch objects
     std::vector<TouchRules> touch;   // by part
     std::vector<int> part_of_body;   // -1 = not one of the robot
@@ -162,6 +169,27 @@ struct Simulation::State {
         if (a < 0 || !std::isfinite(value)) return;
         const mjtNum* range = scene->compiled.model->actuator_ctrlrange + 2 * a;
         data->ctrl[a] = std::clamp(value, range[0], range[1]);
+    }
+
+    // The middle of an object's shape, and of a trigger.
+    Vec3 MiddleOf(size_t obstacle) const {
+        const Obstacle& o = scene->project.obstacles[obstacle];
+        const auto& at = scene->compiled.obstacles[obstacle];
+        Vec3 middle = o.proxy_center;
+        for (size_t k = 0; k < 3; ++k) middle[k] *= o.transform.scale[k];
+        return (BodyPose(data.get(), at.body) * at.local).Apply(middle);
+    }
+    // The goal zone for objects that this one is in.
+    std::optional<size_t> ZoneOf(size_t obstacle) const {
+        const Vec3 at = MiddleOf(obstacle);
+        for (size_t g = 0; g < goals.size(); ++g) {
+            if (!goals[g]->for_objects) continue;
+            const Vec3 away = at - ToVec(data->geom_xpos + 3 * goal_geoms[g]);
+            bool in = true;
+            for (size_t k = 0; k < 3; ++k) in = in && std::abs(away[k]) <= std::abs(goals[g]->half_extents[k]);
+            if (in) return g;
+        }
+        return std::nullopt;
     }
 
     Vec3 Wind() const {
@@ -268,7 +296,11 @@ std::unique_ptr<Simulation> Simulation::Create(std::shared_ptr<const PreparedSce
     for (const auto& t : p.triggers) {
         // Triggers come right after the terrain, in the project's order.
         const int g = s.terrain_geom + 1 + static_cast<int>(&t - p.triggers.data());
-        if (t.kind == TriggerKind::GoalZone) s.goal_geoms.push_back(g);
+        if (t.kind == TriggerKind::GoalZone) {
+            s.goal_geoms.push_back(g);
+            s.goals.push_back(&t);
+            (t.for_objects ? s.object_goal : s.robot_goal) = true;
+        }
         if (t.kind == TriggerKind::KillZone) s.kill_geoms.push_back(g);
     }
     const auto shaped = [](const auto& e, int body, const Rigid& local) {
@@ -287,7 +319,9 @@ std::unique_ptr<Simulation> Simulation::Create(std::shared_ptr<const PreparedSce
             if (p.parts[i].aero.enabled) a.wing = &p.parts[i].aero;
         }
     }
+    for (size_t i = 0; i < p.sensors.size() && !s.hand; ++i) if (FollowsNext(p.sensors[i]) && s.mounts[i].body >= 0) s.hand = i;
     for (size_t i = 0; i < p.obstacles.size(); ++i) {
+        if (p.obstacles[i].mass > 0) s.movers.push_back(i);
         const auto& at = s.scene->compiled.obstacles[i];
         if (at.body != 0) s.in_air.push_back(shaped(p.obstacles[i], at.body, at.local));
     }
@@ -305,6 +339,7 @@ std::unique_ptr<Simulation> Simulation::Create(std::shared_ptr<const PreparedSce
     }
     if (!p.terrain_heights.empty()) s.lowest_ground = *std::min_element(p.terrain_heights.begin(), p.terrain_heights.end());
     sim->Reset();
+    for (size_t i = 0; i < p.obstacles.size(); ++i) s.start_heights.push_back(s.MiddleOf(i)[2]);
     if (robot >= 0) {
         s.up = Transposed(BodyPose(s.data.get(), robot).rot) * Vec3{0, 0, 1};
         const Vec3 at = ToVec(s.data->xpos + 3 * robot);
@@ -318,6 +353,8 @@ void Simulation::Reset(uint32_t seed) {
     mjData* d = s_->data.get();
     s_->random.seed(seed);
     s_->gusts = Gusts(seed, s_->scene->project.sim.wind_gust_amplitude);
+    s_->held.assign(s_->goals.size(), 0);
+    s_->hard_landing.clear();
     // A start inside an object would end the episode at once.
     for (int attempt = 0; attempt < 20; ++attempt) {
         mj_resetDataKeyframe(m, d, 0);
@@ -355,6 +392,8 @@ void Simulation::ContinueFrom(const Simulation& other) {
         if (const int act = m->actuator_actadr[engine.actuator]; act >= 0) d->act[act] = d->ctrl[engine.actuator];
     }
     s_->gusts = other.s_->gusts;
+    s_->held = other.s_->held;
+    s_->hard_landing = other.s_->hard_landing;
     mj_forward(m, d);
     ApplyAir();
     mj_forward(m, d);
@@ -368,23 +407,34 @@ void Simulation::ScatterStart() {
     const mjModel* m = s_->scene->compiled.model.get();
     mjData* d = s_->data.get();
     const int robot = s_->scene->compiled.robot;
-    const auto spawn = std::find_if(p.triggers.begin(), p.triggers.end(), [](const auto& t) { return t.kind == TriggerKind::SpawnPoint; });
-    if (robot < 0 || spawn == p.triggers.end()) return;
     // Not std::uniform_real_distribution, which differs between systems.
     const auto spread = [&](float most) { return most * (static_cast<float>(s_->random()) / 2147483647.5f - 1.0f); };
-    Rigid start = SpawnPose(p);
-    for (size_t i = 0; i < 3; ++i) start.pos[i] += spread(std::abs(spawn->half_extents[i]));
-    const Mat3 turn = MatFromEulerDeg({0, 0, spread(spawn->yaw_jitter_deg)});
-    start.rot = turn * start.rot;
-    start = ClearOfGround(p, start);
-    const int joint = m->body_jntadr[robot];
-    mjtNum* q = d->qpos + m->jnt_qposadr[joint];
-    const auto quat = QuatFromMat(start.rot);
-    std::copy(start.pos.begin(), start.pos.end(), q);
-    std::copy(quat.begin(), quat.end(), q + 3);
-    mjtNum* v = d->qvel + m->jnt_dofadr[joint];
-    const Vec3 speed = turn * ToVec(v);
-    std::copy(speed.begin(), speed.end(), v);
+    std::vector<const TriggerVolume*> spawns;
+    for (const auto& t : p.triggers) if (t.kind == TriggerKind::SpawnPoint) spawns.push_back(&t);
+    if (robot >= 0 && !p.robot_fixed && !spawns.empty()) {
+        const TriggerVolume& spawn = *spawns[spawns.size() > 1 ? s_->random() % spawns.size() : 0];
+        Rigid start = SpawnPose(p, spawn);
+        for (size_t i = 0; i < 3; ++i) start.pos[i] += spread(std::abs(spawn.half_extents[i]));
+        start.rot = MatFromEulerDeg({0, 0, spread(spawn.yaw_jitter_deg)}) * start.rot;
+        const Vec3 speed = StartVelocity(spawn, start.rot);
+        if (spawn.tilt_jitter_deg > 0) {
+            const float side = spread(180);
+            start.rot = MatFromEulerDeg({0, 0, side}) * MatFromEulerDeg({0, spread(spawn.tilt_jitter_deg), 0}) * MatFromEulerDeg({0, 0, -side}) * start.rot;
+        }
+        start = ClearOfGround(p, start);
+        const int joint = m->body_jntadr[robot];
+        mjtNum* q = d->qpos + m->jnt_qposadr[joint];
+        const auto quat = QuatFromMat(start.rot);
+        std::copy(start.pos.begin(), start.pos.end(), q);
+        std::copy(quat.begin(), quat.end(), q + 3);
+        std::copy(speed.begin(), speed.end(), d->qvel + m->jnt_dofadr[joint]);
+    }
+    for (const size_t i : s_->movers) {
+        const Vec3& most = p.obstacles[i].start_jitter;
+        if (most == Vec3{0, 0, 0}) continue;
+        mjtNum* q = d->qpos + m->jnt_qposadr[m->body_jntadr[s_->scene->compiled.obstacles[i].body]];
+        for (size_t k = 0; k < 3; ++k) q[k] += static_cast<double>(spread(std::abs(most[k])));
+    }
 }
 
 void Simulation::ApplyAir() {
@@ -429,6 +479,21 @@ bool Simulation::Step() {
     // The two halves of mj_step(): where everything is now decides what the air does.
     mj_step1(m, d);
     ApplyAir();
+    // Before the step takes the speed away.
+    if (const float most = s_->scene->project.rewards.hard_landing; most > 0 && s_->hard_landing.empty()) {
+        for (int c = 0; c < d->ncon; ++c) {
+            const mjContact& contact = d->contact[c];
+            if (contact.geom[0] < 0 || contact.geom[1] < 0 || contact.dist > 0) continue;
+            const bool first = s_->RulesOf(contact.geom[0]), second = s_->RulesOf(contact.geom[1]);
+            if (first == second) continue;
+            const Vec3 at = ToVec(contact.pos);
+            const Vec3 between = PointVelocity(m, d, m->geom_bodyid[contact.geom[0]], at) - PointVelocity(m, d, m->geom_bodyid[contact.geom[1]], at);
+            if (std::abs(Dot(between, ToVec(contact.frame))) <= most) continue;
+            const char* name = mj_id2name(m, mjOBJ_GEOM, contact.geom[first ? 0 : 1]);
+            s_->hard_landing = name ? name : "?";
+            break;
+        }
+    }
     mj_step2(m, d);
     // MuJoCo starts over by itself after an impossible number, and counts it here.
     for (const int w : {mjWARN_BADQPOS, mjWARN_BADQVEL, mjWARN_BADQACC, mjWARN_BADCTRL}) {
@@ -436,6 +501,9 @@ bool Simulation::Step() {
             Reset();
             return false;
         }
+    }
+    for (size_t g = 0; g < s_->goals.size(); ++g) {
+        if (s_->goals[g]->hold_sec > 0) s_->held[g] = GoalNow(g) ? s_->held[g] + TimeStep() : 0;
     }
     UpdateSensors(false);
     return true;
@@ -505,35 +573,88 @@ Simulation::Share Simulation::PowerShare(size_t i) const {
     return {s_->CommandOf(i), most > 0 ? now.force / most : 0.0f};
 }
 
+namespace {
+
+std::string GeomName(const mjModel* m, int geom) {
+    const char* text = mj_id2name(m, mjOBJ_GEOM, geom);
+    return text ? text : "";
+}
+
+// The first shape of the robot that is in a zone.
+std::optional<int> InZone(const mjModel* m, mjData* d, std::span<const int> robot, int zone) {
+    for (const int g : robot) {
+        const float apart = Length(ToVec(d->geom_xpos + 3 * zone) - ToVec(d->geom_xpos + 3 * g));
+        if (static_cast<double>(apart) > m->geom_rbound[zone] + m->geom_rbound[g]) continue;
+        if (mj_geomDistance(m, d, g, zone, 0.001, nullptr) <= 0) return g;
+    }
+    return std::nullopt;
+}
+
+}  // namespace
+
+std::optional<RobotEvent> Simulation::GoalNow(size_t i) const {
+    const mjModel* m = s_->scene->compiled.model.get();
+    mjData* d = s_->data.get();
+    const TriggerVolume& goal = *s_->goals[i];
+    const auto slow = [&](int body) {
+        return goal.max_speed <= 0 || Length(PointVelocity(m, d, body, ToVec(d->xipos + 3 * body))) <= goal.max_speed;
+    };
+    if (goal.for_objects) {
+        bool here = false;
+        for (const size_t o : s_->movers) {
+            const auto zone = s_->ZoneOf(o);
+            if (!zone || !slow(s_->scene->compiled.obstacles[o].body)) return std::nullopt;
+            here = here || *zone == i;
+        }
+        if (!here) return std::nullopt;
+        return RobotEvent{EpisodeEnd::Goal, s_->scene->project.obstacles[s_->movers.back()].name, goal.name};
+    }
+    const int robot = s_->scene->compiled.robot;
+    if (robot < 0) return std::nullopt;
+    if (goal.max_tilt_deg > 0 && Motion().lean > 0.5f * (1 - std::cos(std::min(goal.max_tilt_deg, 180.0f) * kDegToRad))) return std::nullopt;
+    if (!slow(robot)) return std::nullopt;
+    const auto part = InZone(m, d, s_->robot_geoms, s_->goal_geoms[i]);
+    return part ? std::optional(RobotEvent{EpisodeEnd::Goal, GeomName(m, *part), GeomName(m, s_->goal_geoms[i])}) : std::nullopt;
+}
+
 std::optional<RobotEvent> Simulation::Event() const {
     const mjModel* m = s_->scene->compiled.model.get();
     mjData* d = s_->data.get();
     const int robot = s_->scene->compiled.robot;
     if (robot < 0) return std::nullopt;
-    const auto name = [&](int geom) {
-        const char* text = mj_id2name(m, mjOBJ_GEOM, geom);
-        return std::string(text ? text : "");
-    };
-    const auto touched = [&](const std::vector<int>& zones) -> std::optional<std::pair<int, int>> {
-        for (const int zone : zones) {
-            for (const int g : s_->robot_geoms) {
-                const float apart = Length(ToVec(d->geom_xpos + 3 * zone) - ToVec(d->geom_xpos + 3 * g));
-                if (static_cast<double>(apart) > m->geom_rbound[zone] + m->geom_rbound[g]) continue;
-                if (mj_geomDistance(m, d, g, zone, 0.001, nullptr) <= 0) return std::pair(g, zone);
-            }
-        }
-        return std::nullopt;
-    };
-    if (const auto hit = touched(s_->kill_geoms)) return RobotEvent{EpisodeEnd::KillZone, name(hit->first), name(hit->second)};
+    for (const int zone : s_->kill_geoms) {
+        if (const auto part = InZone(m, d, s_->robot_geoms, zone)) return RobotEvent{EpisodeEnd::KillZone, GeomName(m, *part), GeomName(m, zone)};
+    }
     std::optional<RobotEvent> crash;
     s_->EachTouch([&](int mine, int other, TouchRule rule) {
         if (crash || rule != TouchRule::Crash) return;
         const bool ground = other == s_->terrain_geom;
-        crash = RobotEvent{ground ? EpisodeEnd::HitGround : EpisodeEnd::HitObject, name(mine), ground ? "" : name(other)};
+        crash = RobotEvent{ground ? EpisodeEnd::HitGround : EpisodeEnd::HitObject, GeomName(m, mine), ground ? "" : GeomName(m, other)};
     });
     if (crash) return crash;
+    if (!s_->hard_landing.empty()) return RobotEvent{EpisodeEnd::HardLanding, s_->hard_landing};
     if (ToVec(d->xpos + 3 * robot)[2] < s_->lowest_ground - 1) return RobotEvent{EpisodeEnd::Fell};
-    if (const auto hit = touched(s_->goal_geoms)) return RobotEvent{EpisodeEnd::Goal, name(hit->first), name(hit->second)};
+    if (s_->object_goal && !s_->start_heights.empty()) {
+        // One that lay on the ground from the start is not lost there.
+        constexpr float kFellBy = 0.1f;
+        for (const size_t o : s_->movers) {
+            const Vec3 at = s_->MiddleOf(o);
+            if (at[2] > s_->start_heights[o] - kFellBy) continue;
+            bool down = at[2] < s_->lowest_ground - 1;
+            const int body = s_->scene->compiled.obstacles[o].body;
+            for (int c = 0; c < d->ncon && !down; ++c) {
+                const auto& g = d->contact[c].geom;
+                if (g[0] < 0 || g[1] < 0) continue;
+                down = (g[0] == s_->terrain_geom && m->geom_bodyid[g[1]] == body) || (g[1] == s_->terrain_geom && m->geom_bodyid[g[0]] == body);
+            }
+            if (down) return RobotEvent{EpisodeEnd::ObjectLost, "", s_->scene->project.obstacles[o].name};
+        }
+    }
+    for (size_t g = 0; g < s_->goals.size(); ++g) {
+        const float hold = s_->goals[g]->hold_sec;
+        if (hold > 0 && s_->held[g] < static_cast<double>(hold)) continue;
+        if (auto reached = GoalNow(g)) return reached;
+    }
     return std::nullopt;
 }
 
@@ -556,8 +677,63 @@ std::optional<float> Simulation::GoalDistance() const {
 }
 
 std::optional<float> Simulation::WayToGoal() const {
+    if (s_->object_goal && !s_->robot_goal) return std::nullopt;  // see Objects()
     const auto& ways = s_->scene->ways;
     return ways ? ways->Distance(PartPose(0).pos) : GoalDistance();
+}
+
+std::optional<size_t> Simulation::NextObject(const Vec3& from) const {
+    std::optional<size_t> next;
+    float nearest = INFINITY;
+    for (const size_t o : s_->movers) {
+        const float away = Length(s_->MiddleOf(o) - from);
+        if (away >= nearest || s_->ZoneOf(o)) continue;
+        nearest = away;
+        next = o;
+    }
+    return next;
+}
+
+ObjectsState Simulation::Objects() const {
+    ObjectsState out;
+    if (!s_->object_goal) return out;
+    out.total = s_->movers.size();
+    for (const size_t o : s_->movers) {
+        if (s_->ZoneOf(o)) {
+            ++out.done;
+            continue;
+        }
+        const Vec3 at = s_->MiddleOf(o);
+        float nearest = INFINITY;
+        for (size_t g = 0; g < s_->goals.size(); ++g) {
+            if (s_->goals[g]->for_objects) nearest = std::min(nearest, Length(at - ToVec(s_->data->geom_xpos + 3 * s_->goal_geoms[g])));
+        }
+        out.distance += nearest;
+        if (!s_->start_heights.empty()) out.lifted += std::max(0.0f, at[2] - s_->start_heights[o]);
+    }
+    if (s_->hand) {
+        const auto& mount = s_->mounts[*s_->hand];
+        const Vec3 from = BodyPose(s_->data.get(), mount.body).Apply(mount.local.pos);
+        if (const auto next = NextObject(from)) out.reach = Length(s_->MiddleOf(*next) - from);
+    }
+    return out;
+}
+
+float Simulation::Pace() const {
+    const auto& scene = s_->scene->compiled;
+    if (scene.robot < 0) return 0;
+    const Rigid robot = PartPose(0);
+    Vec3 way = robot.rot * Vec3{1, 0, 0};
+    float nearest = INFINITY;
+    for (const int g : s_->goal_geoms) {
+        const Vec3 to = ToVec(s_->data->geom_xpos + 3 * g) - robot.pos;
+        if (Length(to) >= nearest) continue;
+        nearest = Length(to);
+        way = to;
+    }
+    way[2] = 0;
+    if (Length(way) < 1e-6f) return 0;
+    return Dot(PointVelocity(scene.model.get(), s_->data.get(), scene.parts[0], robot.pos), Normalized(way));
 }
 
 RobotMotion Simulation::Motion() const {
@@ -742,15 +918,13 @@ void Simulation::Read(size_t i) {
     std::normal_distribution<float> noise(0, 1);
     std::uniform_real_distribution<float> chance(0, 1);
     if (spec.kind == SensorKind::ObjectTracker) {
-        const ProjectData& p = s_->scene->project;
         std::optional<Vec3> target;
         if (mount.target && mount.target->kind == EntityKind::Trigger) {
             target = ToVec(d->geom_xpos + 3 * (s_->terrain_geom + 1 + static_cast<int>(mount.target->index)));
         } else if (mount.target) {
-            const Obstacle& o = p.obstacles[mount.target->index];
-            Vec3 middle = o.proxy_center;
-            for (size_t k = 0; k < 3; ++k) middle[k] *= o.transform.scale[k];
-            target = ObstaclePose(mount.target->index).Apply(middle);
+            target = s_->MiddleOf(mount.target->index);
+        } else if (FollowsNext(spec)) {
+            if (const auto next = NextObject(body.Apply(mount.local.pos))) target = s_->MiddleOf(*next);
         }
         if (target && spec.dropout > 0 && chance(s_->random) < spec.dropout) target.reset();
         out = TrackerReading(spec, body * mount.local, target);

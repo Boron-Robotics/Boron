@@ -178,6 +178,13 @@ std::optional<EntityRef> TargetOf(const ProjectData& p, const SensorMount& s) {
     return ref && (ref->kind == EntityKind::Obstacle || ref->kind == EntityKind::Trigger) ? ref : std::nullopt;
 }
 
+bool FollowsNext(const SensorMount& s) { return s.kind == SensorKind::ObjectTracker && s.target_id == kNextObject; }
+
+bool HasTarget(const ProjectData& p, const SensorMount& s) {
+    if (!FollowsNext(s)) return TargetOf(p, s).has_value();
+    return std::any_of(p.obstacles.begin(), p.obstacles.end(), [&](const auto& o) { return o.mass > 0 && !IsHidden(p, o.id); });
+}
+
 std::vector<Signal> RobotSignals(const ProjectData& p) {
     std::vector<Signal> out;
     const auto add = [&](const std::string& id) {
@@ -613,7 +620,7 @@ GraphReport CheckGraph(const ProjectData& all) {
                 if (pin->source_id == kRobotId && !goal) issue(Say("blueprint.problem.needs_goal", {{"signal", PinLabel(p, *pin)}}), pin->id);
                 if (const auto ref = FindEntity(p, pin->source_id); ref && ref->kind == EntityKind::Sensor) {
                     const auto& s = p.sensors[ref->index];
-                    if (s.kind == SensorKind::ObjectTracker && !TargetOf(p, s)) issue(Say("blueprint.problem.needs_target", {{"signal", PinLabel(p, *pin)}}), pin->id);
+                    if (s.kind == SensorKind::ObjectTracker && !HasTarget(p, s)) issue(Say("blueprint.problem.needs_target", {{"signal", PinLabel(p, *pin)}}), pin->id);
                 }
                 total += report.SizeOf(pin->id);
                 known = known && report.SizeOf(pin->id) > 0;

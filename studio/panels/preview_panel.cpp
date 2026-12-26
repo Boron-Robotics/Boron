@@ -59,8 +59,13 @@ void ScoreCard(const core::ProjectData& p, const core::Judge& judge, bool goes_o
         const float total = sum.Total();
         PropertyValue(Word("live.total"), points(total, 1), total > 0 ? tokens::Success : total < 0 ? tokens::Danger : tokens::TextPrimary);
         const auto row = [&](const char* label, float weight, float value) { if (weight > 0) PropertyValue(label, points(value, 2)); };
+        const bool for_objects = std::any_of(p.triggers.begin(), p.triggers.end(), [](const auto& t) { return t.kind == core::TriggerKind::GoalZone && t.for_objects; });
         row(Word("setting.progress"), r.progress, sum.progress);
         row(Word("setting.goal_bonus"), r.goal_bonus, sum.goal);
+        row(Word("setting.reach"), for_objects ? r.reach : 0, sum.reach);
+        row(Word("setting.lift"), for_objects ? r.lift : 0, sum.lift);
+        row(Word("setting.object_bonus"), for_objects ? r.object_bonus : 0, sum.objects);
+        row(Word("setting.pace"), r.pace, sum.pace);
         row(Word("setting.alive"), r.alive, sum.alive);
         row(Word("setting.crash"), r.crash_penalty, sum.crash);
         row(Word("setting.clearance"), core::AvoidsObjects(p) ? r.clearance : 0, sum.clearance);

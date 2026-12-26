@@ -18,7 +18,7 @@ namespace boron::core {
 // How a trained brain did in many episodes, each from another start.
 struct SuccessResult {
     uint32_t episodes = 0;
-    std::array<uint32_t, 7> ends{};  // by EpisodeEnd
+    std::array<uint32_t, kEpisodeEnds> ends{};  // by EpisodeEnd
     double score = 0;                // average
     bool has_goal = false;           // the scene has one to reach
     uint32_t Count(EpisodeEnd end) const { return ends[static_cast<size_t>(end)]; }

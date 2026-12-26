@@ -9,7 +9,8 @@
 
 namespace boron::core {
 
-enum class EpisodeEnd : uint8_t { TimeUp, Unstable, Goal, HitObject, HitGround, KillZone, Fell };
+enum class EpisodeEnd : uint8_t { TimeUp, Unstable, Goal, HitObject, HitGround, KillZone, Fell, HardLanding, ObjectLost };
+inline constexpr size_t kEpisodeEnds = 9;
 inline bool IsCrash(EpisodeEnd e) { return e != EpisodeEnd::TimeUp && e != EpisodeEnd::Goal; }
 
 // Besides a robot's ID, these can be watched: the episodes with the highest and the lowest score lately.

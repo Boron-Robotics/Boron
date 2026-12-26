@@ -43,6 +43,14 @@ struct RobotEvent {
     std::string part = {}, other = {};  // names: what of the robot, and what it touched
 };
 
+// How far a robot is with bringing objects to the goal zones for objects.
+struct ObjectsState {
+    size_t total = 0, done = 0;       // that can move, and how many are in a zone. Without such a zone all is 0
+    float distance = 0;               // of the others to the middle of the nearest zone, together, m
+    float lifted = 0;                 // how much higher the others are than they started, together, m
+    std::optional<float> reach;       // from the tracker of the next object to that object
+};
+
 struct SensorReading {
     struct Ray {
         Vec3 dir;             // in the world
@@ -91,7 +99,8 @@ public:
     Simulation& operator=(const Simulation&) = delete;
 
     // Back to the start, commands included. 0 starts exactly at the middle of the spawn point. Any other seed
-    // picks a place inside it, turned by up to its yaw jitter, and always the same one with the same noise.
+    // picks one of the spawn points and a place inside it, turned and leaning by up to its jitter, and always the
+    // same one with the same noise.
     void Reset(uint32_t seed = 0);
     // Goes on where another simulation of the same project is, so that someone else can take over the driving. An
     // engine that is now told a position stays where it is; one that is told its power keeps the force it has.
@@ -123,12 +132,14 @@ public:
     AirForce Air(size_t part) const;
 
     // About the whole robot. With several goals, the nearest counts.
-    std::optional<RobotEvent> Event() const;       // a crash, by the touch rules of the parts, or the goal
+    std::optional<RobotEvent> Event() const;       // a crash, by the touch rules of the parts, an object that fell off, or the goal
     // How many parts touch something that costs them points.
     int CostlyTouches() const;
     std::optional<float> GoalDistance() const;     // from its first part to the goal's middle, m
     // What the Progress reward counts: the same, or the way around objects. Nothing where the robot cannot go on.
     std::optional<float> WayToGoal() const;
+    ObjectsState Objects() const;
+    float Pace() const;                            // speed over ground towards the goal, or ahead without one, m/s
     RobotMotion Motion() const;
     // 0 = no object within one robot length, 1 = touching one. Leaves out parts that may touch objects.
     float Crowding() const;
@@ -153,6 +164,9 @@ private:
     struct State;
     Simulation();
     void ScatterStart();
+    std::optional<size_t> NextObject(const Vec3& from) const;  // of the project's list
+    // Whether a goal zone has what it takes right now, no matter for how long.
+    std::optional<RobotEvent> GoalNow(size_t goal) const;
     void ApplyAir();
     void UpdateSensors(bool all);
     void Read(size_t sensor);

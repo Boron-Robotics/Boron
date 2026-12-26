@@ -23,6 +23,9 @@ enum class ProjectTemplateKind : uint8_t {
     BlankImportGlb = 1,   // Custom .glb Import Arena
     StarterRcPlane = 2,   // Aerial RC Flight
     GroundRoverMaze = 3,  // Ground Rover Maze (Frame 1 Starter Template)
+    RocketLanding = 4,
+    WalkingDuck = 5,
+    RobotArm = 6,
 };
 
 struct SimulationSettings {
@@ -84,6 +87,13 @@ struct TriggerVolume {
     Vec3 half_extents = {1.0f, 1.0f, 1.0f};
     float yaw_jitter_deg = 0.0f;   // SpawnPoint only
     float initial_speed = 0.0f;    // SpawnPoint only: forward speed at reset (m/s)
+    float fall_speed = 0.0f;       // SpawnPoint only: speed downward at reset (m/s)
+    float tilt_jitter_deg = 0.0f;  // SpawnPoint only: leans over by up to this, to any side
+    // GoalZone only: what it takes to count as reached. 0 = anything will do.
+    bool for_objects = false;      // reached once every object that can move has its middle in one of these zones
+    float max_speed = 0.0f;        // m/s
+    float max_tilt_deg = 0.0f;     // of the robot, away from how it was built
+    float hold_sec = 0.0f;         // for how long all of it has to be true
     std::string parent_id = {};    // a container, or empty
     int order = 0;
     bool hidden = false;            // see WithoutHidden() in core/scene_ops.h
@@ -106,6 +116,7 @@ struct Obstacle {
     Vec3 half_extents = {0.4f, 0.4f, 3.0f};  // Sphere: x = radius. Capsule/Cylinder: x = radius, z = half length
     Vec3 proxy_center = {0.0f, 0.0f, 0.0f};
     float mass = 0.0f;             // 0 = static scenery, > 0 = free rigid body
+    Vec3 start_jitter = {0.0f, 0.0f, 0.0f};  // m to both sides; only for objects that can move
     float grip = kRubberGrip;
     int geomgroup = kGeomGroupObstacle;
     std::string parent_id;         // a container, another object, or empty
@@ -189,6 +200,9 @@ struct EngineMount {
     bool hidden = false;            // see WithoutHidden() in core/scene_ops.h
 };
 
+// Instead of an id: the nearest object that can move and is not in a goal zone for objects yet.
+inline constexpr std::string_view kNextObject = "next_object";
+
 struct SensorMount {
     std::string id;
     std::string name;
@@ -200,7 +214,7 @@ struct SensorMount {
     uint32_t rows = 8;             // DepthGrid only
     float fov_deg = 120.0f;
     float fov_up_deg = 45.0f;      // DepthGrid only: how far it sees from its lowest to its highest row
-    std::string target_id;         // ObjectTracker only: an object or trigger, see TargetOf()
+    std::string target_id;         // ObjectTracker only: an object or trigger, see TargetOf(), or kNextObject
     float min_range = 0.0f;
     float max_range = 40.0f;
     float noise_std = 0.0f;
@@ -275,6 +289,13 @@ struct RewardSettings {
     float clearance = 0.25f;
     float crash_penalty = 35.0f;
     float touch_penalty = 5.0f;      // per second, for every part that touches what costs it points
+    float hard_landing = 0.0f;       // m/s into what it touches, from which on any touch is a crash. 0 = never
+    float pace = 0.0f;               // per decision, for moving to the goal at pace_speed
+    float pace_speed = 0.5f;         // m/s
+    // For goals that objects have to reach.
+    float reach = 0.0f;              // per metre that a tracker of the next object comes closer to it
+    float lift = 0.0f;               // per metre that objects are lifted
+    float object_bonus = 0.0f;       // for each object in its goal, taken back when it leaves
     bool custom_enabled = false;
     std::string custom_python;
 };
@@ -311,6 +332,7 @@ struct ProjectData {
     std::vector<Obstacle> obstacles;
     bool has_robot = false;
     std::string robot_name = "Robot";
+    bool robot_fixed = false;            // stands still at the middle of its spawn point, like an arm bolted to the floor
     Transform robot_pose;                // where it is built; episodes start at the spawn point. Scale is unused
     std::vector<RobotPart> parts;
     std::vector<EngineMount> engines;

@@ -29,6 +29,8 @@ std::array<uint32_t, 2> GridOf(const SensorMount& s);
 inline constexpr uint32_t kMaxGridSide = 32;
 // What an ObjectTracker follows: an object or trigger that is there. Nothing while none is chosen.
 std::optional<EntityRef> TargetOf(const ProjectData& p, const SensorMount& s);
+bool FollowsNext(const SensorMount& s);                      // an ObjectTracker of kNextObject, which TargetOf() does not know
+bool HasTarget(const ProjectData& p, const SensorMount& s);  // whether there is anything for it to follow
 // The ones the network reads, in the order of their pins. That is also their order in its input.
 std::vector<Signal> ChosenSignals(const ProjectData& p);
 std::optional<Signal> FindSignal(const ProjectData& p, std::string_view source_id, std::string_view key);

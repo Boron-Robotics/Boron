@@ -50,6 +50,7 @@ quit
 | # | Who | Do | Must happen |
 | :--- | :--- | :--- | :--- |
 | 1.1 Q | C | `+ New Project`, `Ground Rover Maze`, name it, check `Target:`, `Create Project` | The suggested name follows the template. Opens in Edit Mode with a rover in a walled maze, spawn point and goal |
+| 1.6 | C | The same with `Rocket Landing`, `Walking Duck` and `Robot Arm` | A rocket above a round pad; a duck on flat ground beside bumps, a slope and steps; an arm in front of a table with four balls and a basket. Nothing sticks into anything else |
 | 1.2 Q | C | Move a wall, `Ctrl+S`, `File > Close Project`, open it again from `Recent Projects` | `File:` goes from `Unsaved changes` to `Saved`; the wall, the camera and the selection are as before |
 | 1.3 | C | Change something, then close the project | Asks to save. `Cancel` stays, `Don't Save` leaves the file as it was |
 | 1.4 | C | `File > Export .brn Package...`, then `Import .brn Package` on the Welcome screen | The imported project looks the same, models included |
@@ -82,6 +83,8 @@ quit
 | 3.10 | C | Add a `Depth_Grid`, `Columns` 16, `Rows` 12, open Preview in front of a wall or tree | Its frame shows in the 3D view; the Live panel shows a picture with the near things bright |
 | 3.11 | C | A hinge with limits: `Brain Sets` `Angle` | `Min Power` and `Max Power` disappear, and a line explains it |
 | 3.12 | C | Two engines: `Follows` the first, `Follows With` -100 %, open Preview, move the first | The second moves the other way, its own slider is grey, and the Blueprint counts one output |
+| 3.13 | C | Select a `Goal Zone`, set `Reached By` to `Objects`, then back to `Robot` | `Max Tilt` is there only for the robot, and the line below explains it. `Reach`, `Lift` and `Each Object` are in the Reward Tuner only for objects |
+| 3.14 | C | Turn `Fixed in Place` on for a robot in the air, open Preview | It stays there; off, it falls |
 
 ## 4. Blueprint
 | # | Who | Do | Must happen |
@@ -101,6 +104,9 @@ quit
 | 5.3 Q | C | Go `Train` → `Preview` → `Edit` → `Preview` | The ground is visible every time |
 | 5.4 | C | `Aerial RC Flight`: thruster at full power, then move `Aileron_L`, `Elevator` and `Rudder` | It gets faster and the lift arrows grow; each flap goes to its angle and steers, and the right aileron goes the other way than the left one |
 | 5.5 | C | Give a part no weight, open Preview | Stops and says which part; `Show in Edit Mode` goes there |
+| 5.6 | C | `Rocket Landing`: open Preview, do nothing. `Reset`, then `Main_Engine` at 41 % | It falls, and the score says that it landed too fast. With power it falls no faster than at the start |
+| 5.7 | C | `Walking Duck`: open Preview, then move both hips, knees and ankles a little | It stands by itself, the rays look at the ground in front of it, and the legs go to their angles |
+| 5.8 | C | `Robot Arm`: open Preview, move the joints and `Finger_L_Close` | The arm holds itself, both fingers close together, and the line of `Ball_Tracker` goes to the nearest ball |
 
 ## 6. Training
 Use a new rover project; its blueprint is ready. 20 to 30 seconds are enough: this checks that it runs, not that it drives well.
@@ -167,6 +173,7 @@ Newest first. Keep the last ten.
 
 | Date | System | Round | Result |
 | :--- | :--- | :--- | :--- |
+| 2026-12-26 | macOS 27 | 1.6, 3.13, 4.0, 5.6 to 5.8 | Passed, in part: 3.13 by looking at one goal of each kind, 4.0 with the arm and without compiling, 5.6 without power, 5.7 only standing, 5.8 with one joint and the fingers. The automatic tests land the rocket, walk the duck and fill the basket by hand-written rules. Nothing was trained |
 | 2026-12-26 | macOS 27 | 1.1 (both starters), 3.9 to 3.11, 4.0, 5.1, 5.4 | Passed. 3.10 with the usual 8 x 8 grid, 3.11 by looking at the servos of the plane, 4.0 without compiling, 5.4 without power and only the ailerons (power and the other flaps in the automatic tests). Nothing was trained |
 | 2026-12-25 | macOS 27 | 1.1, 5.1, 6.3, 6.6, 8.1, 10.3 | Passed, after the fixes for what the run below found. 10.3 with an open list; a field being edited only in the automatic tests |
 | 2026-12-25 | macOS 27 | Quick, 8, 9 | Passed, with 3.1 only for moving (`E` and `R` not run). Also passed: 6.1, 6.7 (with a moved tree). 8 and 9 all passed. Everything else: not run |

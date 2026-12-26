@@ -392,7 +392,7 @@ std::vector<std::string> Insert(ProjectData& p, const SceneClip& clip, const std
             // The copy of what it follows, else the same thing as before.
             const auto follow = [&](std::string& id) {
                 if (new_id.contains(id)) id = renamed(id);
-                else if (!FindEntity(p, id)) id.clear();
+                else if (id != kNextObject && !FindEntity(p, id)) id.clear();
             };
             if constexpr (requires { e.target_id; }) follow(e.target_id);
             if constexpr (requires { e.follows_id; }) follow(e.follows_id);
@@ -485,9 +485,13 @@ bool TurnedByHinge(const ProjectData& p, const RobotPart& part) {
 Rigid SpawnPose(const ProjectData& p) {
     const Mat3 built = MatFromEulerDeg(p.robot_pose.rot_deg);
     for (const auto& t : p.triggers) {
-        if (t.kind == TriggerKind::SpawnPoint) return {built, FrameOf(p, t.parent_id).Apply(t.pos)};
+        if (t.kind == TriggerKind::SpawnPoint) return SpawnPose(p, t);
     }
     return {built, {0, 0, 1}};
+}
+
+Rigid SpawnPose(const ProjectData& p, const TriggerVolume& spawn) {
+    return {MatFromEulerDeg(p.robot_pose.rot_deg), FrameOf(p, spawn.parent_id).Apply(spawn.pos)};
 }
 
 float TerrainHeightAt(const ProjectData& p, float x, float y) {

@@ -308,10 +308,12 @@ private:
         if (!p_.has_robot || p_.parts.empty()) return;
         robot_ = mjs_addBody(world_, nullptr);
         Name(robot_->element, mjOBJ_BODY, p_.robot_name);
-        start_ = ClearOfGround(p_, SpawnPose(p_));
+        start_ = p_.robot_fixed ? SpawnPose(p_) : ClearOfGround(p_, SpawnPose(p_));
         SetPose(robot_->pos, robot_->quat, start_);
-        robot_joint_ = mjs_addFreeJoint(robot_);
-        robot_joint_->align = mjALIGNFREE_FALSE;
+        if (!p_.robot_fixed) {
+            robot_joint_ = mjs_addFreeJoint(robot_);
+            robot_joint_->align = mjALIGNFREE_FALSE;
+        }
         for (const auto& part : p_.parts) if (!ParentPart(p_, part)) AddPart(robot_, part, PartInRoot(p_, part));
     }
 
@@ -446,7 +448,7 @@ private:
         if (robot_joint_) {
             const auto spawn = std::find_if(p_.triggers.begin(), p_.triggers.end(), [](const auto& t) { return t.kind == TriggerKind::SpawnPoint; });
             if (spawn != p_.triggers.end()) {
-                const Vec3 v = start_.rot * Vec3{spawn->initial_speed, 0, 0};
+                const Vec3 v = StartVelocity(*spawn, start_.rot);
                 const int adr = m->jnt_dofadr[mjs_getId(robot_joint_->element)];
                 for (int k = 0; k < 3; ++k) d->qvel[adr + k] = v[static_cast<size_t>(k)];
             }
@@ -514,6 +516,8 @@ Rigid ClearOfGround(const ProjectData& p, Rigid start) {
     if (lift > 0.005f) start.pos[2] += lift;
     return start;
 }
+
+Vec3 StartVelocity(const TriggerVolume& spawn, const Mat3& robot) { return robot * Vec3{spawn.initial_speed, 0, 0} - Vec3{0, 0, spawn.fall_speed}; }
 
 void CompiledScene::Deleter::operator()(mjModel_* m) const { mj_deleteModel(m); }
 void CompiledScene::Deleter::operator()(mjSpec_* s) const { mj_deleteSpec(s); }

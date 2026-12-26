@@ -264,7 +264,9 @@ All Studio views assemble exclusively from these tested building blocks:
      * Selecting `Robot` or a `Container` outlines everything in it.
      * `Robot` can hold several objects directly. They are fixed together unless a hinge or piston moves them.
      * Engines and sensors go only on objects inside the robot. Otherwise their tiles are greyed out with a hint.
-     * Deleting `Robot` deletes everything in it (undo restores it). Training starts the robot at the spawn point, wherever it was built.
+     * Deleting `Robot` deletes everything in it (undo restores it). Training starts the robot at the spawn point, wherever it was built. `Fixed in Place` bolts it down there.
+     * A `Goal Zone` shows `Reached By` (`Robot` or `Objects`), `Max Speed`, `Max Tilt` (robot only) and `Stay For`, with a line that explains them; a `Spawn Point` shows `Fall Speed` and `Tilt Jitter` too, and says so when episodes pick one of several. An object with mass has a `Start Jitter`.
+     * The Reward Tuner shows `Reach`, `Lift` and `Each Object` only while a goal is reached by objects, and `Pace Speed` only while `Pace` is not 0. The help always lists all of them.
    * **Preview, `Score` card:** the points of the current run, one row per reward setting that is not 0, and the time left. When the episode ends, a notice says how (`Chassis hit Tree_3`) and the score stays; the robot can still be driven, and `Reset` starts a new episode.
    * **Settings, `This Computer` card:** processor, free memory and free disk space. `Test Speed` runs the user's own robot for a few seconds and shows the speed at the chosen instances and the best number for this computer; `Use Best` applies it. Below are the notices of the training check, or a green one when nothing speaks against training. The same check is used wherever a training can start.
    * **Inspector tabs:** the first is named after the selection (`Chassis Details`, or `Environment Details` when nothing is selected), the second is always `Project Settings`. Long names are shortened to 26 characters, `Details` always stays. The header shows the project's name only on `Project Settings`.

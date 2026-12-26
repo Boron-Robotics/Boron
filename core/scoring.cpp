@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <utility>
 
 namespace boron::core {
 
@@ -28,12 +29,17 @@ Points& Points::operator+=(const Points& b) {
     clearance += b.clearance;
     touch += b.touch;
     crash += b.crash;
+    pace += b.pace;
+    reach += b.reach;
+    lift += b.lift;
+    objects += b.objects;
     return *this;
 }
 
 void Judge::Start(const Simulation& sim) {
     *this = {};
     goal_distance_ = sim.WayToGoal();
+    objects_ = sim.Objects();
     const ProjectData& p = sim.Scene().project;
     for (size_t i = 0; i < p.engines.size(); ++i) {
         commands_.push_back(sim.PowerShare(i).command);
@@ -60,6 +66,19 @@ Points Judge::Decide(const Simulation& sim, bool stable) {
         if (const auto distance = sim.WayToGoal()) {
             if (goal_distance_) now.progress = r.progress * (*goal_distance_ - *distance);
             goal_distance_ = distance;
+        }
+        if (objects_.total > 0) {
+            const ObjectsState was = std::exchange(objects_, sim.Objects());
+            now.objects = r.object_bonus * (static_cast<float>(objects_.done) - static_cast<float>(was.done));
+            if (objects_.done == was.done) {  // otherwise it is about other objects than before
+                now.progress += r.progress * (was.distance - objects_.distance);
+                now.lift = r.lift * (objects_.lifted - was.lifted);
+                if (was.reach && objects_.reach) now.reach = r.reach * (*was.reach - *objects_.reach);
+            }
+        }
+        if (r.pace > 0) {
+            const float off = (sim.Pace() - r.pace_speed) / (0.5f * std::max(0.01f, r.pace_speed));
+            now.pace = r.pace * std::exp(-off * off);
         }
         const RobotMotion motion = sim.Motion();
         now.attitude = -r.attitude_penalty * (motion.lean + std::min(1.0f, motion.spin / 10));
@@ -94,6 +113,8 @@ std::string EventText(const RobotEvent& e) {
         case EpisodeEnd::HitGround: return Say("episode.end.hit_ground", {{"part", e.part}});
         case EpisodeEnd::KillZone: return Say("episode.end.kill_zone", {{"part", e.part}, {"other", e.other}});
         case EpisodeEnd::Fell: return Say("episode.end.fell");
+        case EpisodeEnd::HardLanding: return Say("episode.end.hard_landing", {{"part", e.part}});
+        case EpisodeEnd::ObjectLost: return Say("episode.end.object_lost", {{"object", e.other}});
     }
     return {};
 }

@@ -40,10 +40,11 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(Transform, pos, rot_deg, scale)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
     Container, id, name, parent_id, transform, order, hidden)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
-    TriggerVolume, id, name, kind, pos, half_extents, yaw_jitter_deg, initial_speed, parent_id, order, hidden)
+    TriggerVolume, id, name, kind, pos, half_extents, yaw_jitter_deg, initial_speed, fall_speed, tilt_jitter_deg, for_objects, max_speed,
+    max_tilt_deg, hold_sec, parent_id, order, hidden)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
     Obstacle, id, name, glb_relpath, glb_node, mesh_centered, shape, transform, half_extents, proxy_center,
-    mass, grip, geomgroup, parent_id, order, hidden)
+    mass, start_jitter, grip, geomgroup, parent_id, order, hidden)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
     AeroSurface, enabled, area, center, chord_dir, normal_dir, cl0, cl_alpha, cd0, stall_deg)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
@@ -65,7 +66,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(GraphGroup, id, label, bounds, c
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(BlueprintGraph, nodes, pins, links, groups, next_id)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
     RewardSettings, progress, progress_around, goal_bonus, alive, time_penalty, attitude_penalty, effort_penalty,
-    smoothness_penalty, clearance, crash_penalty, touch_penalty, custom_enabled, custom_python)
+    smoothness_penalty, clearance, crash_penalty, touch_penalty, hard_landing, pace, pace_speed, reach, lift, object_bonus,
+    custom_enabled, custom_python)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
     TrainerSettings, algo, optimizer, batch_size, mini_batch, epochs, learning_rate, gamma,
     gae_lambda, clip_eps, value_coef, entropy_coef, checkpoint_every)
@@ -106,6 +108,7 @@ json ProjectToJson(const ProjectData& p) {
     j["robot_rig"] = {
         {"exists", p.has_robot},
         {"name", p.robot_name},
+        {"fixed", p.robot_fixed},
         {"transform", p.robot_pose},
         {"containers", robot_containers},
         {"parts", p.parts},
@@ -207,6 +210,7 @@ bool ProjectFromJson(const json& doc, ProjectData& out_project, std::string& out
         const json& rig = Section(doc, "robot_rig");
         Read(rig, "exists", p.has_robot);
         Read(rig, "name", p.robot_name);
+        Read(rig, "fixed", p.robot_fixed);
         Read(rig, "transform", p.robot_pose);
         std::vector<Container> robot_containers;
         Read(rig, "containers", robot_containers);

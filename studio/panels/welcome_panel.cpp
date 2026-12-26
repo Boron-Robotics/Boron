@@ -54,9 +54,12 @@ struct StarterTemplate {
     const char* project_name;  // suggested for the new project
     std::array<std::string_view, 2> chips;
 };
-constexpr std::array<StarterTemplate, 3> kStarterTemplates = {{
+constexpr std::array<StarterTemplate, 6> kStarterTemplates = {{
     {core::ProjectTemplateKind::StarterRcPlane, "hub.template.plane", "hub.template.plane_about", "RC_Plane_Forest_A_to_B", {"hub.template.one_thruster", "hub.template.three_hinges"}},
     {core::ProjectTemplateKind::GroundRoverMaze, "hub.template.rover", "hub.template.rover_about", "Ground_Rover_Maze", {"hub.template.two_wheels", "hub.template.lidar"}},
+    {core::ProjectTemplateKind::RocketLanding, "hub.template.rocket", "hub.template.rocket_about", "Rocket_Landing", {"hub.template.five_thrusters", "hub.template.two_hinges"}},
+    {core::ProjectTemplateKind::WalkingDuck, "hub.template.duck", "hub.template.duck_about", "Walking_Duck", {"hub.template.six_servos", "hub.template.camera"}},
+    {core::ProjectTemplateKind::RobotArm, "hub.template.arm", "hub.template.arm_about", "Robot_Arm", {"hub.template.six_joints", "hub.template.gripper"}},
     {core::ProjectTemplateKind::EmptyArena, "hub.template.blank", "hub.template.blank_about", "Empty_Terrain_Sandbox", {"hub.template.no_robot"}},
 }};
 
@@ -699,7 +702,17 @@ void WelcomePanel::RenderNewProjectModal(
             std::array<std::string_view, kStarterTemplates.size()> titles;
             std::transform(kStarterTemplates.begin(), kStarterTemplates.end(), titles.begin(), [](const auto& t) { return Word(t.title); });
             const std::string_view suggested = kStarterTemplates[static_cast<size_t>(new_template_idx_)].project_name;
-            if (ui::FilterPills("modal_tpl_pills", titles, &new_template_idx_) && suggested == new_project_name_.data()) {
+            bool chosen = false;
+            constexpr size_t kPerRow = 3;
+            for (size_t row = 0; row < titles.size(); row += kPerRow) {
+                int in_row = new_template_idx_ - static_cast<int>(row);
+                if (row > 0) ui::Gap(ui::tokens::SpaceXs);
+                if (ui::FilterPills(("modal_tpl_pills" + std::to_string(row)).c_str(), std::span(titles).subspan(row, std::min(kPerRow, titles.size() - row)), &in_row)) {
+                    new_template_idx_ = in_row + static_cast<int>(row);
+                    chosen = true;
+                }
+            }
+            if (chosen && suggested == new_project_name_.data()) {
                 CopyStringToBuffer(kStarterTemplates[static_cast<size_t>(new_template_idx_)].project_name, new_project_name_);
             }
 

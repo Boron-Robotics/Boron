@@ -124,6 +124,18 @@ bool TriggerDetails(const core::ProjectData& p, core::TriggerVolume& t) {
         if (t.kind == TriggerKind::SpawnPoint) {
             c |= PropertyNumber("yaw", Word("field.yaw_jitter"), &t.yaw_jitter_deg, {.max = 180, .slider_max = 180, .unit = "deg"});
             c |= PropertyNumber("spd", Word("field.start_speed"), &t.initial_speed, {.max = 500, .unit = "m/s"});
+            c |= PropertyNumber("fall", Word("field.fall_speed"), &t.fall_speed, {.max = 500, .unit = "m/s"});
+            c |= PropertyNumber("lean", Word("field.tilt_jitter"), &t.tilt_jitter_deg, {.max = 180, .slider_max = 90, .unit = "deg"});
+            const auto spawns = std::count_if(p.triggers.begin(), p.triggers.end(), [](const auto& o) { return o.kind == TriggerKind::SpawnPoint; });
+            if (spawns > 1) Paragraph(TextVariant::Label, TextTone::Disabled, Say("inspector.several_spawns", {{"count", spawns}}));
+        }
+        if (t.kind == TriggerKind::GoalZone) {
+            int who = t.for_objects;
+            if (PropertySelect("who", Word("field.goal_for"), &who, std::array{Word("entity.robot"), Word("goal.objects")}, 130)) t.for_objects = who == 1, c = true;
+            c |= PropertyNumber("gspd", Word("field.max_speed"), &t.max_speed, {.max = 500, .unit = "m/s"});
+            if (!t.for_objects) c |= PropertyNumber("gtilt", Word("field.max_tilt"), &t.max_tilt_deg, {.max = 180, .slider_max = 90, .unit = "deg"});
+            c |= PropertyNumber("ghold", Word("field.hold"), &t.hold_sec, {.max = 60, .unit = "s"});
+            Paragraph(TextVariant::Label, TextTone::Disabled, t.for_objects ? Word("inspector.goal_objects") : Word("inspector.goal_robot"));
         }
     });
     return c;
@@ -155,6 +167,7 @@ bool ObstacleDetails(const core::ProjectData& p, core::Obstacle& o) {
         c |= ExtentRows(ExtentsLabel(o.transform), o.half_extents);
         c |= PropertyVec3("pc", CenterLabel(o.transform), o.proxy_center.data());
         c |= PropertyNumber("mass", Word("field.mass"), &o.mass, {.max = 100000, .unit = "kg"});
+        if (o.mass > 0) c |= PropertyVec3("sj", Word("field.start_jitter_m"), o.start_jitter.data());
         c |= GripRows(o.grip);
         Text(TextVariant::Label, TextTone::Disabled, o.mass > 0 ? Word("inspector.object_moves") : Word("inspector.object_fixed"));
     });
@@ -353,6 +366,10 @@ void TargetRows(const core::ProjectData& p, core::SensorMount& s, bool& changed)
             ids.push_back(e.id);
         }
     };
+    if (std::any_of(p.obstacles.begin(), p.obstacles.end(), [](const auto& o) { return o.mass > 0; }) || core::FollowsNext(s)) {
+        names.push_back(Word("sensor.next_object"));
+        ids.emplace_back(core::kNextObject);
+    }
     add(p.obstacles);
     add(p.triggers);
     const auto at = std::find(ids.begin(), ids.end(), s.target_id);
@@ -361,7 +378,7 @@ void TargetRows(const core::ProjectData& p, core::SensorMount& s, bool& changed)
         s.target_id = ids[static_cast<size_t>(idx)];
         changed = true;
     }
-    if (!core::TargetOf(p, s)) Text(TextVariant::Label, TextTone::Warning, Word("inspector.no_target"));
+    if (!core::HasTarget(p, s)) Text(TextVariant::Label, TextTone::Warning, Word("inspector.no_target"));
 }
 
 bool SensorDetails(Editor& ed, core::SensorMount& s, std::string* new_parent, ModelCache* models) {
@@ -436,6 +453,7 @@ bool RobotDetails(core::ProjectData& p) {
     CardBox("##robot", Word("entity.robot"), [&] {
         c |= PropertyString("name", Word("field.name"), &p.robot_name);
         c |= TransformRows(p.robot_pose, false);
+        c |= PropertyToggle("fixed", Word("field.fixed_in_place"), &p.robot_fixed);
         const core::RobotTotals totals = core::TotalsOf(p);
         char buf[32];
         std::snprintf(buf, sizeof(buf), "%.3f kg", totals.mass);
@@ -554,6 +572,13 @@ void RenderSettingsPanel(Editor& ed, DevicePanel& device) {
         c |= PropertyNumber("prog", Word("setting.progress"), &r.progress, {.max = 500, .slider_max = 5});
         c |= PropertyToggle("around", Word("setting.progress_around"), &r.progress_around);
         c |= PropertyNumber("goal", Word("setting.goal_bonus"), &r.goal_bonus, {.max = 20000, .slider_max = 200});
+        if (std::any_of(p.triggers.begin(), p.triggers.end(), [](const auto& t) { return t.kind == TriggerKind::GoalZone && t.for_objects; })) {
+            c |= PropertyNumber("reach", Word("setting.reach"), &r.reach, {.max = 500, .slider_max = 20});
+            c |= PropertyNumber("lift", Word("setting.lift"), &r.lift, {.max = 500, .slider_max = 50});
+            c |= PropertyNumber("each", Word("setting.object_bonus"), &r.object_bonus, {.max = 20000, .slider_max = 200});
+        }
+        c |= PropertyNumber("pace", Word("setting.pace"), &r.pace, {.max = 100, .slider_max = 1});
+        if (r.pace > 0) c |= PropertyNumber("pspd", Word("setting.pace_speed"), &r.pace_speed, {.min = 0.01, .max = 100, .slider_min = 0.01, .slider_max = 5, .unit = "m/s"});
         c |= PropertyNumber("alive", Word("setting.alive"), &r.alive, {.max = 100, .slider_max = 1});
         c |= PropertyNumber("crash", Word("setting.crash"), &r.crash_penalty, {.max = 10000, .slider_max = 100});
         c |= PropertyNumber("clr", Word("setting.clearance"), &r.clearance, {.max = 100, .slider_max = 1});
@@ -562,6 +587,7 @@ void RenderSettingsPanel(Editor& ed, DevicePanel& device) {
         c |= PropertyNumber("smo", Word("setting.smoothness"), &r.smoothness_penalty, {.max = 20, .slider_max = 0.2});
         c |= PropertyNumber("tim", Word("setting.time"), &r.time_penalty, {.max = 10, .slider_max = 0.1});
         c |= PropertyNumber("tch", Word("setting.touch"), &r.touch_penalty, {.max = 1000, .slider_max = 20});
+        c |= PropertyNumber("hard", Word("setting.hard_landing"), &r.hard_landing, {.max = 100, .slider_max = 10, .unit = "m/s"});
         PropertyValue(Word("card.touch_rules"), SettingValuesOf(p).at(Word("card.touch_rules")));
         c |= TouchRulesTable(p);
     });
