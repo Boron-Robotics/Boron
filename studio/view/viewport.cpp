@@ -234,6 +234,7 @@ void Viewport::DrawScene(const core::ProjectData& p, const ScenePoses& poses, co
         // An arrow for the push of a thruster, 1 m long at full power.
         if (both || m.kind != core::EntityKind::Engine || m.index >= poses.engine_power.size() || std::abs(poses.engine_power[m.index]) < 0.01f) continue;
         Arrow(a, a + d * poses.engine_power[m.index], Rgba(tk::Warning));
+        DrawBlow(p, poses, m, size);
     }
     if (show_forces) DrawAir(p, poses);
     if (show_rays) {
@@ -268,6 +269,22 @@ void Viewport::DrawMount(const core::ProjectData& p, const Mount& m, float size,
             tube(-0.5f, 0.4f, 0.6f, color);
             tube(0.5f, 0.18f, 0.7f, dark);
             break;
+    }
+}
+
+void Viewport::DrawBlow(const core::ProjectData& p, const ScenePoses& poses, const Mount& m, float size) {
+    const glm::mat4 at = ToGlm(m.pose);
+    const float power = poses.engine_power[m.index], out = power > 0 ? -1.0f : 1.0f;
+    const Ray ray{glm::vec3(at * glm::vec4(out * size, 0, 0, 1)), glm::vec3(at * glm::vec4(out, 0, 0, 0))};
+    // What it sits on may cover the nozzle itself, which is not in the way.
+    const core::RobotPart* own = core::OwningPart(p, m.id);
+    bool around = false;
+    for (size_t i = 0; i < p.parts.size() && i < poses.parts.size() && !around; ++i) {
+        const float hit = RaycastPart(p, i, poses.parts[i], ray, nullptr).distance;
+        around = hit >= 0 && hit < 6 * size && (&p.parts[i] != own || hit > 0.5f * size);
+    }
+    for (const AirCloud& cloud : BlownAir(power, poses.seconds, around)) {
+        renderer_.Translucent(sphere_, ScaleBy(glm::translate(at, {cloud.at * size, 0, 0}), glm::vec3(cloud.radius * size)), Rgba(tk::TextPrimary, cloud.alpha));
     }
 }
 

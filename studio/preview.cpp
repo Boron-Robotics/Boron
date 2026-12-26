@@ -189,6 +189,7 @@ ScenePoses PreviewSession::Poses() const {
     for (size_t i = 0; i < out.parts.size(); ++i) out.parts[i] = sim_->PartPose(i);
     for (size_t i = 0; i < out.obstacles.size(); ++i) out.obstacles[i] = sim_->ObstaclePose(i);
     out.readings = sim_->Sensors();
+    out.seconds = sim_->Time();
     for (size_t i = 0; i < p.engines.size(); ++i) out.engine_power.push_back(sim_->Engine(i).force / std::max(p.engines[i].max_force, 1e-6f));
     for (size_t i = 0; i < p.parts.size(); ++i) out.air.push_back(sim_->Air(i));
     out.wind = sim_->Wind();

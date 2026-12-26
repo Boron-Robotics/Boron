@@ -22,6 +22,7 @@ struct ScenePoses {
     std::vector<core::Rigid> obstacles;
     std::vector<core::Vec3> triggers;
     std::vector<float> engine_power;  // -1 to 1 of the max force, only in a simulation
+    double seconds = 0;               // since the start, likewise
     std::span<const core::SensorReading> readings;  // likewise
     std::vector<core::AirForce> air;  // on each part, likewise
     core::Vec3 wind = {0, 0, 0};      // m/s
@@ -88,6 +89,8 @@ private:
     void DrawMount(const core::ProjectData& p, const Mount& m, float size, const glm::vec4& color);
     // Edit Mode: what a selected engine or sensor does, such as the angles of a hinge. `tried` is where `Try It` has it.
     void DrawGuide(const core::ProjectData& p, const ScenePoses& still, const Mount& m, float size, float tried);
+    // The air a thruster blows out, the other way than it pushes.
+    void DrawBlow(const core::ProjectData& p, const ScenePoses& poses, const Mount& m, float size);
     void SolidArrow(const core::Rigid& from, float length, float radius, const glm::vec4& color);
     void PlaceIcons(const Editor& ed, const core::ProjectData& p, const ScenePoses& poses);
     void DrawIcons(const Editor& ed, const core::ProjectData& p);

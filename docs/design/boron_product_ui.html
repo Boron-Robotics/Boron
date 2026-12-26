@@ -2869,6 +2869,11 @@ function drawFlight(canvasId, t) {
     if (hit) { ctx.fillStyle = len < 60 ? '#E55353' : '#F0A830'; ctx.beginPath(); ctx.arc(hx, hy, 3, 0, Math.PI * 2); ctx.fill(); }
   }
   ctx.strokeStyle = '#F5B942'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - Math.cos(ang) * 34, py - Math.sin(ang) * 34); ctx.stroke();
+  if (canvasId === 'canvas-preview') for (let i = 0; i < 24; i++) {  // the air its thruster blows out
+    const k = (t * 2.5 + i / 24) % 1, gust = 0.5 + 0.5 * Math.cos(i / 24 * Math.PI * 6), away = 30 + k * 60;
+    ctx.fillStyle = 'rgba(230,234,240,' + 0.16 * (0.3 + 0.7 * gust) * (1 - k) + ')';
+    ctx.beginPath(); ctx.arc(px - Math.cos(ang) * away, py - Math.sin(ang) * away, 3 + 9 * k, 0, Math.PI * 2); ctx.fill();
+  }
   drawPlane(ctx, px, py, ang);
   if (canvasId === 'canvas-preview' && showForces) {
     drawArrow(ctx, px, py, px + Math.sin(ang) * 48, py - Math.cos(ang) * 48, '#F5B942');   // lift

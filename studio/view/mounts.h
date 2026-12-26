@@ -26,6 +26,16 @@ std::vector<Mount> MountsOf(const core::ProjectData& p, std::span<const core::Ri
 // How large they are drawn, in metres: a small share of the robot.
 float MountSize(const core::ProjectData& p, std::span<const core::Rigid> parts);
 
+// The air that a thruster blows out, as a row of clouds that move away from it, grow and fade. All measures are shares
+// of MountSize(). More power blows further and is easier to see; below 0 it blows out of the front.
+// `around` is for a thruster with its own robot in the way, such as a propeller at the nose: wide enough to flow past it.
+struct AirCloud {
+    float at;      // along the way the thruster points
+    float radius;
+    float alpha;
+};
+std::vector<AirCloud> BlownAir(float power, double seconds, bool around = false);
+
 struct SurfaceHit {
     float distance = -1;      // below 0 = missed
     glm::vec3 normal{0.0f};   // in the world, towards where the ray came from
