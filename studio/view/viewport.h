@@ -90,8 +90,7 @@ private:
     // Edit Mode: what a selected engine or sensor does, such as the angles of a hinge. `tried` is where `Try It` has it.
     void DrawGuide(const core::ProjectData& p, const ScenePoses& still, const Mount& m, float size, float tried);
     // The air a thruster blows out, the other way than it pushes.
-    void DrawBlow(const core::ProjectData& p, const ScenePoses& poses, const Mount& m, float size);
-    void SolidArrow(const core::Rigid& from, float length, float radius, const glm::vec4& color);
+    void DrawBlow(const core::ProjectData& p, std::span<const core::Rigid> parts, const Mount& m, float size, float power, double seconds);
     void PlaceIcons(const Editor& ed, const core::ProjectData& p, const ScenePoses& poses);
     void DrawIcons(const Editor& ed, const core::ProjectData& p);
     std::string IconUnder(ImVec2 mouse, const Editor& ed) const;

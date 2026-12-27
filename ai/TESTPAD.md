@@ -74,7 +74,7 @@ quit
 | 3.1 Q | C | Click an object, `W`, `E`, `R`, drag the handles, `F` | Moves, turns and scales it; the camera glides to it |
 | 3.2 Q | C | Click the icon of a sensor | Selected in the Hierarchy too; its rays and range show |
 | 3.3 | C | Drag a sensor's icon over the robot, then with a mirrored one | Sticks to the surface and points outward; the partner goes to the other side |
-| 3.4 | C | `Point Along`, `Turn`, `Tilt`, `Put on Surface` | The line in the 3D view follows |
+| 3.4 | C | `Point Along`, `Turn`, `Tilt`, `Put on Surface` | The line in the 3D view follows, or the air of a thruster |
 | 3.5 | C | `Try It` on a hinge with limits | Moves only as far as the limits, and goes back after an edit |
 | 3.6 | C | `Min Power` 0 and `Max Power` 50, drive it in Preview | Pushes only forward, half as strong |
 | 3.7 | C | `Max Speed` on a wheel, full power in Preview | The robot stops getting faster at that speed |
@@ -85,6 +85,7 @@ quit
 | 3.12 | C | Two engines: `Follows` the first, `Follows With` -100 %, open Preview, move the first | The second moves the other way, its own slider is grey, and the Blueprint counts one output |
 | 3.13 | C | Select a `Goal Zone`, set `Reached By` to `Objects`, then back to `Robot` | `Max Tilt` is there only for the robot, and the line below explains it. `Reach`, `Lift` and `Each Object` are in the Reward Tuner only for objects |
 | 3.14 | C | Turn `Fixed in Place` on for a robot in the air, open Preview | It stays there; off, it falls |
+| 3.15 | C | `Rocket Landing`: click each side thruster and `Main_Engine`; then `Nose_Thruster` of `Aerial RC Flight` | Air blows out of the open end of its nozzle and moves, without an arrow. On the plane it flows back along the body |
 
 ## 4. Blueprint
 | # | Who | Do | Must happen |
@@ -174,6 +175,7 @@ Newest first. Keep the last ten.
 
 | Date | System | Round | Result |
 | :--- | :--- | :--- | :--- |
+| 2026-12-27 | macOS 27 | 3.15 | Passed |
 | 2026-12-26 | macOS 27 | 5.9 | Passed, also with the plane at full power |
 | 2026-12-26 | macOS 27 | 1.6, 3.13, 4.0, 5.6 to 5.8 | Passed, in part: 3.13 by looking at one goal of each kind, 4.0 with the arm and without compiling, 5.6 without power, 5.7 only standing, 5.8 with one joint and the fingers. The automatic tests land the rocket, walk the duck and fill the basket by hand-written rules. Nothing was trained |
 | 2026-12-26 | macOS 27 | 1.1 (both starters), 3.9 to 3.11, 4.0, 5.1, 5.4 | Passed. 3.10 with the usual 8 x 8 grid, 3.11 by looking at the servos of the plane, 4.0 without compiling, 5.4 without power and only the ailerons (power and the other flaps in the automatic tests). Nothing was trained |

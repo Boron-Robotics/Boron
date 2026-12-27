@@ -89,6 +89,11 @@ std::vector<AirCloud> BlownAir(float power, double seconds, bool around) {
     return out;
 }
 
+float MostPower(const core::EngineMount& e) {
+    const auto limits = core::PowerLimits(e);
+    return (std::abs(limits[0]) > std::abs(limits[1]) ? limits[0] : limits[1]) / 100;
+}
+
 float MountSize(const core::ProjectData& p, std::span<const core::Rigid> parts) { return RobotSize(p, parts) * kShareOfRobot; }
 
 SurfaceHit RaycastPart(const core::ProjectData& p, size_t i, const core::Rigid& pose, const Ray& ray, ModelCache* models) {

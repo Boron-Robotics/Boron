@@ -507,6 +507,13 @@ TEST_CASE("A thruster blows air out of its nozzle, further with more power") {
     CHECK(furthest(1) > 1.5f * furthest(0.2f));
     CHECK(furthest(-1) > 1);
     CHECK(BlownAir(1, 1, true)[0].radius > 2 * BlownAir(1, 1)[0].radius);  // past the robot itself
+    // Edit Mode shows the most it may give, also of one that only pushes backward.
+    core::EngineMount e;
+    CHECK(boron::studio::MostPower(e) == doctest::Approx(1));
+    e.power_min = 0, e.power_max = 50;
+    CHECK(boron::studio::MostPower(e) == doctest::Approx(0.5f));
+    e.power_min = -80, e.power_max = 0;
+    CHECK(boron::studio::MostPower(e) == doctest::Approx(-0.8f));
     // It moves with time, and stands still while the time does.
     CHECK(BlownAir(1, 1)[0].at != BlownAir(1, 1.1)[0].at);
     CHECK(BlownAir(1, 1)[0].at == BlownAir(1, 1)[0].at);

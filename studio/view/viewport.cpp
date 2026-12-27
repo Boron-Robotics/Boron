@@ -230,11 +230,13 @@ void Viewport::DrawScene(const core::ProjectData& p, const ScenePoses& poses, co
         // Its direction, also when the shape is inside the robot.
         const glm::vec3 a = ToGlm(m.pose.pos), d = ToGlm(m.pose.rot * core::Vec3{1, 0, 0});
         const bool both = m.kind == core::EntityKind::Engine && p.engines[m.index].kind != core::EngineKind::Thruster;
-        renderer_.Line(both ? a - d * size * 2.0f : a, a + d * size * 2.0f, color, true);
+        // A selected thruster shows it with its air, and a line the other way would only confuse.
+        const bool thruster = m.kind == core::EntityKind::Engine && !both;
+        if (!thruster || !selected(m.id)) renderer_.Line(both ? a - d * size * 2.0f : a, a + d * size * 2.0f, color, true);
         // An arrow for the push of a thruster, 1 m long at full power.
         if (both || m.kind != core::EntityKind::Engine || m.index >= poses.engine_power.size() || std::abs(poses.engine_power[m.index]) < 0.01f) continue;
         Arrow(a, a + d * poses.engine_power[m.index], Rgba(tk::Warning));
-        DrawBlow(p, poses, m, size);
+        DrawBlow(p, poses.parts, m, size, poses.engine_power[m.index], poses.seconds);
     }
     if (show_forces) DrawAir(p, poses);
     if (show_rays) {
@@ -272,28 +274,20 @@ void Viewport::DrawMount(const core::ProjectData& p, const Mount& m, float size,
     }
 }
 
-void Viewport::DrawBlow(const core::ProjectData& p, const ScenePoses& poses, const Mount& m, float size) {
+void Viewport::DrawBlow(const core::ProjectData& p, std::span<const core::Rigid> parts, const Mount& m, float size, float power, double seconds) {
     const glm::mat4 at = ToGlm(m.pose);
-    const float power = poses.engine_power[m.index], out = power > 0 ? -1.0f : 1.0f;
+    const float out = power > 0 ? -1.0f : 1.0f;
     const Ray ray{glm::vec3(at * glm::vec4(out * size, 0, 0, 1)), glm::vec3(at * glm::vec4(out, 0, 0, 0))};
     // What it sits on may cover the nozzle itself, which is not in the way.
     const core::RobotPart* own = core::OwningPart(p, m.id);
     bool around = false;
-    for (size_t i = 0; i < p.parts.size() && i < poses.parts.size() && !around; ++i) {
-        const float hit = RaycastPart(p, i, poses.parts[i], ray, nullptr).distance;
+    for (size_t i = 0; i < p.parts.size() && i < parts.size() && !around; ++i) {
+        const float hit = RaycastPart(p, i, parts[i], ray, nullptr).distance;
         around = hit >= 0 && hit < 6 * size && (&p.parts[i] != own || hit > 0.5f * size);
     }
-    for (const AirCloud& cloud : BlownAir(power, poses.seconds, around)) {
+    for (const AirCloud& cloud : BlownAir(power, seconds, around)) {
         renderer_.Translucent(sphere_, ScaleBy(glm::translate(at, {cloud.at * size, 0, 0}), glm::vec3(cloud.radius * size)), Rgba(tk::TextPrimary, cloud.alpha));
     }
-}
-
-void Viewport::SolidArrow(const core::Rigid& from, float length, float radius, const glm::vec4& color) {
-    const glm::mat4 at = ToGlm(from);
-    const float head = 4 * radius, shaft = std::max(0.0f, length - head);
-    renderer_.Mesh(cylinder_, ScaleBy(AlongX(glm::translate(at, {shaft * 0.5f, 0, 0})), {radius, radius, shaft * 0.5f}), color);
-    renderer_.Mesh(cone_, ScaleBy(AlongX(glm::translate(at, {shaft, 0, 0})), {2 * radius, 2 * radius, head}), color);
-    Arrow(ToGlm(from.pos), glm::vec3(at * glm::vec4(length, 0, 0, 1)), color);  // also seen through the robot
 }
 
 void Viewport::DrawGuide(const core::ProjectData& p, const ScenePoses& still, const Mount& m, float size, float tried) {
@@ -340,7 +334,7 @@ void Viewport::DrawGuide(const core::ProjectData& p, const ScenePoses& still, co
     }
     const auto& e = p.engines[m.index];
     if (e.kind == core::EngineKind::Thruster) {
-        SolidArrow(m.pose, size * 9, size * 0.22f, line);
+        DrawBlow(p, still.parts, m, size, MostPower(e), ImGui::GetTime());
         return;
     }
     const bool limited = e.range_min < e.range_max;

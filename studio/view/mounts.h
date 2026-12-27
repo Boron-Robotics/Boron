@@ -35,6 +35,8 @@ struct AirCloud {
     float alpha;
 };
 std::vector<AirCloud> BlownAir(float power, double seconds, bool around = false);
+// The most a thruster may give, -1..1: what Edit Mode shows while it is selected. Forward if both ways are as strong.
+float MostPower(const core::EngineMount& e);
 
 struct SurfaceHit {
     float distance = -1;      // below 0 = missed
