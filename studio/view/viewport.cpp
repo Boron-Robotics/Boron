@@ -227,13 +227,13 @@ void Viewport::DrawScene(const core::ProjectData& p, const ScenePoses& poses, co
     const float size = MountSize(p, poses.parts);
     for (const auto& m : mounts) {
         const glm::vec4 color = selected(m.id) ? highlight : Rgba(MountTint(m.kind));
-        DrawMount(p, m, size, color);
+        DrawMount(p, m, m.size, color);
         // Its direction, also when the shape is inside the robot.
         const glm::vec3 a = ToGlm(m.pose.pos), d = ToGlm(m.pose.rot * core::Vec3{1, 0, 0});
         const bool both = m.kind == core::EntityKind::Engine && p.engines[m.index].kind != core::EngineKind::Thruster;
         // A selected thruster shows it with its air, and a line the other way would only confuse.
         const bool thruster = m.kind == core::EntityKind::Engine && !both;
-        if (!thruster || !selected(m.id)) renderer_.Line(both ? a - d * size * 2.0f : a, a + d * size * 2.0f, color, true);
+        if (!thruster || !selected(m.id)) renderer_.Line(both ? a - d * m.size * 2.0f : a, a + d * m.size * 2.0f, color, true);
         // An arrow for the push of a thruster, 1 m long at full power.
         if (both || m.kind != core::EntityKind::Engine || m.index >= poses.engine_power.size() || std::abs(poses.engine_power[m.index]) < 0.01f) continue;
         Arrow(a, a + d * poses.engine_power[m.index], Rgba(tk::Warning));
@@ -581,9 +581,8 @@ std::string Viewport::Pick(const core::ProjectData& p, const ScenePoses& poses, 
         }
         test(o.id, o.shape, ScaledExtents(o.half_extents, o.transform.scale), ShapeModel(o, poses.obstacles[i]));
     }
-    const float size = MountSize(p, poses.parts);
     for (const auto& m : MountsOf(p, poses.parts)) {
-        const float middle = m.kind == core::EntityKind::Sensor ? 0.45f : 0.0f;
+        const float size = m.size, middle = m.kind == core::EntityKind::Sensor ? 0.45f : 0.0f;
         test(m.id, core::ProxyShape::Box, {(1 - middle) * size, 0.6f * size, 0.6f * size}, glm::translate(ToGlm(m.pose), {middle * size, 0, 0}));
     }
     if (!best.empty()) return best;

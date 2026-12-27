@@ -90,7 +90,7 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   ├── view/mounts.h            # Engines and sensors in the 3D view: size, surfaces under the mouse, what a sensor sees in Edit Mode, warnings
 │   ├── view/particles.h         # Simple animations in the 3D view, such as the air a thruster blows out
 │   ├── view/viewport.h           # 3D camera, triangle surface/edge/vertex snapping, symmetry rigging, terrain brushes, ImGuizmo
-│   ├── serializer.h              # Project folder I/O, thumbnail capture, binary heightfield, miniz .brn/.zip packaging
+│   ├── serializer.h              # Creates, saves, loads and renames projects: folder I/O, thumbnail capture, binary heightfield, miniz .brn/.zip packaging
 │   └── panels/                   # Composed strictly from `studio/ui/` reusable primitives
 │       ├── welcome_panel.h       # Project Hub (`#screen-hub`): wrapping project cards, Local/Imported filter, dashed cards, Starter Templates
 │       ├── hierarchy_panel.h     # `.hierarchy` scene tree: selecting several, search, drag, menus, eye and lock, warnings, and duplicate / paste / group on the selection
@@ -120,6 +120,12 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   ├── brain.py                  # Lets a trained network decide, without learning (core/brain.h)
 │   ├── export_brain.py           # Writes and checks an exported brain, with its own ONNX writer (core/brain_export.h)
 │   └── run_brain.py              # Goes with every exported brain: runs it without Boron
+├── starter_templates/            # What a new project can start with, one folder each: robot, motors, sensors, rewards and network, as C++
+│   ├── starter_templates.h/.cpp  # `Fill()` picks one, `ModelOf()` names its 3D model
+│   ├── build_helpers.h/.cpp      # `AddPartAt`, `AddServoAt`, `AddSensorAt`, `WireBrain`
+│   ├── rc_plane/, rover_maze/    # Plain shapes only
+│   ├── rocket_landing/, walking_duck/, robot_arm/  # With a .glb, and its license if it is not ours. CMake ships them as `starter_models`
+│   └── model_tools/              # How the duck and the arm were made from the original files (not part of the build)
 ├── tools/make_test_models.py     # Makes the 3D models for ai/TESTPAD.md: one for each import limit
 └── assets/                       # Built-in starter RC plane (.glb) and procedural obstacle templates
     ├── brand/                    # The logo pack, and the app icons made from it (`tools/make_app_icons.py`)

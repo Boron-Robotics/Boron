@@ -429,6 +429,33 @@ else()
     target_compile_options(studio_ui PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
+# What a new project can start with, one folder each.
+set(BORON_STARTERS
+    starter_templates/starter_templates.cpp
+    starter_templates/build_helpers.cpp
+    starter_templates/rc_plane/rc_plane.cpp
+    starter_templates/rover_maze/rover_maze.cpp
+    starter_templates/rocket_landing/rocket_landing.cpp
+    starter_templates/walking_duck/walking_duck.cpp
+    starter_templates/robot_arm/robot_arm.cpp
+)
+# Their 3D models and the licenses of those. They ship as files: StarterModelFile() in studio/serializer.cpp finds them.
+set(BORON_STARTER_MODELS
+    starter_templates/rocket_landing/rocket.glb
+    starter_templates/walking_duck/duck.glb
+    starter_templates/walking_duck/duck_LICENSE.txt
+    starter_templates/robot_arm/arm.glb
+    starter_templates/robot_arm/arm_LICENSE.txt
+    starter_templates/robot_arm/arm_gripper_LICENSE.txt
+)
+list(TRANSFORM BORON_STARTER_MODELS PREPEND ${CMAKE_CURRENT_SOURCE_DIR}/)
+function(boron_ship_starter_models target folder)
+    set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS ${BORON_STARTER_MODELS})  # so that a changed one is copied
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${folder}
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${BORON_STARTER_MODELS} ${folder})
+endfunction()
+
 # ------------------------------------------------------------------------------
 # Target 3: boron_studio (Native Desktop Studio Executable)
 # ------------------------------------------------------------------------------
@@ -436,6 +463,7 @@ add_executable(boron_studio
     studio/main.cpp
     studio/app_config.cpp
     studio/serializer.cpp
+    ${BORON_STARTERS}
     studio/package.cpp
     studio/panels/welcome_panel.cpp
     studio/panels/export_panel.cpp
@@ -513,6 +541,12 @@ else()
     target_compile_options(boron_trainer PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_dependencies(boron_studio boron_trainer)
+
+if(APPLE)
+    boron_ship_starter_models(boron_studio $<TARGET_BUNDLE_CONTENT_DIR:boron_studio>/Resources/starter_models)
+else()
+    boron_ship_starter_models(boron_studio $<TARGET_FILE_DIR:boron_studio>/starter_models)
+endif()
 
 # The app icon (assets/brand/app).
 if(APPLE)
@@ -599,6 +633,7 @@ if(BUILD_TESTING)
         tests/test_settings_help.cpp
         studio/app_config.cpp
         studio/serializer.cpp
+        ${BORON_STARTERS}
         studio/package.cpp
         studio/panels/welcome_panel.cpp
         studio/panels/export_panel.cpp
@@ -667,6 +702,7 @@ if(BUILD_TESTING)
     endif()
 
     add_dependencies(boron_tests boron_trainer)
+    boron_ship_starter_models(boron_tests $<TARGET_FILE_DIR:boron_tests>/starter_models)
     target_compile_definitions(boron_tests PRIVATE BORON_TRAINER="$<TARGET_FILE:boron_trainer>" BORON_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}" BORON_UV="${uv_SOURCE_DIR}/uv${CMAKE_EXECUTABLE_SUFFIX}")
 
     add_test(NAME boron_unit_and_ui_tests COMMAND boron_tests)

@@ -58,8 +58,8 @@ constexpr std::array<StarterTemplate, 5> kStarterTemplates = {{
     {core::ProjectTemplateKind::StarterRcPlane, "hub.template.plane", "hub.template.plane_about", "RC_Plane_Forest_A_to_B", {"hub.template.one_thruster", "hub.template.three_hinges"}},
     {core::ProjectTemplateKind::GroundRoverMaze, "hub.template.rover", "hub.template.rover_about", "Ground_Rover_Maze", {"hub.template.two_wheels", "hub.template.lidar"}},
     {core::ProjectTemplateKind::RocketLanding, "hub.template.rocket", "hub.template.rocket_about", "Rocket_Landing", {"hub.template.five_thrusters", "hub.template.two_hinges"}},
-    {core::ProjectTemplateKind::WalkingDuck, "hub.template.duck", "hub.template.duck_about", "Walking_Duck", {"hub.template.six_servos", "hub.template.camera"}},
-    {core::ProjectTemplateKind::RobotArm, "hub.template.arm", "hub.template.arm_about", "Robot_Arm", {"hub.template.six_joints", "hub.template.gripper"}},
+    {core::ProjectTemplateKind::WalkingDuck, "hub.template.duck", "hub.template.duck_about", "Walking_Duck", {"hub.template.ten_servos", "hub.template.camera"}},
+    {core::ProjectTemplateKind::RobotArm, "hub.template.arm", "hub.template.arm_about", "Robot_Arm", {"hub.template.seven_joints", "hub.template.gripper"}},
 }};
 
 // `starter` is an index into them, below 0 = none: flat ground with a start and a goal.

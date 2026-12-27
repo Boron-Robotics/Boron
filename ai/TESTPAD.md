@@ -50,13 +50,13 @@ quit
 | # | Who | Do | Must happen |
 | :--- | :--- | :--- | :--- |
 | 1.1 Q | C | `+ New Project`, `Ground Rover Maze`, name it, check `Target:`, `Create Project` | The suggested name follows the template. Opens in Edit Mode with a rover in a walled maze, spawn point and goal |
-| 1.6 | C | The same with `Rocket Landing`, `Walking Duck` and `Robot Arm` | A rocket above a round pad; a duck on flat ground beside bumps, a slope and steps; an arm in front of a table with four balls and a basket. Nothing sticks into anything else |
+| 1.6 | C | The same with `Rocket Landing`, `Walking Duck` and `Robot Arm` | A rocket above a round pad; a duck on flat ground beside bumps, a slope and steps; an arm in front of a table with four balls and a basket. All three are 3D models, and nothing sticks into anything else |
 | 1.7 | C | `+ New Project`: click a starter, another one, and that one again; then `Create Project` | None is chosen at first. One at a time turns blue, the second click takes it back, and the suggested name follows. Without a starter: flat ground with a start and a goal, no robot |
 | 1.2 Q | C | Move a wall, `Ctrl+S`, `File > Close Project`, open it again from `Recent Projects` | `File:` goes from `Unsaved changes` to `Saved`; the wall, the camera and the selection are as before |
 | 1.3 | C | Change something, then close the project | Asks to save. `Cancel` stays, `Don't Save` leaves the file as it was |
 | 1.4 | C | `File > Export .brn Package...`, then `Import .brn Package` on the Welcome screen | The imported project looks the same, models included |
 | 1.5 | C | `Import Environment` and `Import Robot Rig` from another project | Only that half is replaced; one `Ctrl+Z` takes it back |
-| 1.6 | C | Autosave every 30 s, change something, wait until the status bar says `copy from`, stop the test Boron by its process id, open the project again | `Unsaved Changes Found`; `Restore` brings the change back, `Discard` the saved state |
+| 1.8 | C | Autosave every 30 s, change something, wait until the status bar says `copy from`, stop the test Boron by its process id, open the project again | `Unsaved Changes Found`; `Restore` brings the change back, `Discard` the saved state |
 
 ## 2. Hierarchy and Content Browser
 | # | Who | Do | Must happen |
@@ -89,6 +89,22 @@ quit
 | 3.14 | C | Turn `Fixed in Place` on for a robot in the air, open Preview | It stays there; off, it falls |
 | 3.15 | C | `Rocket Landing`: click each side thruster and `Main_Engine`; then `Nose_Thruster` of `Aerial RC Flight` | Air blows out of the open end of its nozzle and moves, without an arrow. On the plane it flows back along the body |
 
+### Every setting of motors and sensors
+Do these with **every** starter: `Aerial RC Flight`, `Ground Rover Maze`, `Rocket Landing`, `Walking Duck` and `Robot Arm`. Click each motor and sensor in the Hierarchy and read its card in the Inspector. Write down every value that looks wrong, also when nothing is broken yet.
+
+| # | Who | Do | Must happen |
+| :--- | :--- | :--- | :--- |
+| 3.16 Q | C | Select every motor, one after the other | `Moves` or `Pushes` names the right part. The limits make sense for that joint. `Lowest Angle` and `Highest Angle` are not both 0, unless it is a wheel (`Both the same: no limit`). No yellow warning |
+| 3.17 Q | C | Look at the limits of every motor with `Brain Sets` `Angle` that the network controls, such as `Grip` | One is below 0 and the other above 0. With 0 at one end, half of what the network says does nothing, and it hardly learns to use that motor |
+| 3.18 Q | C | `Try It` on every motor with limits, slowly from the lowest to the highest | The right part moves, around the right point and in the right direction, and stops at the limits. Nothing comes apart or goes through another part. Left and right do the same, mirrored |
+| 3.19 | C | Motors with `Follows`: read `Follows With` and the limits of both, then move the first one in Preview | They move together the whole way. The limits fit: with -100 % they are the opposite ones, such as -15 to 6 and -6 to 15 |
+| 3.20 | C | Change `Max Torque`, `Response Lag`, `Damping`, `Friction` and both limits of one motor, one at a time, each to a clearly different value. Look in Preview, then `Ctrl+Z` | Each makes a difference that fits its name: weaker, slower to react, slower to move, harder to move, stops elsewhere. Undo brings the old value back |
+| 3.21 Q | C | Select every sensor | It sits on the right part and looks the right way. `Mounted On`, `Max Range`, `Blind Zone` and `Update Rate` make sense. A tracker has something in `Follows`, and does not say `Choose what it follows` |
+| 3.22 | C | Change every setting of one sensor of each kind, one at a time, and look at the rays and the Live panel in Preview: `Max Range`, `Blind Zone`, `Rays`, field of view, `Noise Std`, `Dropout`, `Update Rate` | Each changes the rays or the reading as its name says. With `Noise Std` the value shakes, with `Dropout` it is lost now and then |
+| 3.23 | C | Drag a slider to both ends, type a value that is too high, too low and one that is no number | It stops at its limits, and the slider, the number and the 3D view always agree |
+| 3.24 | C | Change three values, save, close and open the project again | All three are still there, and nothing else changed |
+| 3.25 Q | C | Look closely at every motor and sensor in the 3D view, also at the small parts | The markers do not hide the part they sit on, and none looks as if it pushed something |
+
 ## 4. Blueprint
 | # | Who | Do | Must happen |
 | :--- | :--- | :--- | :--- |
@@ -109,8 +125,8 @@ quit
 | 5.4 | C | `Aerial RC Flight`: thruster at full power, then move `Aileron_L`, `Elevator` and `Rudder` | It gets faster and the lift arrows grow; each flap goes to its angle and steers, and the right aileron goes the other way than the left one |
 | 5.5 | C | Give a part no weight, open Preview | Stops and says which part; `Show in Edit Mode` goes there |
 | 5.6 | C | `Rocket Landing`: open Preview, do nothing. `Reset`, then `Main_Engine` at 41 % | It falls, and the score says that it landed too fast. With power it falls no faster than at the start |
-| 5.7 | C | `Walking Duck`: open Preview, then move both hips, knees and ankles a little | It stands by itself, the rays look at the ground in front of it, and the legs go to their angles |
-| 5.8 | C | `Robot Arm`: open Preview, move the joints and `Finger_L_Close` | The arm holds itself, both fingers close together, and the line of `Ball_Tracker` goes to the nearest ball |
+| 5.7 | C | `Walking Duck`: open Preview, then move `Hip_L`, `Knee_L`, `Ankle_L` and the same on the right a little | It stands by itself, the rays look at the ground in front of it, and the legs go to their angles |
+| 5.8 | C | `Robot Arm`: open Preview, move the joints and `Grip` both ways | The arm holds itself, both fingers open and close together and stay upright, and the line of `Ball_Tracker` goes to the nearest ball |
 
 ## 6. Training
 Use a new rover project; its blueprint is ready. 20 to 30 seconds are enough: this checks that it runs, not that it drives well.
@@ -127,6 +143,31 @@ Use a new rover project; its blueprint is ready. 20 to 30 seconds are enough: th
 | 6.8 | C | Stop, add a sensor that the network reads, open `Train` | Says what does not fit; `Go On With Changes` is missing |
 | 6.9 | C | Start trainings in two projects | Both are listed; the second one warns that they share the computer |
 | 6.10 | U | Leave it for an hour or more on a scene that can be solved | The score rises, and the computer stays usable |
+
+### Watching the parts closely
+A rising score does not show that every part does its job. Use every starter, or at least the one that was changed. **Claude starts these trainings only when the user asks for them**; watching one that already runs is fine.
+
+Show `Best Lately` in one view, double-click it to make it large, turn `Follow` on and get so close that single parts are clear. Take a picture every few seconds, or use `Hold`. Look after 1 minute, after 5 minutes and at the end.
+
+| # | Who | Do | Must happen |
+| :--- | :--- | :--- | :--- |
+| 6.11 | C | Watch every moving part for at least three tries | Each one moves at some time, and its other way too. A part that never moves, or always stays at one end, is a finding: look at its limits (3.17) |
+| 6.12 | C | Watch where parts meet: fingers, links, knees, wheels, flaps | Nothing comes apart, shakes, or goes through another part, the ground or an object. Mirrored parts and followers stay together |
+| 6.13 | C | Watch what the robot touches, with `Hold` at the moment something else moves | An object moves only when a drawn part touches it, not before and not later |
+| 6.14 | C | Watch what each sensor follows or sees | Trackers point at the right thing and change when it is done. Rays end at what is there |
+| 6.15 | C | Compare what it does with what it should do, not only with the score | It does more of the task as time goes on. If the score rises but it only waits or hovers, that is a finding: write down which part it does not use |
+| 6.16 | C | Look at how the tries end, and at `Reached the Goal` and `Trying Things Out` in the curves | Not all tries end in the same way after a few minutes. A goal that stays at 0 % while `Trying Things Out` gets small means that it is stuck |
+| 6.17 | C | Afterwards: the newest brain in Preview (7.1), and watch the value of every motor in the Live panel | Every motor is used over a good part of its range, and the part follows it |
+
+What to look for in each starter:
+
+| Starter | Parts and movements |
+| :--- | :--- |
+| `Aerial RC Flight` | Both ailerons go opposite ways; elevator and rudder move; the nose follows them |
+| `Ground Rover Maze` | Both wheels turn and grip, also apart from each other; it turns at walls and does not tip over |
+| `Rocket Landing` | The nozzle tilts both ways, all four side thrusters blow outward, and it lands on its feet |
+| `Walking Duck` | All ten leg motors move, both feet leave the ground in turn, the head stays still and nothing drags |
+| `Robot Arm` | The hand goes down to a ball and not only above it, the fingers open and close and stay upright, hold the ball, lift it and let go over the basket. `Ball_Tracker` then changes to the next ball |
 
 ## 7. The trained brain
 | # | Who | Do | Must happen |
@@ -169,6 +210,9 @@ With a project on the small test disk. Fill the disk with a file (`dd if=/dev/ze
 | 10.3 | C | Press `Esc` in a dialog, also with a list open or a field being edited | Closes the list or ends the editing first, then the dialog |
 | 10.4 | U | The system's own windows: open a folder, pick a file, drop a file on the window | They open, and the choice arrives |
 
+## When something looks wrong
+Write down the starter, the part, the setting with its value, what happened and what should have happened, with a picture. A test with a finding did not pass, even if nothing crashed.
+
 ## Known and left as they are
 * Rover projects made before 2026-12-26 keep their strong motors (`Max Torque` 12) and can tip over. New ones have 1.5.
 
@@ -177,6 +221,7 @@ Newest first. Keep the last ten.
 
 | Date | System | Round | Result |
 | :--- | :--- | :--- | :--- |
+| 2026-12-28 | macOS 27 | 1.6, 5.6 to 5.8 | Passed, in part, with the 3D models: projects opened, not made by clicking; Preview without moving a motor. `Train` lists no problems for the three. Nothing was trained |
 | 2026-12-28 | macOS 27 | 2.8 | Passed |
 | 2026-12-27 | macOS 27 | 1.7, 3.15 | Passed |
 | 2026-12-26 | macOS 27 | 5.9 | Passed, also with the plane at full power |

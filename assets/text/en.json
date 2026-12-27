@@ -1129,9 +1129,9 @@
       "lidar": "LiDAR",
       "five_thrusters": "5 Thrusters",
       "two_hinges": "2 Hinges",
-      "six_servos": "6 Servos",
+      "ten_servos": "10 Servos",
       "camera": "Depth Grid",
-      "six_joints": "6 Joints",
+      "seven_joints": "7 Joints",
       "gripper": "Gripper"
     },
     "forks": "{count} Forks",

@@ -1,12 +1,17 @@
 #include "core/graph.h"
 #include "core/scoring.h"
 #include "core/torch_code.h"
+#include "starter_templates/starter_templates.h"
+#include "studio/glb_model.h"
+#include "studio/package.h"
+#include "studio/view/mounts.h"
 #include "tests/training_helpers.h"
 
 #include <doctest/doctest.h>
 
 #include <cmath>
 #include <optional>
+#include <random>
 #include <set>
 
 using namespace boron;
@@ -42,7 +47,7 @@ size_t EngineAt(const ProjectData& p, std::string_view id) {
 TEST_CASE("A starter can be trained as it comes") {
     const TempFolder dir;
     for (const auto& [kind, engines] : {std::pair{ProjectTemplateKind::StarterRcPlane, size_t{4}}, {ProjectTemplateKind::GroundRoverMaze, 2}, {ProjectTemplateKind::RocketLanding, 7},
-                                        {ProjectTemplateKind::WalkingDuck, 6}, {ProjectTemplateKind::RobotArm, 7}}) {
+                                        {ProjectTemplateKind::WalkingDuck, 10}, {ProjectTemplateKind::RobotArm, 7}}) {
         const ProjectData p = Starter(dir, kind);
         CAPTURE(p.robot_name);
         for (const auto& issue : CheckGraph(p).issues) FAIL_CHECK(issue.text);
@@ -50,6 +55,8 @@ TEST_CASE("A starter can be trained as it comes") {
         CHECK(NetworkEngines(p).size() == engines);
         if (kind != ProjectTemplateKind::RobotArm) for (const char* key : {"goal_dir", "goal_dist"}) CHECK(FindSignalPin(p, kRobotId, key) != 0);
         for (const auto& s : p.sensors) CHECK(FindSignalPin(p, s.id, "reading") != 0);
+        // Built at one end of its way, a servo would not react to half of what the network says.
+        for (const auto* e : NetworkEngines(p)) if (GoesToPosition(*e)) CHECK_MESSAGE((e->range_min < 0 && e->range_max > 0), e->name);
         std::string err;
         CHECK_MESSAGE(WriteTorchCode(p, err), err);
         CHECK(CrashWithoutDriving(p) == "");
@@ -66,6 +73,91 @@ TEST_CASE("A starter can be trained as it comes") {
             if (event) FAIL_CHECK("start ", seed, ": ", EventText(*event));
         }
     }
+}
+
+TEST_CASE("A 3D model fits the parts of its starter") {
+    const TempFolder dir;
+    for (const auto kind : {ProjectTemplateKind::StarterRcPlane, ProjectTemplateKind::GroundRoverMaze, ProjectTemplateKind::RocketLanding, ProjectTemplateKind::WalkingDuck, ProjectTemplateKind::RobotArm}) {
+        const ProjectData p = Starter(dir, kind);
+        CAPTURE(p.robot_name);
+        const std::string file(starter_templates::ModelOf(kind));
+        if (file.empty()) {
+            for (const auto& part : p.parts) CHECK(part.glb_relpath.empty());
+            continue;
+        }
+        studio::GlbModel model;
+        std::string err;
+        REQUIRE_MESSAGE(studio::LoadGlb(std::filesystem::path(p.project_dir) / "assets" / file, model, err), err);
+        CHECK(model.triangles < 100'000);
+        CHECK(model.file_bytes < 5'000'000);
+        CHECK(studio::MissingModels(p).empty());
+        REQUIRE(model.nodes.size() == p.parts.size());
+        for (const auto& part : p.parts) {
+            CAPTURE(part.name);
+            CHECK(part.glb_relpath == "assets/" + file);
+            const studio::GlbNode* node = model.FindNode(part.glb_node);
+            REQUIRE(node);
+            CHECK(node->name == part.name);
+            const Rigid at = PartInRoot(p, part);
+            CHECK(Length(node->pose.pos - at.pos) < 0.002f);
+            const Mat3 turned = Transposed(node->pose.rot) * at.rot;
+            CHECK(turned[0][0] + turned[1][1] + turned[2][2] > 2.9999f);
+            // What it hits things with is about where it is drawn.
+            const Vec3 middle = studio::FromGlm((node->lo + node->hi) * 0.5f);
+            CHECK(Length(middle - part.proxy_center) < 0.5f * glm::length(node->hi - node->lo));
+        }
+    }
+}
+
+TEST_CASE("The hand holds a ball by chance often enough to learn it") {
+    const TempFolder dir;
+    const ProjectData p = Starter(dir, ProjectTemplateKind::RobotArm);
+    const auto sim = Run(p, Driver::Network);
+    size_t l = 0, r = 0, ball = 0;
+    for (size_t i = 0; i < p.parts.size(); ++i) {
+        if (p.parts[i].id == "part_finger_l") l = i;
+        if (p.parts[i].id == "part_finger_r") r = i;
+    }
+    while (p.obstacles[ball].id != "obs_ball_1") ++ball;
+    std::mt19937 random(3);
+    std::normal_distribution<float> tries(0, 0.6f);  // as a new network does
+    int held = 0, looks = 0;
+    for (uint32_t seed = 1; seed <= 20; ++seed) {
+        sim->Reset(seed);
+        const Vec3 at = sim->ObstaclePose(ball).pos;
+        double next = 0;
+        while (sim->Time() < 5) {
+            constexpr float kUpper = 0.42f, kFore = 0.4f, kRadToDeg = 57.29578f;
+            const float out = std::hypot(at[0], at[1]), up = (sim->Time() < 1.5 ? 0.45f : 0.335f) + 0.276f - 0.36f, away = std::hypot(out, up);
+            const float upper = std::atan2(up, out) + std::acos((kUpper * kUpper + away * away - kFore * kFore) / (2 * kUpper * away));
+            const float down = -std::atan2(up - kUpper * std::sin(upper), out - kUpper * std::cos(upper));
+            sim->SetCommand(EngineAt(p, "eng_joint_1"), std::atan2(at[1], at[0]) * kRadToDeg);
+            sim->SetCommand(EngineAt(p, "eng_joint_2"), 83 - upper * kRadToDeg);
+            sim->SetCommand(EngineAt(p, "eng_joint_4"), (down + upper) * kRadToDeg - 80);
+            sim->SetCommand(EngineAt(p, "eng_joint_6"), -3 - down * kRadToDeg);
+            if (sim->Time() >= next) {
+                next += 0.04;
+                sim->SetAction(EngineAt(p, "eng_grip"), tries(random));
+                if (sim->Time() > 2.5) ++looks, held += sim->Part(l).touching && sim->Part(r).touching;
+            }
+            REQUIRE(sim->Step());
+        }
+    }
+    MESSAGE("held ", 100 * held / looks, " % of the time");
+    CHECK(held > looks / 20);
+}
+
+TEST_CASE("The markers on a small part do not hide it") {
+    const TempFolder dir;
+    const ProjectData p = Starter(dir, ProjectTemplateKind::RobotArm);
+    std::vector<Rigid> parts;
+    for (const auto& part : p.parts) parts.push_back(PartInRoot(p, part));
+    const auto mounts = studio::MountsOf(p, parts);
+    REQUIRE(mounts.size() == p.engines.size() + p.sensors.size());
+    const float usual = studio::MountSize(p, parts);
+    CHECK(mounts[EngineAt(p, "eng_grip")].size < 0.5f * usual);
+    // The trackers sit between the finger tips. A large marker there looks as if it pushed the balls.
+    for (const auto& m : mounts) if (m.kind == EntityKind::Sensor) CHECK(m.size < 0.03f);
 }
 
 TEST_CASE("The plane is steered by its three rudders") {
@@ -220,16 +312,16 @@ TEST_CASE("The duck stands, on all four grounds, and can crouch") {
     // Half a crouch: the hips and ankles go half as far as the knees.
     const float standing = sim->PartPose(0).pos[2];
     for (int i = 1; i <= 50; ++i) {
-        const float share = 0.4f * static_cast<float>(i) / 50;
+        const float bend = 18 * static_cast<float>(i) / 50;
         for (const char* side : {"l", "r"}) {
-            sim->SetAction(EngineAt(p, std::string("eng_hip_") + side), share);
-            sim->SetAction(EngineAt(p, std::string("eng_knee_") + side), -2 * share);
-            sim->SetAction(EngineAt(p, std::string("eng_ankle_") + side), share * 45 / 35);
+            sim->SetCommand(EngineAt(p, std::string("eng_hip_") + side), bend);
+            sim->SetCommand(EngineAt(p, std::string("eng_knee_") + side), -2 * bend);
+            sim->SetCommand(EngineAt(p, std::string("eng_ankle_") + side), bend);
         }
         CHECK(Hold(*sim, 0.02f));
     }
     CHECK(Hold(*sim, 2));
-    CHECK(sim->PartPose(0).pos[2] < standing - 0.05f);
+    CHECK(sim->PartPose(0).pos[2] < standing - 0.01f);
     // Falls over once it cannot hold itself: that ends the episode.
     for (const char* id : {"eng_ankle_l", "eng_ankle_r"}) sim->SetAction(EngineAt(p, id), -1);
     while (!sim->Event() && sim->Time() < 20) REQUIRE(sim->Step());
@@ -245,14 +337,14 @@ TEST_CASE("The arm can put all four balls into the basket, and a ball on the flo
     constexpr float kRadToDeg = 57.29578f;
     // Puts the place between the finger tips there, with the hand pointing down.
     const auto reach = [&](Vec3 at) {
-        constexpr float kUpper = 0.4f, kFore = 0.42f;
-        const float out = std::hypot(at[0], at[1]), up = at[2] + 0.215f - 0.42f, away = std::hypot(out, up);
+        constexpr float kUpper = 0.42f, kFore = 0.4f, kLean = 7, kBend = 80;  // the last two: how it starts
+        const float out = std::hypot(at[0], at[1]), up = at[2] + 0.276f - 0.36f, away = std::hypot(out, up);
         const float upper = std::atan2(up, out) + std::acos((kUpper * kUpper + away * away - kFore * kFore) / (2 * kUpper * away));
         const float down = -std::atan2(up - kUpper * std::sin(upper), out - kUpper * std::cos(upper));
         to("eng_joint_1", std::atan2(at[1], at[0]) * kRadToDeg);
-        to("eng_joint_2", 90 - upper * kRadToDeg);
-        to("eng_joint_3", (down + upper) * kRadToDeg - 90);
-        to("eng_joint_5", -down * kRadToDeg);
+        to("eng_joint_2", 90 - upper * kRadToDeg - kLean);
+        to("eng_joint_4", (down + upper) * kRadToDeg - kBend);
+        to("eng_joint_6", kLean + kBend - 90 - down * kRadToDeg);
     };
     for (uint32_t seed = 1; seed <= 4; ++seed) {
         sim->Reset(seed);
@@ -272,12 +364,12 @@ TEST_CASE("The arm can put all four balls into the basket, and a ball on the flo
         for (size_t i = 0; i < p.obstacles.size(); ++i) {
             if (!(p.obstacles[i].mass > 0) || judge.Over()) continue;
             const Vec3 ball = sim->ObstaclePose(i).pos;
-            to("eng_finger_l", 0);
+            to("eng_grip", -15);
             reach({ball[0], ball[1], 0.45f});
             wait(1.5f);
             reach({ball[0], ball[1], 0.335f});
             wait(1);
-            to("eng_finger_l", 0.035f);
+            to("eng_grip", 6);
             wait(0.5f);
             reach({ball[0], ball[1], 0.47f});
             wait(1);
@@ -286,7 +378,7 @@ TEST_CASE("The arm can put all four balls into the basket, and a ball on the flo
             wait(1.5f);
             reach({0.5f, 0.24f, 0.41f});
             wait(0.7f);
-            to("eng_finger_l", 0);
+            to("eng_grip", -15);
             wait(0.5f);
         }
         wait(1);
@@ -309,19 +401,33 @@ TEST_CASE("The duck can walk") {
     const TempFolder dir;
     const ProjectData p = Starter(dir, ProjectTemplateKind::WalkingDuck);
     const auto sim = Run(p, Driver::Network);
-    const Vec3 from = sim->PartPose(0).pos;
-    // The same step over and over, one leg half a step after the other, without looking at anything.
-    while (sim->Time() < 6) {
-        const auto t = static_cast<float>(sim->Time());
-        for (const auto& [side, late] : {std::pair{"l", 0.0f}, {"r", 3.1416f}}) {
-            const float phase = 6.2832f * 1.8f * t + late, grow = std::min(1.0f, t);
-            const float swing = -20 * grow * std::sin(phase), lift = 30 * grow * std::max(0.0f, std::cos(phase));
-            sim->SetCommand(EngineAt(p, std::string("eng_hip_") + side), swing + 0.5f * lift);
-            sim->SetCommand(EngineAt(p, std::string("eng_knee_") + side), -lift);
-            sim->SetCommand(EngineAt(p, std::string("eng_ankle_") + side), -swing + 0.5f * lift);
+    // Blind as it is, it trips now and then. It has to get ahead from most starts, and on every kind of ground.
+    int walked = 0;
+    std::set<int> lanes;
+    for (uint32_t seed = 1; seed <= 24; ++seed) {
+        sim->Reset(seed);
+        const Vec3 from = sim->PartPose(0).pos;
+        // The same quick step over and over, one leg half a step after the other, without looking at anything.
+        while (sim->Time() < 6 && !sim->Event()) {
+            const auto t = static_cast<float>(sim->Time());
+            const float beat = 6.2832f * 3.5f * t, grow = std::min(1.0f, t);
+            // It leans from one leg to the other. The two motors are mirrored.
+            sim->SetCommand(EngineAt(p, "eng_hip_side_l"), 8 * grow * std::sin(beat));
+            sim->SetCommand(EngineAt(p, "eng_hip_side_r"), -8 * grow * std::sin(beat));
+            for (const auto& [side, late] : {std::pair{"l", 0.0f}, {"r", 3.14159f}}) {
+                const float phase = beat + late;
+                const float swing = -17 * grow * std::sin(phase), lift = 30 * grow * std::max(0.0f, std::cos(phase));
+                sim->SetCommand(EngineAt(p, std::string("eng_hip_") + side), swing + 0.5f * lift);
+                sim->SetCommand(EngineAt(p, std::string("eng_knee_") + side), -lift);
+                sim->SetCommand(EngineAt(p, std::string("eng_ankle_") + side), -swing + 0.5f * lift);
+            }
+            REQUIRE(sim->Step());
         }
-        REQUIRE(sim->Step());
-        REQUIRE(!sim->Event());
+        if (sim->Event() || sim->PartPose(0).pos[0] - from[0] < 0.8f) continue;
+        ++walked;
+        lanes.insert(static_cast<int>(std::floor(from[1] / 7)));
     }
-    CHECK(sim->PartPose(0).pos[0] - from[0] > 1.5f);
+    MESSAGE("walked from ", walked, " of 24 starts, on ", lanes.size(), " kinds of ground");
+    CHECK(walked >= 16);
+    CHECK(lanes.size() == 4);
 }

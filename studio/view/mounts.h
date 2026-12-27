@@ -19,6 +19,7 @@ struct Mount {
     core::EntityKind kind;  // Engine or Sensor
     size_t index;           // in its list
     core::Rigid pose;       // in the world; it points along +X
+    float size;             // how large it is drawn: MountSize(), less on a small part, which it would hide. Thrusters keep it
 };
 // All on the robot, with its parts where `parts` says.
 std::vector<Mount> MountsOf(const core::ProjectData& p, std::span<const core::Rigid> parts);

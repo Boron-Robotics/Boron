@@ -60,11 +60,18 @@ float RobotSize(const core::ProjectData& p, std::span<const core::Rigid> parts) 
 
 std::vector<Mount> MountsOf(const core::ProjectData& p, std::span<const core::Rigid> parts) {
     std::vector<Mount> out;
+    const float usual = MountSize(p, parts);
     const auto add = [&](core::EntityKind kind, size_t index, const auto& e, const core::Mat3& rot) {
         core::Rigid offset;  // it may sit in a container, which moves with the part above it
         const core::RobotPart* part = core::OwningPart(p, e.part_id, &offset);
         const size_t i = part ? static_cast<size_t>(part - p.parts.data()) : parts.size();
-        if (i < parts.size()) out.push_back({e.id, kind, index, parts[i] * offset * core::Rigid{rot, e.pos}});
+        if (i >= parts.size()) return;
+        float size = usual;
+        if (kind == core::EntityKind::Sensor || p.engines[index].kind != core::EngineKind::Thruster) {
+            const core::Vec3 half = ScaledExtents(part->half_extents, part->transform.scale);
+            size = std::min(size, 0.5f * std::max({half[0], half[1], half[2]}));
+        }
+        out.push_back({e.id, kind, index, parts[i] * offset * core::Rigid{rot, e.pos}, size});
     };
     for (size_t i = 0; i < p.engines.size(); ++i) add(core::EntityKind::Engine, i, p.engines[i], core::BasisFromX(p.engines[i].axis));
     for (size_t i = 0; i < p.sensors.size(); ++i) add(core::EntityKind::Sensor, i, p.sensors[i], core::MatFromEulerDeg(p.sensors[i].rot_deg));
