@@ -473,6 +473,7 @@ add_executable(boron_studio
     studio/panels/model_panel.cpp
     studio/view/mesh.cpp
     studio/view/mounts.cpp
+    studio/view/particles.cpp
     studio/view/renderer.cpp
     studio/view/viewport.cpp
 )
@@ -574,6 +575,7 @@ if(BUILD_TESTING)
         tests/test_scene_groups.cpp
         tests/test_hierarchy.cpp
         tests/test_hidden.cpp
+        tests/test_particles.cpp
         tests/test_placing.cpp
         tests/test_graph.cpp
         tests/test_physics.cpp
@@ -634,6 +636,7 @@ if(BUILD_TESTING)
         studio/panels/model_panel.cpp
         studio/view/mesh.cpp
         studio/view/mounts.cpp
+        studio/view/particles.cpp
         studio/view/renderer.cpp
         studio/view/viewport.cpp
     )

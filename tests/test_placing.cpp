@@ -491,30 +491,11 @@ TEST_CASE("A new sensor starts on the surface it looks out of") {
     CHECK(altimeter >= 0);
 }
 
-TEST_CASE("A thruster blows air out of its nozzle, further with more power") {
-    using boron::studio::BlownAir;
-    CHECK(BlownAir(0, 1).empty());
-    const auto furthest = [](float power) {
-        float most = 0;
-        for (const auto& cloud : BlownAir(power, 1.23)) {
-            CHECK((cloud.at < 0) == (power > 0));  // the other way than it pushes
-            CHECK(cloud.alpha >= 0);
-            CHECK(cloud.alpha <= 0.3f);
-            most = std::max(most, std::abs(cloud.at));
-        }
-        return most;
-    };
-    CHECK(furthest(1) > 1.5f * furthest(0.2f));
-    CHECK(furthest(-1) > 1);
-    CHECK(BlownAir(1, 1, true)[0].radius > 2 * BlownAir(1, 1)[0].radius);  // past the robot itself
-    // Edit Mode shows the most it may give, also of one that only pushes backward.
+TEST_CASE("Edit Mode shows a thruster at the most power it may give, also backward") {
     core::EngineMount e;
-    CHECK(boron::studio::MostPower(e) == doctest::Approx(1));
+    CHECK(MostPower(e) == doctest::Approx(1));
     e.power_min = 0, e.power_max = 50;
-    CHECK(boron::studio::MostPower(e) == doctest::Approx(0.5f));
+    CHECK(MostPower(e) == doctest::Approx(0.5f));
     e.power_min = -80, e.power_max = 0;
-    CHECK(boron::studio::MostPower(e) == doctest::Approx(-0.8f));
-    // It moves with time, and stands still while the time does.
-    CHECK(BlownAir(1, 1)[0].at != BlownAir(1, 1.1)[0].at);
-    CHECK(BlownAir(1, 1)[0].at == BlownAir(1, 1)[0].at);
+    CHECK(MostPower(e) == doctest::Approx(-0.8f));
 }

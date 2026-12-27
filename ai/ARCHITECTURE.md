@@ -88,6 +88,7 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   ├── autosave.h                # Safety copy of unsaved changes, in Boron's own folder: two copies in turn, a lock per open project
 │   ├── view/renderer.h           # SDL_GPU mesh, heightfield transfer-buffer updates, CoM/lift/thrust HUD, wind, flight trail, sensor rays/cones
 │   ├── view/mounts.h            # Engines and sensors in the 3D view: size, surfaces under the mouse, what a sensor sees in Edit Mode, warnings
+│   ├── view/particles.h         # Simple animations in the 3D view, such as the air a thruster blows out
 │   ├── view/viewport.h           # 3D camera, triangle surface/edge/vertex snapping, symmetry rigging, terrain brushes, ImGuizmo
 │   ├── serializer.h              # Project folder I/O, thumbnail capture, binary heightfield, miniz .brn/.zip packaging
 │   └── panels/                   # Composed strictly from `studio/ui/` reusable primitives

@@ -6,6 +6,7 @@
 #include "studio/panels/content_browser.h"
 #include "studio/panels/scene_panels.h"
 #include "studio/ui/icons.h"
+#include "studio/view/particles.h"
 #include "studio/view/shapes.h"
 
 #include <ImGuizmo.h>
@@ -285,8 +286,8 @@ void Viewport::DrawBlow(const core::ProjectData& p, std::span<const core::Rigid>
         const float hit = RaycastPart(p, i, parts[i], ray, nullptr).distance;
         around = hit >= 0 && hit < 6 * size && (&p.parts[i] != own || hit > 0.5f * size);
     }
-    for (const AirCloud& cloud : BlownAir(power, seconds, around)) {
-        renderer_.Translucent(sphere_, ScaleBy(glm::translate(at, {cloud.at * size, 0, 0}), glm::vec3(cloud.radius * size)), Rgba(tk::TextPrimary, cloud.alpha));
+    for (const particles::Particle& ball : particles::BlownAir(power, seconds, around)) {
+        renderer_.Translucent(sphere_, ScaleBy(glm::translate(at, {ball.at * size, 0, 0}), glm::vec3(ball.radius * size)), Rgba(tk::TextPrimary, ball.alpha));
     }
 }
 
