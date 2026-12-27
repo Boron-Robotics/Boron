@@ -81,6 +81,8 @@ public:
 
     float ContentBrowserHeight() const noexcept { return content_browser_height_; }
     void SetContentBrowserHeight(float height);
+    float HierarchyWidth() const noexcept { return hierarchy_width_; }
+    void SetHierarchyWidth(float width);
 
     // Seconds between two safety copies of unsaved changes, 0 = off.
     static constexpr std::array<int, 4> kAutosaveChoices = {0, 30, 60, 300};
@@ -103,6 +105,7 @@ private:
     std::filesystem::path config_file_path_;
     std::string default_projects_dir_;
     float content_browser_height_ = 220.0f;
+    float hierarchy_width_ = 225.0f;
     int train_views_ = 4;
     int autosave_seconds_ = 60;
     std::vector<RecentProjectEntry> recent_projects_;

@@ -83,7 +83,7 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   │   ├── typography.h/.cpp     # Sans & Mono font scale, weights (400/500/600/700), shadowed text & key-value text helpers
 │   │   ├── icons.h/.cpp          # Draws the Tabler SVG icons in `assets/icons/`
 │   │   ├── theme.h/.cpp          # Applies tokens & UE4 Slate metrics to ImGuiStyle
-│   │   └── components.h/.cpp     # Reusable widgets: UE4 Bevel Buttons, ModePills, FilterPills, Chips, CardBox, PanelHeader, PropertyRows, MaskRow, TreeRow, AssetTile, FolderTreeRow, Breadcrumbs, HorizontalSplitter, Modal, ScrubberTrack, Toast
+│   │   └── components.h/.cpp     # Reusable widgets: UE4 Bevel Buttons, ModePills, FilterPills, Chips, CardBox, PanelHeader, PropertyRows, MaskRow, TreeRow, AssetTile, FolderTreeRow, Breadcrumbs, HorizontalSplitter, VerticalSplitter, Modal, ScrubberTrack, Toast
 │   ├── shaders/                  # Embedded header shaders (MSL for macOS Metal + SPIR-V bytecode for Linux/Win Vulkan)
 │   ├── autosave.h                # Safety copy of unsaved changes, in Boron's own folder: two copies in turn, a lock per open project
 │   ├── view/renderer.h           # SDL_GPU mesh, heightfield transfer-buffer updates, CoM/lift/thrust HUD, wind, flight trail, sensor rays/cones

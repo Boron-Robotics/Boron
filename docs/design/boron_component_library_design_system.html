@@ -486,6 +486,9 @@
   .group-title { font-size: 11px; font-weight: 500; margin: 8px 0 4px; }
   .btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 4px 0; }
   .btn-grid .btn { justify-content: center; text-align: center; }
+  .side-splitter { width: 5px; cursor: ew-resize; flex-shrink: 0; position: relative; }
+  .side-splitter::after { content: ""; position: absolute; top: 50%; left: 2px; height: 34px; width: 2px; margin-top: -17px; background: var(--border); }
+  .side-splitter:hover::after { background: var(--accent); }
   .choice-btns { display: flex; flex-wrap: wrap; gap: 8px; }
   .btn-grid .wide { grid-column: 1 / -1; }
   .mask-row { display: flex; gap: 4px; }
@@ -1143,17 +1146,18 @@
       <section class="story-section" id="sec-browser">
         <div class="sec-banner"><h1>5. Hierarchy &amp; Content Browser</h1><span>Unity / UE4-Style Asset Organization</span></div>
 
-        <article class="story-card" id="st-hierarchy" data-keywords="hierarchy tree scene environment robot container parts engines sensors">
+        <article class="story-card" id="st-hierarchy" data-keywords="splitter resize hierarchy tree scene environment robot container parts engines sensors">
           <div class="story-hdr">
             <span class="story-title">Scene Hierarchy Tree</span>
             <span class="story-spec">Cmd/Ctrl- or Shift-click selects several &middot; eye = hidden and left out of training &middot; lock = not clickable in 3D &middot; faded = hidden, cut, or only leads to what a search found</span>
           </div>
-          <div class="story-stage">
-            <div class="panel" style="max-width:290px;">
+          <div class="story-stage" style="display:flex;">
+            <div class="panel" style="width:290px;flex-shrink:0;">
               <div class="panel-hdr"><span>Hierarchy</span><span class="sub">Forest_RC_Plane</span></div>
               <div style="padding:8px 8px 0;"><input class="input" placeholder="Search" style="width:100%;"></div>
               <div class="panel-body" id="story-hier"></div>
             </div>
+            <div class="side-splitter" title="Drag to resize, double-click for the default width"></div>
           </div>
         </article>
 
@@ -2258,6 +2262,17 @@ function setHudTool(name, btn) {
   btn.classList.add('active');
   document.getElementById('hud-tool-lbl').textContent = name;
 }
+document.querySelectorAll('.side-splitter').forEach(bar => {
+  const panel = bar.previousElementSibling;
+  bar.addEventListener('mousedown', e => {
+    e.preventDefault();
+    const x = e.clientX, w = panel.offsetWidth;
+    const move = m => { panel.style.width = Math.max(160, Math.min(600, w + m.clientX - x)) + 'px'; };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', () => window.removeEventListener('mousemove', move), { once: true });
+  });
+  bar.addEventListener('dblclick', () => { panel.style.width = '225px'; });
+});
 function choiceClick(btn) { const on = btn.classList.contains('btn-primary'); btn.parentElement.querySelectorAll('.btn').forEach(b => b.classList.remove('btn-primary')); btn.classList.toggle('btn-primary', !on); }
 function segClick(btn) {
   btn.parentElement.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));

@@ -32,13 +32,14 @@ using core::Word;
 namespace {
 
 constexpr float kMinViewportHeight = 160.0f;
+constexpr float kMinCenterWidth = 480.0f;
 
 }  // namespace
 
 StudioWorkspace::StudioWorkspace(
     core::ProjectData project, AppConfigManager& config, const core::BuildInfo& info, SDL_GPUDevice* device)
     : editor_(std::move(project)), config_(config), autosave_(config.RecoveryDir(), editor_.project), info_(info), viewport_(device),
-      train_(config.TrainingsDir()), device_(config.TrainingsDir()), browser_height_(config.ContentBrowserHeight()) {
+      train_(config.TrainingsDir()), device_(config.TrainingsDir()), browser_height_(config.ContentBrowserHeight()), hierarchy_width_(config.HierarchyWidth()) {
     browser_.Refresh(editor_.project);
     RestoreView();
     if (const auto missing = MissingModels(editor_.project); !missing.empty()) {
@@ -284,13 +285,25 @@ void PaddedScroll(const char* id, const std::function<void()>& body) {
 
 }  // namespace
 
+float StudioWorkspace::RenderLeft(ImVec2 area) {
+    // As with the Content Browser, the chosen width is kept and only what is shown shrinks in a narrow window.
+    const float room = area.x - tokens::InspectorWidth - tokens::SplitterHeight - 1;  // 1 = the line before the Inspector
+    const float widest = std::clamp(room - kMinCenterWidth, tokens::HierarchyMinWidth, tokens::HierarchyMaxWidth);
+    const float width = std::floor(std::clamp(hierarchy_width_, tokens::HierarchyMinWidth, widest));
+    Dock("##left", ImVec2(width, area.y), [&] { RenderHierarchyPanel(editor_); });
+    ImGui::SameLine(0, 0);
+    float dragged = width;
+    const SplitterEvent event = VerticalSplitter("##left_split", area.y, &dragged, tokens::HierarchyMinWidth, widest, tokens::HierarchyWidth);
+    if (event != SplitterEvent::None) hierarchy_width_ = dragged;
+    if (event == SplitterEvent::Done) config_.SetHierarchyWidth(hierarchy_width_);
+    ImGui::SameLine(0, 0);
+    return std::max(160.0f, room - width);
+}
+
 void StudioWorkspace::RenderEditMode(SDL_Window* window) {
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(1, 1));
     const ImVec2 area = ImGui::GetContentRegionAvail();
-    Dock("##left", ImVec2(tokens::HierarchyWidth, area.y), [&] { RenderHierarchyPanel(editor_); });
-    ImGui::SameLine();
-
-    const float center_w = std::max(160.0f, area.x - tokens::HierarchyWidth - tokens::InspectorWidth - 2);
+    const float center_w = RenderLeft(area);
     ImGui::BeginGroup();
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
     ImGui::BeginChild("##center", ImVec2(center_w, area.y), ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
@@ -351,11 +364,10 @@ void StudioWorkspace::UpdatePreview() {
 void StudioWorkspace::RenderPreviewMode() {
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(1, 1));
     const ImVec2 area = ImGui::GetContentRegionAvail();
-    Dock("##left", ImVec2(tokens::HierarchyWidth, area.y), [&] { RenderHierarchyPanel(editor_); });
-    ImGui::SameLine();
+    const float center_w = RenderLeft(area);
 
     ImGui::PushStyleColor(ImGuiCol_ChildBg, tokens::BgViewport);
-    ImGui::BeginChild("##preview_view", ImVec2(std::max(160.0f, area.x - tokens::HierarchyWidth - tokens::InspectorWidth - 2), area.y),
+    ImGui::BeginChild("##preview_view", ImVec2(center_w, area.y),
                       ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     ImGui::PopStyleColor();
     const ImVec2 origin = ImGui::GetWindowPos();
@@ -403,7 +415,9 @@ void StudioWorkspace::RenderTrainMode() {
 
 void StudioWorkspace::RenderPreviewHud(ImVec2 origin, float width) {
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(tokens::SpaceSm, 3));
-    ImGui::SetCursorScreenPos(ImVec2(origin.x + 8, origin.y + 8));
+    // Below the controls when there is no room beside them.
+    const bool beside = !preview_.Sim() || width >= hud_width_ + readout_width_ + 24;
+    ImGui::SetCursorScreenPos(ImVec2(origin.x + 8, origin.y + (beside ? 8.0f : 44.0f)));
     HudPill("##hud_mode", [&] {
         TextColored(TextVariant::Control, tokens::Success, Word("menu.preview_mode"));
         ImGui::SameLine();
@@ -411,6 +425,7 @@ void StudioWorkspace::RenderPreviewHud(ImVec2 origin, float width) {
         std::snprintf(now, sizeof(now), "| %u Hz | %.1f s", editor_.project.sim.physics_hz, preview_.Sim() ? preview_.Sim()->Time() : 0.0);
         Text(TextVariant::MonoValue, now);
     });
+    readout_width_ = ImGui::GetItemRectSize().x;
 
     if (preview_.Sim()) {
         static constexpr std::array<std::string_view, 4> kSpeeds = {"0.1x", "0.25x", "0.5x", "1x"};

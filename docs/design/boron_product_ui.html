@@ -443,7 +443,7 @@
   .chip-orange { background: rgba(235, 130, 75, 0.16); border-color: var(--node-eng-hdr); color: var(--node-eng-pin); }
 
   /* ==================== EDIT & PREVIEW LAYOUT ==================== */
-  .hierarchy { width: 225px; border-right: 1px solid var(--border); flex-shrink: 0; }
+  .hierarchy { width: var(--hier-w, 225px); border-right: 1px solid var(--border); flex-shrink: 0; }
   .inspector { width: 290px; border-left: 1px solid var(--border); flex-shrink: 0; }
   .center-col { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 
@@ -703,6 +703,9 @@
   .cb-splitter { height: 5px; margin-top: -3px; cursor: ns-resize; flex-shrink: 0; position: relative; z-index: 3; }
   .cb-splitter::after { content: ""; position: absolute; left: 50%; top: 2px; width: 34px; height: 2px; margin-left: -17px; background: var(--border); }
   .cb-splitter:hover::after { background: var(--accent); }
+  .side-splitter { width: 5px; margin-left: -3px; cursor: ew-resize; flex-shrink: 0; position: relative; z-index: 3; }
+  .side-splitter::after { content: ""; position: absolute; top: 50%; left: 2px; height: 34px; width: 2px; margin-top: -17px; background: var(--border); }
+  .side-splitter:hover::after { background: var(--accent); }
   .cb-splitter.hidden { display: none; }
   .ctx-menu { position: fixed; z-index: 60; min-width: 120px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 3px; padding: 4px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5); }
   #bp-add { position: fixed; z-index: 60; display: none; }
@@ -832,6 +835,7 @@
         <div style="padding:8px 8px 0;"><input class="input" id="hier-search" placeholder="Search" style="width:100%;" oninput="renderTree()"></div>
         <div class="panel-body" id="hier-body" oncontextmenu="if (event.target === this) spaceMenu(event)"></div>
       </aside>
+      <div class="side-splitter" title="Drag to resize, double-click for the default width"></div>
 
       <div class="center-col">
         <!-- Minimal Integrated Dock Tabs -->
@@ -957,6 +961,7 @@
         <div class="panel-hdr"><span>Hierarchy</span><span class="sub">1 Live Fork</span></div>
         <div class="panel-body" id="hier-preview"></div>
       </aside>
+      <div class="side-splitter" title="Drag to resize, double-click for the default width"></div>
       <div class="center-col">
         <div class="vp-wrap">
           <canvas id="canvas-preview"></canvas>
@@ -2741,6 +2746,19 @@ cbSplit.addEventListener('mousedown', e => {
   window.addEventListener('mouseup', () => window.removeEventListener('mousemove', move), { once: true });
 });
 cbSplit.addEventListener('dblclick', () => { cbDock.style.height = ''; drawEditCanvas(); });
+
+// The Hierarchy, of the same width in Edit and Preview.
+document.querySelectorAll('.side-splitter').forEach(bar => {
+  const set = w => { document.documentElement.style.setProperty('--hier-w', w + 'px'); if (appMode === 'edit') { if (centerTab === 'viewport') drawEditCanvas(); else drawBpWires(); } };
+  bar.addEventListener('mousedown', e => {
+    e.preventDefault();
+    const x = e.clientX, w = bar.previousElementSibling.offsetWidth, widest = Math.max(160, Math.min(600, window.innerWidth - 776));
+    const move = m => set(Math.max(160, Math.min(widest, w + m.clientX - x)));
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', () => window.removeEventListener('mousemove', move), { once: true });
+  });
+  bar.addEventListener('dblclick', () => set(225));
+});
 
 // ===================== 3D VIEWPORT & TELEMETRY CANVASES =====================
 function setEditTool(name, btn) {

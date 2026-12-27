@@ -186,6 +186,8 @@ bool AppConfigManager::Load() {
         content_browser_height_ = std::clamp(j["content_browser_height"].get<float>(), 50.0f, 4000.0f);
     }
 
+    if (const auto it = j.find("hierarchy_width"); it != j.end() && it->is_number()) hierarchy_width_ = std::clamp(it->get<float>(), 50.0f, 4000.0f);
+
     if (const auto it = j.find("autosave_seconds"); it != j.end() && it->is_number_integer()) {
         const int seconds = it->get<int>();
         if (std::find(kAutosaveChoices.begin(), kAutosaveChoices.end(), seconds) != kAutosaveChoices.end()) autosave_seconds_ = seconds;
@@ -232,6 +234,7 @@ bool AppConfigManager::Save() const {
     j["custom_python_path"] = python_.chosen;
     j["python_paths"] = python_.added;
     j["content_browser_height"] = content_browser_height_;
+    j["hierarchy_width"] = hierarchy_width_;
     j["train_views"] = train_views_;
     j["autosave_seconds"] = autosave_seconds_;
 
@@ -380,6 +383,12 @@ void AppConfigManager::SetDefaultProjectsDir(std::string dir) {
 void AppConfigManager::SetContentBrowserHeight(float height) {
     if (height == content_browser_height_) return;
     content_browser_height_ = height;
+    Save();
+}
+
+void AppConfigManager::SetHierarchyWidth(float width) {
+    if (width == hierarchy_width_) return;
+    hierarchy_width_ = width;
     Save();
 }
 

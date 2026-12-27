@@ -86,6 +86,8 @@ private:
     void RenderPreviewMode();
     void RenderTrainMode();
     void RenderPreviewHud(ImVec2 origin, float width);
+    // The Hierarchy with the bar that resizes it, and the start of what is beside it. Returns how wide that is.
+    float RenderLeft(ImVec2 area);
     void RenderSceneTab(SDL_Window* window);
     void RenderInspector();
     void RenderViewport();
@@ -128,7 +130,9 @@ private:
     SettingsHelp help_;
     bool show_browser_ = true;
     float hud_width_ = 400;
+    float readout_width_ = 200;
     float browser_height_;
+    float hierarchy_width_;
     bool was_dirty_ = false;
 };
 

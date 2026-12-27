@@ -68,6 +68,7 @@ quit
 | 2.5 | C | Double-click a tile, then drag one into the 3D view | Added under the selected row; the dragged one lands where it was dropped |
 | 2.6 | C | Drag an engine onto the `Environment` | Refused, with a tooltip that says why |
 | 2.7 | C | Search in the Hierarchy and in the Content Browser, `Grid` / `List`, drag the top edge | Lists what matches; the height stays after reopening |
+| 2.8 | C | Drag the right edge of the Hierarchy far to the right and far to the left, open Preview, double-click the edge | It stops at both ends, long names show in full when it is wide, Preview has the same width, the double-click brings back the usual one |
 
 ## 3. 3D view, engines and sensors
 | # | Who | Do | Must happen |
@@ -176,6 +177,7 @@ Newest first. Keep the last ten.
 
 | Date | System | Round | Result |
 | :--- | :--- | :--- | :--- |
+| 2026-12-28 | macOS 27 | 2.8 | Passed |
 | 2026-12-27 | macOS 27 | 1.7, 3.15 | Passed |
 | 2026-12-26 | macOS 27 | 5.9 | Passed, also with the plane at full power |
 | 2026-12-26 | macOS 27 | 1.6, 3.13, 4.0, 5.6 to 5.8 | Passed, in part: 3.13 by looking at one goal of each kind, 4.0 with the arm and without compiling, 5.6 without power, 5.7 only standing, 5.8 with one joint and the fingers. The automatic tests land the rocket, walk the duck and fill the basket by hand-written rules. Nothing was trained |

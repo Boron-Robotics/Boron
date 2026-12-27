@@ -222,3 +222,74 @@ TEST_CASE("The Content Browser is resized by its top edge and the height is reme
     setenv("BORON_CONFIG_DIR", before.c_str(), 1);
 #endif
 }
+
+TEST_CASE("The Hierarchy is resized by its right edge, within limits, and the width is remembered") {
+    TempProject t;
+    const std::string config_dir = (t.dir / "config").string();
+    const char* const set = std::getenv("BORON_CONFIG_DIR");
+    const std::string before = set ? set : "";
+#if defined(_WIN32)
+    _putenv_s("BORON_CONFIG_DIR", config_dir.c_str());
+#else
+    setenv("BORON_CONFIG_DIR", config_dir.c_str(), 1);
+#endif
+    using namespace studio::ui;
+    tests::HeadlessUiHarness ui(ImVec2(1440, 880));
+    studio::AppConfigManager config;
+    REQUIRE(config.HierarchyWidth() == tokens::HierarchyWidth);
+    studio::StudioWorkspace ws(t.data, config, core::GetBuildInfo());
+    const auto draw = [&] { ws.Render(nullptr, "headless"); };
+    const auto shown = [] {
+        for (const ImGuiWindow* w : ImGui::GetCurrentContext()->Windows) if (w->WasActive && std::string_view(w->Name).find("##left") != std::string_view::npos) return w->Size.x;
+        return 0.0f;
+    };
+    auto& io = ImGui::GetIO();
+    ui.RunRootFrame(draw);
+    ui.RunRootFrame(draw);
+    CHECK(shown() == doctest::Approx(tokens::HierarchyWidth));
+
+    const auto edge = [](float width) { return ImVec2(width + tokens::SplitterHeight * 0.5f, 400); };
+    const auto drag = [&](ImVec2 from, ImVec2 to) {
+        io.AddMousePosEvent(from.x, from.y);
+        ui.RunRootFrame(draw);
+        io.AddMouseButtonEvent(ImGuiMouseButton_Left, true);
+        ui.RunRootFrame(draw);
+        io.AddMousePosEvent(to.x, to.y);
+        ui.RunRootFrame(draw);
+        io.AddMouseButtonEvent(ImGuiMouseButton_Left, false);
+        ui.RunRootFrame(draw);
+        ui.RunRootFrame(draw);
+    };
+    drag(edge(tokens::HierarchyWidth), edge(400));
+    CHECK(shown() == doctest::Approx(400));
+    CHECK(config.HierarchyWidth() == doctest::Approx(400));
+    studio::AppConfigManager reopened;
+    REQUIRE(reopened.Load());
+    CHECK(reopened.HierarchyWidth() == doctest::Approx(400));
+    CHECK(!ws.State().Dirty());
+
+    drag(edge(400), edge(1300));
+    CHECK(config.HierarchyWidth() == doctest::Approx(tokens::HierarchyMaxWidth));
+    // A narrow window leaves room for the 3D view, and the chosen width comes back with a wide one.
+    io.DisplaySize = ImVec2(tokens::MinStudioWindowWidth, 880);
+    ui.RunRootFrame(draw);
+    ui.RunRootFrame(draw);
+    CHECK(shown() < 320);
+    CHECK(shown() > tokens::HierarchyWidth);
+    io.DisplaySize = ImVec2(1440, 880);
+    ui.RunRootFrame(draw);
+    ui.RunRootFrame(draw);
+    CHECK(shown() == doctest::Approx(tokens::HierarchyMaxWidth));
+
+    drag(edge(tokens::HierarchyMaxWidth), ImVec2(2, 400));
+    CHECK(shown() == doctest::Approx(tokens::HierarchyMinWidth));
+    for (int i = 0; i < 30; ++i) ui.RunRootFrame(draw);  // let the double-click time pass
+    ui.ClickAtRoot(edge(tokens::HierarchyMinWidth), draw);
+    ui.ClickAtRoot(edge(tokens::HierarchyMinWidth), draw);
+    CHECK(config.HierarchyWidth() == doctest::Approx(tokens::HierarchyWidth));
+#if defined(_WIN32)
+    _putenv_s("BORON_CONFIG_DIR", before.c_str());
+#else
+    setenv("BORON_CONFIG_DIR", before.c_str(), 1);
+#endif
+}

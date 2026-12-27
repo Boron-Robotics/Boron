@@ -2236,37 +2236,49 @@ int Breadcrumbs(const char* id, std::span<const std::string> parts, float height
     return clicked;
 }
 
-SplitterEvent HorizontalSplitter(const char* id, float width, float* height, float min_height, float max_height, float default_height) {
-    ImGui::InvisibleButton(id, ImVec2(std::max(1.0f, width), tokens::SplitterHeight));
+namespace {
+// `size` is how large the panel beside the bar is. It grows when the mouse goes towards `grows`: 1 = right, -1 = up.
+SplitterEvent SplitterBar(const char* id, ImVec2 bar, bool upright, float grows, float* size, float lowest, float highest, float usual) {
+    ImGui::InvisibleButton(id, bar);
     const bool active = ImGui::IsItemActive();
     const bool hot = active || ImGui::IsItemHovered();
     const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
     ImDrawList* dl = ImGui::GetWindowDrawList();
     dl->AddRectFilled(a, b, ToImU32(hot ? tokens::Accent : tokens::BgVoid));
     if (hot) {
-        ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNS);
+        ImGui::SetMouseCursor(upright ? ImGuiMouseCursor_ResizeEW : ImGuiMouseCursor_ResizeNS);
     } else {
-        const float mid = std::floor((a.y + b.y) * 0.5f), x = std::floor((a.x + b.x) * 0.5f);
-        dl->AddRectFilled(ImVec2(x - 16, mid - 1), ImVec2(x + 16, mid + 1), ToImU32(tokens::BorderHover), 1.0f);
+        const ImVec2 mid(std::floor((a.x + b.x) * 0.5f), std::floor((a.y + b.y) * 0.5f));
+        const ImVec2 half = upright ? ImVec2(1, 16) : ImVec2(16, 1);
+        dl->AddRectFilled(ImVec2(mid.x - half.x, mid.y - half.y), ImVec2(mid.x + half.x, mid.y + half.y), ToImU32(tokens::BorderHover), 1.0f);
     }
 
     if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
-        *height = std::clamp(default_height, min_height, max_height);
+        *size = std::clamp(usual, lowest, highest);
         ImGui::ClearActiveID();  // so the rest of this press does not drag
         return SplitterEvent::Done;
     }
-    // Where the bar was grabbed, relative to the panel's top edge.
+    // Where the bar was grabbed, relative to the panel's far edge.
     ImGuiStorage* store = ImGui::GetStateStorage();
     const ImGuiID key = ImGui::GetItemID();
-    const float mouse_y = ImGui::GetIO().MousePos.y;
-    if (ImGui::IsItemActivated()) store->SetFloat(key, *height + mouse_y);
+    const float mouse = (upright ? ImGui::GetIO().MousePos.x : ImGui::GetIO().MousePos.y) * grows;
+    if (ImGui::IsItemActivated()) store->SetFloat(key, *size - mouse);
     if (active) {
-        const float wanted = std::clamp(store->GetFloat(key) - mouse_y, min_height, max_height);
-        if (wanted == *height) return SplitterEvent::None;
-        *height = wanted;
+        const float wanted = std::clamp(store->GetFloat(key) + mouse, lowest, highest);
+        if (wanted == *size) return SplitterEvent::None;
+        *size = wanted;
         return SplitterEvent::Dragging;
     }
     return ImGui::IsItemDeactivated() ? SplitterEvent::Done : SplitterEvent::None;
+}
+}  // namespace
+
+SplitterEvent HorizontalSplitter(const char* id, float width, float* height, float min_height, float max_height, float default_height) {
+    return SplitterBar(id, ImVec2(std::max(1.0f, width), tokens::SplitterHeight), false, -1, height, min_height, max_height, default_height);
+}
+
+SplitterEvent VerticalSplitter(const char* id, float height, float* width, float min_width, float max_width, float default_width) {
+    return SplitterBar(id, ImVec2(tokens::SplitterHeight, std::max(1.0f, height)), true, 1, width, min_width, max_width, default_width);
 }
 
 void LinePlot(const char* id, std::span<const float> values, const LinePlotProps& props) {

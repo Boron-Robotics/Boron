@@ -407,6 +407,8 @@ int Breadcrumbs(const char* id, std::span<const std::string> parts, float height
 // `default_height`. Done is returned once per change, when the mouse is released.
 enum class SplitterEvent : uint8_t { None, Dragging, Done };
 SplitterEvent HorizontalSplitter(const char* id, float width, float* height, float min_height, float max_height, float default_height);
+// The same on the right edge of a panel at the left. Dragging right grows `*width`.
+SplitterEvent VerticalSplitter(const char* id, float height, float* width, float min_width, float max_width, float default_width);
 
 // A line of values over time, newest on the right, over the full width. The scale grows to fit and always
 // includes `lowest` and `highest`. `capacity` is how many values fill the width.

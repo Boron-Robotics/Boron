@@ -209,7 +209,9 @@ inline constexpr float NodeHeaderHeight    = 24.0f;
 inline constexpr float ScrollbarWidth      = 8.0f;
 
 inline constexpr float HubSidebarWidth     = 236.0f;
-inline constexpr float HierarchyWidth      = 225.0f;
+inline constexpr float HierarchyWidth      = 225.0f;  // at first, see AppConfigManager::HierarchyWidth()
+inline constexpr float HierarchyMinWidth   = 160.0f;
+inline constexpr float HierarchyMaxWidth   = 600.0f;
 inline constexpr float InspectorWidth      = 290.0f;
 inline constexpr float PlotHeight          = 118.0f;
 inline constexpr float ReadingWidth        = 760.0f;  // of a single column of cards
@@ -219,7 +221,7 @@ inline constexpr float TrainRightWidth     = 292.0f;
 
 inline constexpr float ContentBrowserHeight = 220.0f;
 inline constexpr float ContentBrowserMinHeight = 110.0f;
-inline constexpr float SplitterHeight      = 5.0f;
+inline constexpr float SplitterHeight      = 5.0f;  // how thick it is, also when it stands upright
 inline constexpr float ContentTreeWidth    = 168.0f;
 inline constexpr float ContentToolbarHeight = 34.0f;
 inline constexpr float MiniBlueprintHeight = 148.0f;
