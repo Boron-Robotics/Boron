@@ -101,6 +101,40 @@ TEST_CASE("UE4 Slate Buttons handle variants, bevel toggle, clicks, and disabled
         CHECK(clicked == 1);
     }
 
+    SUBCASE("ChoiceButtons wrap, and a second click takes the choice back") {
+        constexpr std::array<std::string_view, 3> kLabels = {"Aerial RC Flight", "Ground Rover Maze", "Rocket Landing"};
+        int chosen = -1;
+        bool changed = false;
+        float room = 1000;
+        ImVec2 start{}, last_min{}, last_max{};
+        const auto render = [&] {
+            ImGui::BeginChild("room", ImVec2(room, 0));
+            start = ImGui::GetCursorScreenPos();
+            changed |= ChoiceButtons("starters", kLabels, &chosen);
+            last_min = ImGui::GetItemRectMin();
+            last_max = ImGui::GetItemRectMax();
+            ImGui::EndChild();
+        };
+        const auto click_last = [&] { ui.ClickAt(ImVec2((last_min.x + last_max.x) * 0.5f, (last_min.y + last_max.y) * 0.5f), render); };
+        ui.RunFrame(render);
+        CHECK(last_min.y == start.y);  // all in one line
+        CHECK_FALSE(changed);
+        click_last();
+        CHECK(chosen == 2);
+        CHECK(changed);
+        ui.ClickAt(ImVec2(start.x + 20, start.y + 10), render);
+        CHECK(chosen == 0);
+        ui.ClickAt(ImVec2(start.x + 20, start.y + 10), render);
+        CHECK(chosen == -1);
+        room = 250;
+        ui.RunFrame(render);
+        ui.RunFrame(render);
+        CHECK(last_min.y > start.y);  // no room: the next line
+        CHECK(last_min.x == start.x);
+        click_last();
+        CHECK(chosen == 2);
+    }
+
     SUBCASE("Foldout is closed at first, and a click opens and closes it") {
         bool open = true;
         ImVec2 title{};

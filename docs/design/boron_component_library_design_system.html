@@ -486,6 +486,7 @@
   .group-title { font-size: 11px; font-weight: 500; margin: 8px 0 4px; }
   .btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 4px 0; }
   .btn-grid .btn { justify-content: center; text-align: center; }
+  .choice-btns { display: flex; flex-wrap: wrap; gap: 8px; }
   .btn-grid .wide { grid-column: 1 / -1; }
   .mask-row { display: flex; gap: 4px; }
   .mask-btn { flex: 1; padding: 4px 0; font-size: 11px; font-family: var(--font-mono); background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-secondary); }
@@ -1098,7 +1099,7 @@
           <div class="story-stage"><div class="card-box" style="max-width:270px;"><details class="foldout"><summary>Seen from the part</summary><div class="hint">Exact values, for those who need them.</div></details></div></div>
         </article>
 
-        <article class="story-card" id="st-toggles" data-keywords="checkbox toggle switch segmented filter bar brush">
+        <article class="story-card" id="st-toggles" data-keywords="checkbox toggle switch segmented filter bar brush choice buttons starter template">
           <div class="story-hdr">
             <span class="story-title">Checkboxes, Toggles &amp; Segmented Controls</span>
             <span class="story-spec">interactive state specimens</span>
@@ -1113,6 +1114,9 @@
               <button class="filter-pill active" onclick="segClick(this)">All</button>
               <button class="filter-pill" onclick="segClick(this)">Local</button>
               <button class="filter-pill" onclick="segClick(this)">Imported</button>
+            </div>
+            <div class="choice-btns" title="One or none: a second click takes it back">
+              <button class="btn" onclick="choiceClick(this)">Aerial RC Flight</button><button class="btn" onclick="choiceClick(this)">Ground Rover Maze</button><button class="btn" onclick="choiceClick(this)">Rocket Landing</button>
             </div>
             <div style="display:inline-flex;gap:4px;">
               <button class="btn btn-sm btn-primary" onclick="segBtnClick(this)">Raise</button>
@@ -2254,6 +2258,7 @@ function setHudTool(name, btn) {
   btn.classList.add('active');
   document.getElementById('hud-tool-lbl').textContent = name;
 }
+function choiceClick(btn) { const on = btn.classList.contains('btn-primary'); btn.parentElement.querySelectorAll('.btn').forEach(b => b.classList.remove('btn-primary')); btn.classList.toggle('btn-primary', !on); }
 function segClick(btn) {
   btn.parentElement.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');

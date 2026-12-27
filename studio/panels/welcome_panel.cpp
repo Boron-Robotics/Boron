@@ -54,20 +54,23 @@ struct StarterTemplate {
     const char* project_name;  // suggested for the new project
     std::array<std::string_view, 2> chips;
 };
-constexpr std::array<StarterTemplate, 6> kStarterTemplates = {{
+constexpr std::array<StarterTemplate, 5> kStarterTemplates = {{
     {core::ProjectTemplateKind::StarterRcPlane, "hub.template.plane", "hub.template.plane_about", "RC_Plane_Forest_A_to_B", {"hub.template.one_thruster", "hub.template.three_hinges"}},
     {core::ProjectTemplateKind::GroundRoverMaze, "hub.template.rover", "hub.template.rover_about", "Ground_Rover_Maze", {"hub.template.two_wheels", "hub.template.lidar"}},
     {core::ProjectTemplateKind::RocketLanding, "hub.template.rocket", "hub.template.rocket_about", "Rocket_Landing", {"hub.template.five_thrusters", "hub.template.two_hinges"}},
     {core::ProjectTemplateKind::WalkingDuck, "hub.template.duck", "hub.template.duck_about", "Walking_Duck", {"hub.template.six_servos", "hub.template.camera"}},
     {core::ProjectTemplateKind::RobotArm, "hub.template.arm", "hub.template.arm_about", "Robot_Arm", {"hub.template.six_joints", "hub.template.gripper"}},
-    {core::ProjectTemplateKind::EmptyArena, "hub.template.blank", "hub.template.blank_about", "Empty_Terrain_Sandbox", {"hub.template.no_robot"}},
 }};
+
+// `starter` is an index into them, below 0 = none: flat ground with a start and a goal.
+const char* SuggestedName(int starter) { return starter < 0 ? "New_Project" : kStarterTemplates[static_cast<size_t>(starter)].project_name; }
+core::ProjectTemplateKind KindOf(int starter) { return starter < 0 ? core::ProjectTemplateKind::EmptyArena : kStarterTemplates[static_cast<size_t>(starter)].kind; }
 
 }  // namespace
 
 WelcomePanel::WelcomePanel(AppConfigManager& config, const core::BuildInfo& build_info)
     : config_(config), build_info_(build_info), trainings_(config.TrainingsDir()) {
-    CopyStringToBuffer("RC_Plane_Forest_A_to_B", new_project_name_);
+    CopyStringToBuffer(SuggestedName(-1), new_project_name_);
     CopyStringToBuffer(config_.DefaultProjectsDir(), new_project_parent_);
     CopyStringToBuffer(config_.DefaultProjectsDir(), default_projects_buf_);
 
@@ -197,12 +200,12 @@ void WelcomePanel::ProcessPendingDialogResults(std::optional<core::ProjectData>&
     }
 }
 
-void WelcomePanel::OpenNewProjectModal(size_t starter) {
-    new_template_idx_ = static_cast<int>(starter);
+void WelcomePanel::OpenNewProjectModal(int starter) {
+    new_template_idx_ = starter;
     if (std::strlen(new_project_parent_.data()) == 0) {
         CopyStringToBuffer(config_.DefaultProjectsDir(), new_project_parent_);
     }
-    CopyStringToBuffer(kStarterTemplates[starter].project_name, new_project_name_);
+    CopyStringToBuffer(SuggestedName(starter), new_project_name_);
     modal_error_.clear();
     new_modal_open_ = true;
 }
@@ -585,7 +588,7 @@ void WelcomePanel::RenderTemplatesMain() {
                 .meta_chips = chips,
                 .stamp = {Word("hub.starter"), ui::ChipTone::Blue},
             })) {
-            OpenNewProjectModal(i);
+            OpenNewProjectModal(static_cast<int>(i));
         }
     }
     ui::Gap(16.0f);
@@ -678,7 +681,7 @@ void WelcomePanel::RenderNewProjectModal(
 
             ui::Text(ui::TextVariant::Label, Word("hub.create.name"));
             ui::Gap(3.0f);
-            ui::TextField("##new_proj_name", "RC_Plane_Forest_A_to_B", new_project_name_.data(), new_project_name_.size(), -1.0f);
+            ui::TextField("##new_proj_name", SuggestedName(new_template_idx_), new_project_name_.data(), new_project_name_.size(), -1.0f);
 
             ui::Gap(ui::tokens::SpaceMd);
             ui::Text(ui::TextVariant::Label, Word("hub.create.parent"));
@@ -701,19 +704,9 @@ void WelcomePanel::RenderNewProjectModal(
 
             std::array<std::string_view, kStarterTemplates.size()> titles;
             std::transform(kStarterTemplates.begin(), kStarterTemplates.end(), titles.begin(), [](const auto& t) { return Word(t.title); });
-            const std::string_view suggested = kStarterTemplates[static_cast<size_t>(new_template_idx_)].project_name;
-            bool chosen = false;
-            constexpr size_t kPerRow = 3;
-            for (size_t row = 0; row < titles.size(); row += kPerRow) {
-                int in_row = new_template_idx_ - static_cast<int>(row);
-                if (row > 0) ui::Gap(ui::tokens::SpaceXs);
-                if (ui::FilterPills(("modal_tpl_pills" + std::to_string(row)).c_str(), std::span(titles).subspan(row, std::min(kPerRow, titles.size() - row)), &in_row)) {
-                    new_template_idx_ = in_row + static_cast<int>(row);
-                    chosen = true;
-                }
-            }
-            if (chosen && suggested == new_project_name_.data()) {
-                CopyStringToBuffer(kStarterTemplates[static_cast<size_t>(new_template_idx_)].project_name, new_project_name_);
+            const std::string_view suggested = SuggestedName(new_template_idx_);
+            if (ui::ChoiceButtons("starters", titles, &new_template_idx_) && suggested == new_project_name_.data()) {
+                CopyStringToBuffer(SuggestedName(new_template_idx_), new_project_name_);
             }
 
             if (!modal_error_.empty()) {
@@ -749,7 +742,7 @@ void WelcomePanel::RenderNewProjectModal(
                     if (CreateNewProjectOnDisk(
                             target_dir,
                             new_project_name_.data(),
-                            kStarterTemplates[static_cast<size_t>(new_template_idx_)].kind,
+                            KindOf(new_template_idx_),
                             build_info_.recommended_instances,
                             created,
                             err)) {

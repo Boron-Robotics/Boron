@@ -488,6 +488,7 @@
   .group-title { font-size: 11px; font-weight: 500; margin: 8px 0 4px; }
   .btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 4px 0; }
   .btn-grid .btn { justify-content: center; text-align: center; }
+  .choice-btns { display: flex; flex-wrap: wrap; gap: 8px; }
   .btn-grid .wide { grid-column: 1 / -1; }
   .mask-row { display: flex; gap: 4px; }
   .mask-btn { flex: 1; padding: 4px 0; font-size: 11px; font-family: var(--font-mono); background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-secondary); }
@@ -734,7 +735,7 @@
       <button class="menu-trigger" data-menu="file">File</button>
       <div class="menu-dropdown">
         <div class="menu-item" onclick="openHub()"><span>Project Hub...</span></div>
-        <div class="menu-item" onclick="openProject('New_Project'); toast('Created New_Project')"><span>New Project...</span><span class="sc">Cmd+N</span></div>
+        <div class="menu-item" onclick="openNewModal()"><span>New Project...</span><span class="sc">Cmd+N</span></div>
         <div class="menu-item" onclick="openHub()"><span>Open Folder...</span><span class="sc">Cmd+O</span></div>
         <div class="menu-item" onclick="openExportModal()"><span>Import .brn Package...</span></div>
         <div class="menu-sep"></div>
@@ -1081,7 +1082,7 @@
         <div class="hub-nav" onclick="showHubPage('templates', this)">Starter Templates</div>
         <div class="hub-nav" onclick="showHubPage('settings', this)">Settings</div>
         <div class="hub-footer-btns">
-          <button class="btn btn-primary" onclick="openProject('New_Project')">+ New Project</button>
+          <button class="btn btn-primary" onclick="openNewModal()">+ New Project</button>
           <button class="btn" onclick="openProject('Forest_RC_Plane')">Open Folder...</button>
           <button class="btn" onclick="openExportModal()">Import .brn Package</button>
         </div>
@@ -1165,7 +1166,7 @@
               <div style="display:flex;gap:5px;"><span class="chip">0 Epochs</span></div>
             </div>
           </div>
-          <div class="proj-card proj-dashed" onclick="openProject('New_Project')">
+          <div class="proj-card proj-dashed" onclick="openNewModal()">
             <div style="font-size:20px;color:var(--accent);">+</div>
             <div style="font-weight:600;color:var(--text-primary);">+ Create New Project</div>
             <div style="font-size:11px;">Initialize 1-scene project folder</div>
@@ -1183,7 +1184,7 @@
           <div style="font-size:11px;color:var(--text-secondary);">Pick one to start a new project from it</div>
         </div></div>
         <div class="proj-grid">
-          <div class="proj-card" onclick="openProject('Forest_RC_Plane')">
+          <div class="proj-card" onclick="openNewModal(0)">
             <div class="proj-thumb"><svg width="64" height="64" style="color:var(--text-secondary);" role="img" aria-label="Boron"><use href="#boron-logo"/></svg></div>
             <div class="proj-info">
               <div class="proj-name"><span>Aerial RC Flight</span></div>
@@ -1191,7 +1192,7 @@
               <div style="display:flex;gap:5px;"><span class="chip">1 Thruster</span><span class="chip">3 Hinges</span><span class="chip chip-blue" style="margin-left:auto;">Starter</span></div>
             </div>
           </div>
-          <div class="proj-card" onclick="openProject('Rover_Maze')">
+          <div class="proj-card" onclick="openNewModal(1)">
             <div class="proj-thumb"><svg width="64" height="64" style="color:var(--text-secondary);" role="img" aria-label="Boron"><use href="#boron-logo"/></svg></div>
             <div class="proj-info">
               <div class="proj-name"><span>Ground Rover Maze</span></div>
@@ -1199,7 +1200,7 @@
               <div style="display:flex;gap:5px;"><span class="chip">2 Wheels</span><span class="chip">LiDAR</span><span class="chip chip-blue" style="margin-left:auto;">Starter</span></div>
             </div>
           </div>
-          <div class="proj-card" onclick="openProject('Rocket_Landing')">
+          <div class="proj-card" onclick="openNewModal(2)">
             <div class="proj-thumb"><svg width="64" height="64" style="color:var(--text-secondary);" role="img" aria-label="Boron"><use href="#boron-logo"/></svg></div>
             <div class="proj-info">
               <div class="proj-name"><span>Rocket Landing</span></div>
@@ -1207,7 +1208,7 @@
               <div style="display:flex;gap:5px;"><span class="chip">5 Thrusters</span><span class="chip">2 Hinges</span><span class="chip chip-blue" style="margin-left:auto;">Starter</span></div>
             </div>
           </div>
-          <div class="proj-card" onclick="openProject('Walking_Duck')">
+          <div class="proj-card" onclick="openNewModal(3)">
             <div class="proj-thumb"><svg width="64" height="64" style="color:var(--text-secondary);" role="img" aria-label="Boron"><use href="#boron-logo"/></svg></div>
             <div class="proj-info">
               <div class="proj-name"><span>Walking Duck</span></div>
@@ -1215,20 +1216,12 @@
               <div style="display:flex;gap:5px;"><span class="chip">6 Servos</span><span class="chip">Depth Grid</span><span class="chip chip-blue" style="margin-left:auto;">Starter</span></div>
             </div>
           </div>
-          <div class="proj-card" onclick="openProject('Robot_Arm')">
+          <div class="proj-card" onclick="openNewModal(4)">
             <div class="proj-thumb"><svg width="64" height="64" style="color:var(--text-secondary);" role="img" aria-label="Boron"><use href="#boron-logo"/></svg></div>
             <div class="proj-info">
               <div class="proj-name"><span>Robot Arm</span></div>
               <div class="proj-desc">Arm that puts four balls into a basket</div>
               <div style="display:flex;gap:5px;"><span class="chip">6 Joints</span><span class="chip">Gripper</span><span class="chip chip-blue" style="margin-left:auto;">Starter</span></div>
-            </div>
-          </div>
-          <div class="proj-card" onclick="openProject('Blank_Scene')">
-            <div class="proj-thumb"><svg width="64" height="64" style="color:var(--text-secondary);" role="img" aria-label="Boron"><use href="#boron-logo"/></svg></div>
-            <div class="proj-info">
-              <div class="proj-name"><span>Blank 1-Scene Project</span></div>
-              <div class="proj-desc">Flat ground with a start and a goal</div>
-              <div style="display:flex;gap:5px;"><span class="chip">No Robot</span><span class="chip chip-blue" style="margin-left:auto;">Starter</span></div>
             </div>
           </div>
         </div>
@@ -1283,6 +1276,27 @@
         <button class="btn" onclick="closeModals()">Close</button>
         <button class="btn btn-primary" onclick="applyCode()">Apply &amp; Validate</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: NEW PROJECT -->
+<div class="backdrop" id="new-modal">
+  <div class="modal-card" style="width:540px;">
+    <div class="modal-hdr"><span>Create New 1-Scene Project</span><button class="btn btn-sm" onclick="closeModals()">&times;</button></div>
+    <div class="modal-body">
+      <div class="card-title"><span>1. Project Identity &amp; Folder</span></div>
+      <div style="font-size:11px;color:var(--text-secondary);margin-bottom:3px;">Project Name</div>
+      <input class="input" id="new-name" style="width:100%;box-sizing:border-box;text-align:left;margin-bottom:10px;" oninput="showNewTarget()">
+      <div style="font-size:11px;color:var(--text-secondary);margin-bottom:3px;">Parent Directory</div>
+      <div style="display:flex;gap:8px;margin-bottom:6px;"><input class="input" id="new-parent" value="~/BoronProjects" style="flex:1;text-align:left;" oninput="showNewTarget()"><button class="btn btn-sm">Browse...</button></div>
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-secondary);margin-bottom:14px;">Target: <span id="new-target" style="color:var(--node-in-pin);"></span></div>
+      <div class="card-title"><span>2. Starter Template (Optional)</span></div>
+      <div class="choice-btns" id="new-starters"></div>
+    </div>
+    <div class="modal-ftr">
+      <span class="chip chip-blue">1 Project = 1 Scene</span>
+      <div style="display:flex;gap:8px;"><button class="btn" onclick="closeModals()">Cancel</button><button class="btn btn-primary" onclick="closeModals(); openProject(document.getElementById('new-name').value)">Create Project</button></div>
     </div>
   </div>
 </div>
@@ -2219,6 +2233,22 @@ function resetLayout() {
   toast('Layout reset');
 }
 
+// New project: one starter or none, -1. The suggested name follows it until the user types one.
+const STARTERS = [['Aerial RC Flight', 'RC_Plane_Forest_A_to_B'], ['Ground Rover Maze', 'Ground_Rover_Maze'], ['Rocket Landing', 'Rocket_Landing'], ['Walking Duck', 'Walking_Duck'], ['Robot Arm', 'Robot_Arm']];
+let newStarter = -1;
+const newName = i => i < 0 ? 'New_Project' : STARTERS[i][1];
+function openNewModal(starter = -1) { closeMenus(); newStarter = starter; document.getElementById('new-name').value = newName(starter); renderStarters(); document.getElementById('new-modal').classList.add('open'); }
+function pickStarter(i) {
+  const name = document.getElementById('new-name'), next = i === newStarter ? -1 : i;
+  if (name.value === newName(newStarter)) name.value = newName(next);
+  newStarter = next;
+  renderStarters();
+}
+function renderStarters() {
+  document.getElementById('new-starters').innerHTML = STARTERS.map((s, i) => '<button class="btn' + (i === newStarter ? ' btn-primary' : '') + '" onclick="pickStarter(' + i + ')">' + s[0] + '</button>').join('');
+  showNewTarget();
+}
+function showNewTarget() { document.getElementById('new-target').textContent = document.getElementById('new-parent').value + '/' + document.getElementById('new-name').value; }
 function closeModals() { document.querySelectorAll('.backdrop').forEach(b => b.classList.remove('open')); }
 function showHubPage(page, nav) {
   document.querySelectorAll('.hub-nav').forEach(n => n.classList.toggle('active', n === nav));

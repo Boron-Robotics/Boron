@@ -51,6 +51,7 @@ quit
 | :--- | :--- | :--- | :--- |
 | 1.1 Q | C | `+ New Project`, `Ground Rover Maze`, name it, check `Target:`, `Create Project` | The suggested name follows the template. Opens in Edit Mode with a rover in a walled maze, spawn point and goal |
 | 1.6 | C | The same with `Rocket Landing`, `Walking Duck` and `Robot Arm` | A rocket above a round pad; a duck on flat ground beside bumps, a slope and steps; an arm in front of a table with four balls and a basket. Nothing sticks into anything else |
+| 1.7 | C | `+ New Project`: click a starter, another one, and that one again; then `Create Project` | None is chosen at first. One at a time turns blue, the second click takes it back, and the suggested name follows. Without a starter: flat ground with a start and a goal, no robot |
 | 1.2 Q | C | Move a wall, `Ctrl+S`, `File > Close Project`, open it again from `Recent Projects` | `File:` goes from `Unsaved changes` to `Saved`; the wall, the camera and the selection are as before |
 | 1.3 | C | Change something, then close the project | Asks to save. `Cancel` stays, `Don't Save` leaves the file as it was |
 | 1.4 | C | `File > Export .brn Package...`, then `Import .brn Package` on the Welcome screen | The imported project looks the same, models included |
@@ -175,7 +176,7 @@ Newest first. Keep the last ten.
 
 | Date | System | Round | Result |
 | :--- | :--- | :--- | :--- |
-| 2026-12-27 | macOS 27 | 3.15 | Passed |
+| 2026-12-27 | macOS 27 | 1.7, 3.15 | Passed |
 | 2026-12-26 | macOS 27 | 5.9 | Passed, also with the plane at full power |
 | 2026-12-26 | macOS 27 | 1.6, 3.13, 4.0, 5.6 to 5.8 | Passed, in part: 3.13 by looking at one goal of each kind, 4.0 with the arm and without compiling, 5.6 without power, 5.7 only standing, 5.8 with one joint and the fingers. The automatic tests land the rocket, walk the duck and fill the basket by hand-written rules. Nothing was trained |
 | 2026-12-26 | macOS 27 | 1.1 (both starters), 3.9 to 3.11, 4.0, 5.1, 5.4 | Passed. 3.10 with the usual 8 x 8 grid, 3.11 by looking at the servos of the plane, 4.0 without compiling, 5.4 without power and only the ailerons (power and the other flaps in the automatic tests). Nothing was trained |

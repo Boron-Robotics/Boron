@@ -1123,8 +1123,6 @@
       "duck_about": "Two-legged duck on four kinds of ground",
       "arm": "Robot Arm",
       "arm_about": "Arm that puts four balls into a basket",
-      "blank": "Blank 1-Scene Project",
-      "blank_about": "Flat ground with a start and a goal",
       "one_thruster": "1 Thruster",
       "three_hinges": "3 Hinges",
       "two_wheels": "2 Wheels",
@@ -1134,8 +1132,7 @@
       "six_servos": "6 Servos",
       "camera": "Depth Grid",
       "six_joints": "6 Joints",
-      "gripper": "Gripper",
-      "no_robot": "No Robot"
+      "gripper": "Gripper"
     },
     "forks": "{count} Forks",
     "folder_missing": "Project folder missing on disk: {folder}",
@@ -1148,7 +1145,7 @@
       "name": "Project Name",
       "parent": "Parent Directory",
       "target": "Target:",
-      "template": "2. Starter Template",
+      "template": "2. Starter Template (Optional)",
       "one_scene": "1 Project = 1 Scene",
       "create": "Create Project",
       "name_needed": "Please enter a valid project name."

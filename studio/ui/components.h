@@ -98,6 +98,9 @@ bool ToggleButton(const char* label, bool* active, ButtonSize size = ButtonSize:
 bool ToolButton(const char* id, const char* short_glyph, bool active, const char* tooltip = nullptr);
 // Small buttons of the same width in rows. `active` is highlighted, -1 = none. Returns which one was clicked, or -1.
 int ButtonGrid(const char* id, std::span<const char* const> labels, int columns, int active = -1);
+// Buttons side by side, as many lines as they need, of which one or none is chosen: a click on the chosen one takes it
+// back. `chosen` is -1 for none. Returns whether it changed.
+bool ChoiceButtons(const char* id, std::span<const std::string_view> labels, int* chosen);
 // A title with an arrow that opens and closes what is below it. Closed at first; returns whether it is open.
 bool Foldout(const char* id, std::string_view label);
 

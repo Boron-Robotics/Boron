@@ -465,6 +465,25 @@ int ButtonGrid(const char* id, std::span<const char* const> labels, int columns,
     return clicked;
 }
 
+bool ChoiceButtons(const char* id, std::span<const std::string_view> labels, int* chosen) {
+    if (!chosen) return false;
+    bool changed = false;
+    ImGui::PushID(id);
+    WrapLayout wrap(tokens::SpaceSm);
+    for (int i = 0; i < static_cast<int>(labels.size()); ++i) {
+        const std::string label(labels[static_cast<size_t>(i)]);
+        wrap.Next(ButtonWidth(label.c_str()));
+        ImGui::PushID(i);
+        if (Button(label.c_str(), {.variant = i == *chosen ? ButtonVariant::Primary : ButtonVariant::Secondary})) {
+            *chosen = i == *chosen ? -1 : i;
+            changed = true;
+        }
+        ImGui::PopID();
+    }
+    ImGui::PopID();
+    return changed;
+}
+
 bool ToolButton(const char* id, const char* short_glyph, bool active, const char* tooltip) {
     ImGui::PushID(id);
     const bool clicked = Button("##tool", ButtonProps{

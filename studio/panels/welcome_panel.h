@@ -42,6 +42,7 @@ public:
     void OpenRenameModal(const RecentProjectEntry& entry);
     bool IsRenameModalOpen() const noexcept { return rename_open_; }
     const char* NewProjectName() const noexcept { return new_project_name_.data(); }
+    int ChosenStarter() const noexcept { return new_template_idx_; }  // -1 = none
     bool IsNewProjectModalOpen() const noexcept { return new_modal_open_; }
 
     void ShowSettings() noexcept { active_section_ = SidebarSection::Settings; }
@@ -75,7 +76,7 @@ private:
         DialogKind kind = DialogKind::OpenExistingProjectDir;
     };
 
-    void OpenNewProjectModal(size_t starter = 0);  // an index into the starter templates
+    void OpenNewProjectModal(int starter = -1);  // an index into the starter templates, -1 = none
     void TriggerNativeFolderDialog(SDL_Window* window, DialogKind kind, const std::string& start_dir);
     void TriggerNativeFileDialog(SDL_Window* window, DialogKind kind, bool brn_filter);
     void ProcessPendingDialogResults(std::optional<core::ProjectData>& out_opened);
@@ -113,7 +114,7 @@ private:
     bool new_modal_open_ = false;
     std::array<char, 128> new_project_name_{};
     std::array<char, 512> new_project_parent_{};
-    int new_template_idx_ = 0;  // into the starter templates
+    int new_template_idx_ = -1;  // into the starter templates, -1 = none
     std::string modal_error_;
 
     // "Rename" on a project card

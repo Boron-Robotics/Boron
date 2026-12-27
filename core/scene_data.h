@@ -19,7 +19,7 @@ struct BuildInfo {
 BuildInfo GetBuildInfo() noexcept;
 
 enum class ProjectTemplateKind : uint8_t {
-    EmptyArena = 0,       // Blank 1-Scene Project
+    EmptyArena = 0,       // No starter: flat ground with a start and a goal
     BlankImportGlb = 1,   // Custom .glb Import Arena
     StarterRcPlane = 2,   // Aerial RC Flight
     GroundRoverMaze = 3,  // Ground Rover Maze (Frame 1 Starter Template)

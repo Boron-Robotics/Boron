@@ -313,18 +313,26 @@ TEST_CASE("The suggested project name follows the template until the user types 
     ui.RunRootFrame(draw);
     click(-502, 269);  // + New Project
     for (int i = 0; i < 4; ++i) ui.RunRootFrame(draw);
-    CHECK(std::string(hub.NewProjectName()) == "RC_Plane_Forest_A_to_B");
-    click(-104, 91);
+    CHECK(hub.ChosenStarter() == -1);  // nothing is chosen at first
+    CHECK(std::string(hub.NewProjectName()) == "New_Project");
+    click(-98, 110);
+    CHECK(hub.ChosenStarter() == 1);
     CHECK(std::string(hub.NewProjectName()) == "Ground_Rover_Maze");
+    click(13, 110);
+    CHECK(hub.ChosenStarter() == 2);
+    CHECK(std::string(hub.NewProjectName()) == "Rocket_Landing");
+    click(13, 110);  // again takes it back
+    CHECK(hub.ChosenStarter() == -1);
+    CHECK(std::string(hub.NewProjectName()) == "New_Project");
 
-    click(0, -84);
+    click(0, -65);
     REQUIRE(ImGui::GetIO().WantTextInput);
     ImGui::GetIO().AddInputCharactersUTF8("2");
     ui.RunRootFrame(draw);
     const std::string typed = hub.NewProjectName();
-    CHECK(typed != "Ground_Rover_Maze");
-    click(18, 91);
-    click(-120, 130);  // the second row
+    CHECK(typed != "New_Project");
+    click(13, 110);
+    CHECK(hub.ChosenStarter() == 2);
     CHECK(hub.NewProjectName() == typed);
     std::filesystem::remove_all(root);
 }
