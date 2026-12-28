@@ -16,15 +16,15 @@ No robot code to write, and no high-end GPU to buy.
 
 **macOS · Windows · Linux**
 
-[AI agents](#work-side-by-side-with-your-ai-agent) · [How it works](#how-it-works) · [Motor agnostic](#motor-agnostic-by-design) · [Under the hood](#under-the-hood) · [Build it](#build-it)
+[AI agents](#work-side-by-side-with-your-ai-agent) · [How it works](#how-it-works) · [Terrains](#give-it-a-world-to-learn-in) · [Motor agnostic](#motor-agnostic-by-design) · [Under the hood](#under-the-hood) · [Build it](#build-it)
 
-<img src="docs/readme/rocket-landing.webp" width="100%" alt="A rocket falls beside its landing pad, tilts, brakes and lands upright, driven by a trained neural network">
+<img src="docs/readme/rocket-landing.webp" width="100%" alt="A rocket falls towards a landing pad between sand dunes, brakes and lands upright, driven by a trained neural network">
 
 </div>
 
 **This flight is real, not scripted.** A neural network trained in Boron is driving all seven motors, and you can watch it move them in the panel on the right.
 
-| **4 minutes** | **96 of 100** | **319×** |
+| **5 minutes** | **92 of 100** | **301×** |
 | :---: | :---: | :---: |
 | of training on a MacBook Pro (M2 Pro) | test flights landed upright on the pad | faster than real time while training, 10 rockets together |
 
@@ -50,15 +50,27 @@ What makes the difference is that **you can see what it did**. Every change is a
 ### How it works
 
 1. **Import** your model: `.glb`, `.gltf`, `.obj` or `.stl`.
-2. **Add motors and sensors.** Thrusters, hinges and pistons, with ray fans, sonar, radar, altimeters, depth grids and object trackers.
-3. **Draw the network.** Connect what the robot senses to what its motors do, block by block. Boron turns the drawing into PyTorch code you can read.
-4. **Choose what counts as success.** Reward progress, a soft landing or a steady walk with simple numbers, without writing reward code.
-5. **Train.** Many copies practice at once, in the background. Close the studio and the training keeps going.
-6. **Export the brain** as PyTorch and ONNX files that run without Boron.
+2. **Choose its world.** Pick a ready-made terrain or shape your own, then add obstacles, starts and goals.
+3. **Add motors and sensors.** Thrusters, hinges and pistons, with ray fans, sonar, radar, altimeters, depth grids and object trackers.
+4. **Draw the network.** Connect what the robot senses to what its motors do, block by block. Boron turns the drawing into PyTorch code you can read.
+5. **Choose what counts as success.** Reward progress, a soft landing or a steady walk with simple numbers, without writing reward code.
+6. **Train.** Many copies practice at once, in the background. Close the studio and the training keeps going.
+7. **Export the brain** as PyTorch and ONNX files that run without Boron.
 
-<img src="docs/readme/training.webp" width="100%" alt="Four rockets landing side by side, with the score and success rate climbing during training">
+<img src="docs/readme/training.webp" width="100%" alt="Eight rockets coming down on their pads side by side, with the score and success rate climbing during training">
 
 <div align="center"><i>Watch up to 8 robots side by side while the curves show whether they are really learning.</i></div>
+
+## Give it a world to learn in
+
+A robot that has only seen a flat floor has only learned a flat floor. Double-click a terrain and the ground is there, then shape it with brushes, as in a game engine.
+
+<img src="docs/readme/terrains.webp" width="100%" alt="The ground under a maze changes from rocks to desert, moon, mountains and meadow, then a brush raises two hills">
+
+- **Six ready-made terrains:** Flat, Meadow, Desert, Rocky, Mountains and Moon.
+- **Six brushes:** Raise, Smooth, Flatten, Roughen, Ramp and Stamp, which puts down hills, rocks, steps, ditches and craters in exact sizes.
+- **Your scene stays in place.** Starts, goals and walls get level ground, and trees go up and down with the hills.
+- **It is real ground, not a backdrop.** Wheels, feet and distance sensors meet the same surface you see.
 
 ## Motor agnostic by design
 
@@ -91,23 +103,23 @@ Training runs as a separate program. If the studio closes or crashes, hours of l
 
 ## Five robots to start from
 
-The rocket above and these four come ready to train, with body, motors, sensors, network and rewards already set up.
+The rocket above and these four come ready to train, each on its own terrain, with body, motors, sensors, network and rewards already set up.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/readme/starter-plane.webp" alt="RC plane in flight"></td>
-<td width="50%"><img src="docs/readme/starter-rover.webp" alt="Rover scanning the walls of a maze"></td>
+<td width="50%"><img src="docs/readme/starter-plane.webp" alt="RC plane flying towards snow-topped mountains"></td>
+<td width="50%"><img src="docs/readme/starter-rover.webp" alt="Rover scanning the walls of a maze among rocks"></td>
 </tr>
 <tr>
-<td align="center"><b>RC Plane:</b> fly between trees, in the wind</td>
-<td align="center"><b>Rover:</b> find the way through a maze</td>
+<td align="center"><b>RC Plane:</b> fly through a mountain valley, in the wind</td>
+<td align="center"><b>Rover:</b> find the way through a maze among rocks</td>
 </tr>
 <tr>
-<td><img src="docs/readme/starter-duck.webp" alt="Two-legged duck robot scanning the ground"></td>
+<td><img src="docs/readme/starter-duck.webp" alt="Two-legged duck robot scanning the grass in front of it"></td>
 <td><img src="docs/readme/starter-arm.webp" alt="Robot arm above a table with balls and a basket"></td>
 </tr>
 <tr>
-<td align="center"><b>Walking Duck:</b> two legs, four kinds of ground</td>
+<td align="center"><b>Walking Duck:</b> two legs, four kinds of ground in a meadow</td>
 <td align="center"><b>Robot Arm:</b> pick up balls and put them in a basket</td>
 </tr>
 </table>
