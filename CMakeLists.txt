@@ -22,6 +22,10 @@ if(APPLE)
 elseif(WIN32)
     set(BORON_PLATFORM_NAME "Windows")
     add_compile_definitions(BORON_PLATFORM_WINDOWS=1 NOMINMAX WIN32_LEAN_AND_MEAN)
+    if(MSVC)
+        # The source files are UTF-8, and some of the larger ones need more sections than an object file usually has.
+        add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:/utf-8;/bigobj>")
+    endif()
 elseif(UNIX)
     set(BORON_PLATFORM_NAME "Linux")
     add_compile_definitions(BORON_PLATFORM_LINUX=1)
@@ -650,6 +654,8 @@ endif()
 # Target 5: boron_tests (C++20 doctest Unit + Headless UI Component Suite)
 # ------------------------------------------------------------------------------
 if(BUILD_TESTING)
+    # doctest still asks for a CMake older than the ones that CMake 4 knows.
+    set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
     FetchContent_Declare(
         doctest
         URL https://github.com/doctest/doctest/archive/refs/tags/v2.4.11.tar.gz
