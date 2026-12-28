@@ -50,13 +50,17 @@ jobs:
       - name: Build
         run: cmake --build build -- -k 0
 
-      # The same packages that Boron sets up for a user. Without them the tests that train a robot are left out.
+      # The same packages that Boron sets up for a user, with the same installer. Without them the tests that train a robot are left out.
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
 
       - name: Install PyTorch
-        run: python -m pip install --no-deps --require-hashes --extra-index-url https://download.pytorch.org/whl/cpu -r assets/python/${{ matrix.python }}.txt
+        shell: bash
+        run: >
+          build/_deps/uv-src/uv pip install --python "$(python -c 'import sys; print(sys.executable)')" --break-system-packages
+          --require-hashes --only-binary :all: ${{ runner.os != 'macOS' && '--torch-backend cpu' || '' }}
+          -r assets/python/${{ matrix.python }}.txt
 
       - name: Test
         timeout-minutes: 30
