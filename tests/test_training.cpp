@@ -147,6 +147,18 @@ TEST_CASE("Any robot can be watched by its ID, and its recording survives the fi
     CHECK(back.robot == 15);
     CHECK(back.objects == e.objects);
     CHECK(back.poses == e.poses);
+    CHECK(back.engines == p.engines.size());
+    CHECK(back.powers.size() == back.Frames() * p.engines.size());
+    CHECK(back.powers == e.powers);
+    // One from before the powers were kept.
+    Episode old = e;
+    old.engines = 0;
+    old.powers.clear();
+    REQUIRE_MESSAGE(SaveEpisode(old, file, err), err);
+    REQUIRE_MESSAGE(LoadEpisode(file, back, err), err);
+    CHECK(back.poses == e.poses);
+    CHECK(back.engines == 0);
+    REQUIRE_MESSAGE(SaveEpisode(e, file, err), err);
     // Damaged files are refused.
     std::string bytes;
     REQUIRE(ReadFile(file, bytes, err));

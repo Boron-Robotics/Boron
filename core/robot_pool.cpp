@@ -26,7 +26,7 @@ std::unique_ptr<RobotPool> RobotPool::Create(const ProjectData& p, uint32_t robo
     for (size_t i = 0; i < scene->compiled.obstacles.size(); ++i) {
         if (scene->compiled.obstacles[i].body != 0) pool->movable_.push_back(static_cast<uint32_t>(i));
     }
-    const size_t frame_bytes = 28 * std::max<size_t>(1, scene->project.parts.size() + pool->movable_.size());
+    const size_t frame_bytes = 28 * std::max<size_t>(1, scene->project.parts.size() + pool->movable_.size()) + 4 * scene->project.engines.size();
     const size_t frames = std::clamp(kMaxRecordingBytes / (frame_bytes * robots), kMinFrames, kMaxFrames);
     pool->steps_per_frame_ = 1 + (DecisionsPerEpisode(sim) - 1) / static_cast<uint32_t>(frames);
     pool->robots_.resize(robots);
@@ -57,6 +57,7 @@ void RobotPool::Begin(size_t index) {
     slot.episode.frame_seconds = static_cast<float>(steps_per_frame_ * physics_steps_ * slot.sim->TimeStep());
     slot.episode.parts = static_cast<uint32_t>(slot.sim->Scene().project.parts.size());
     slot.episode.objects = movable_;
+    slot.episode.engines = static_cast<uint32_t>(slot.sim->Scene().project.engines.size());
     Record(slot);
 }
 
@@ -67,6 +68,7 @@ void RobotPool::Observe(size_t index, std::vector<float>& to) {
 void RobotPool::Record(Slot& slot) {
     for (size_t i = 0; i < slot.episode.parts; ++i) slot.episode.Add(slot.sim->PartPose(i));
     for (const uint32_t i : movable_) slot.episode.Add(slot.sim->ObstaclePose(i));
+    for (size_t i = 0; i < slot.episode.engines; ++i) slot.episode.powers.push_back(slot.sim->PowerShare(i).force);
 }
 
 void RobotPool::StepOne(size_t index, std::span<const float> actions) {

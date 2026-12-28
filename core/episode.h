@@ -26,12 +26,15 @@ struct Episode {
     uint32_t parts = 0;                 // poses per frame: first every part of the robot ...
     std::vector<uint32_t> objects;      // ... then these obstacles, the ones that can move
     std::vector<float> poses;           // 7 numbers each: position, then rotation as w, x, y, z
+    uint32_t engines = 0;               // powers per frame; 0 in recordings from before they were kept
+    std::vector<float> powers;          // of every engine, -1 to 1 of its max force
 
     size_t PerFrame() const { return parts + objects.size(); }
     size_t Frames() const { return PerFrame() ? poses.size() / (7 * PerFrame()) : 0; }
     double Seconds() const { return Frames() > 1 ? static_cast<double>(frame_seconds) * static_cast<double>(Frames() - 1) : 0; }
     Rigid Pose(size_t frame, size_t item) const;
     Rigid PoseAt(double seconds, size_t item) const;  // smooth between two frames; stays at the first and last one
+    float PowerAt(double seconds, size_t engine) const;
     void Add(const Rigid& pose);
 };
 

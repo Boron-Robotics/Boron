@@ -175,6 +175,13 @@ TEST_CASE("Several robots of a training are watched side by side") {
     REQUIRE(watch.At(0).episode->objects.size() == 1);
     CHECK(watch.At(0).episode->objects[0] == 0);
     CHECK(watch.Poses(0).obstacles.size() == 2);
+    // With the power of the engines, so that thrusters show the air they blow.
+    watch.Seek(0, 0.5);
+    const studio::ScenePoses shown = watch.Poses(0);
+    CHECK(shown.engine_power.size() == watch.Project().engines.size());
+    CHECK(std::any_of(shown.engine_power.begin(), shown.engine_power.end(), [](float power) { return power != 0; }));
+    CHECK(shown.seconds == watch.At(0).at);
+    watch.Seek(0, 0);
 
     // It plays to its end, waits a moment and goes on with a newer one.
     const uint64_t first = watch.At(1).episode->number;

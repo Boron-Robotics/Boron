@@ -95,7 +95,7 @@ void WatchSession::Load(View& view) const {
     if (ec || (view.episode && written == view.written)) return;
     core::Episode e;
     std::string ignored;
-    if (!core::LoadEpisode(file, e, ignored) || e.parts != project_.parts.size() ||
+    if (!core::LoadEpisode(file, e, ignored) || e.parts != project_.parts.size() || (e.engines && e.engines != project_.engines.size()) ||
         std::any_of(e.objects.begin(), e.objects.end(), [&](uint32_t i) { return i >= project_.obstacles.size(); })) return;
     view.episode = std::move(e);
     view.written = written;
@@ -129,6 +129,8 @@ ScenePoses WatchSession::Poses(size_t view) const {
     if (!v.episode) return out;
     for (size_t i = 0; i < out.parts.size(); ++i) out.parts[i] = v.episode->PoseAt(v.at, i);
     for (size_t i = 0; i < v.episode->objects.size(); ++i) out.obstacles[v.episode->objects[i]] = v.episode->PoseAt(v.at, v.episode->parts + i);
+    for (size_t i = 0; i < v.episode->engines; ++i) out.engine_power.push_back(v.episode->PowerAt(v.at, i));  // blows the air
+    out.seconds = v.at;
     return out;
 }
 

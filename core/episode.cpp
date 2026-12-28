@@ -19,7 +19,7 @@ struct Header {
     uint64_t number = 0;
     uint32_t end = 0;
     float score = 0, frame_seconds = 0;
-    uint32_t parts = 0, objects = 0, unused = 0;
+    uint32_t parts = 0, objects = 0, engines = 0;  // the last one was always 0 once, so older files still open
 };
 static_assert(sizeof(Header) == 40);
 
@@ -46,6 +46,12 @@ Rigid Episode::PoseAt(double seconds, size_t item) const {
     return {MatFromQuat({v[3] / length, v[4] / length, v[5] / length, v[6] / length}), {v[0], v[1], v[2]}};
 }
 
+float Episode::PowerAt(double seconds, size_t engine) const {
+    const double at = std::clamp(seconds / static_cast<double>(frame_seconds), 0.0, static_cast<double>(Frames() - 1));
+    const size_t frame = std::min(static_cast<size_t>(at), Frames() - 1), next = std::min(frame + 1, Frames() - 1);
+    return std::lerp(powers[frame * engines + engine], powers[next * engines + engine], static_cast<float>(at - static_cast<double>(frame)));
+}
+
 void Episode::Add(const Rigid& pose) {
     const auto q = QuatFromMat(pose.rot);
     poses.insert(poses.end(), {pose.pos[0], pose.pos[1], pose.pos[2], q[0], q[1], q[2], q[3]});
@@ -53,12 +59,13 @@ void Episode::Add(const Rigid& pose) {
 
 bool SaveEpisode(const Episode& e, const std::filesystem::path& file, std::string& out_error) {
     const Header h{kMagic, e.robot, e.number, static_cast<uint32_t>(e.end), e.score, e.frame_seconds, e.parts,
-                   static_cast<uint32_t>(e.objects.size()), 0};
-    std::string bytes(sizeof(h) + 4 * (e.objects.size() + e.poses.size()), '\0');
+                   static_cast<uint32_t>(e.objects.size()), e.engines};
+    std::string bytes(sizeof(h) + 4 * (e.objects.size() + e.poses.size() + e.powers.size()), '\0');
     char* at = bytes.data();
     std::memcpy(at, &h, sizeof(h));
     if (!e.objects.empty()) std::memcpy(at + sizeof(h), e.objects.data(), 4 * e.objects.size());
     if (!e.poses.empty()) std::memcpy(at + sizeof(h) + 4 * e.objects.size(), e.poses.data(), 4 * e.poses.size());
+    if (!e.powers.empty()) std::memcpy(at + sizeof(h) + 4 * (e.objects.size() + e.poses.size()), e.powers.data(), 4 * e.powers.size());
     return ReplaceFile(file, bytes, out_error);
 }
 
@@ -73,10 +80,10 @@ bool LoadEpisode(const std::filesystem::path& file, Episode& out, std::string& o
     if (bytes.size() < sizeof(h)) return damaged();
     std::memcpy(&h, bytes.data(), sizeof(h));
     const size_t rest = bytes.size() - sizeof(h);
-    if (h.magic != kMagic || h.parts > kMaxPerFrame || h.objects > kMaxPerFrame || !(h.frame_seconds > 0) ||
+    if (h.magic != kMagic || h.parts > kMaxPerFrame || h.objects > kMaxPerFrame || h.engines > kMaxPerFrame || !(h.frame_seconds > 0) ||
         !std::isfinite(h.frame_seconds) || h.end >= kEpisodeEnds || rest < 4 * size_t{h.objects}) return damaged();
-    const size_t frame = 28 * (size_t{h.parts} + h.objects), data = rest - 4 * size_t{h.objects};
-    if (frame == 0 || data == 0 || data % frame != 0) return damaged();
+    const size_t poses = 28 * (size_t{h.parts} + h.objects), frame = poses + 4 * size_t{h.engines}, data = rest - 4 * size_t{h.objects};
+    if (poses == 0 || data == 0 || data % frame != 0) return damaged();
     Episode e;
     e.robot = h.robot;
     e.number = h.number;
@@ -84,10 +91,14 @@ bool LoadEpisode(const std::filesystem::path& file, Episode& out, std::string& o
     e.score = h.score;
     e.frame_seconds = h.frame_seconds;
     e.parts = h.parts;
+    e.engines = h.engines;
     e.objects.resize(h.objects);
-    e.poses.resize(data / 4);
+    e.poses.resize(data / frame * (poses / 4));
+    e.powers.resize(data / frame * h.engines);
     if (h.objects) std::memcpy(e.objects.data(), bytes.data() + sizeof(h), 4 * size_t{h.objects});
-    std::memcpy(e.poses.data(), bytes.data() + sizeof(h) + 4 * size_t{h.objects}, data);
+    const char* const from = bytes.data() + sizeof(h) + 4 * size_t{h.objects};
+    std::memcpy(e.poses.data(), from, 4 * e.poses.size());
+    if (!e.powers.empty()) std::memcpy(e.powers.data(), from + 4 * e.poses.size(), 4 * e.powers.size());
     out = std::move(e);
     return true;
 }

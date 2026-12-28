@@ -157,6 +157,7 @@ Show `Best Lately` in one view, double-click it to make it large, turn `Follow` 
 | 6.14 | C | Watch what each sensor follows or sees | Trackers point at the right thing and change when it is done. Rays end at what is there |
 | 6.15 | C | Compare what it does with what it should do, not only with the score | It does more of the task as time goes on. If the score rises but it only waits or hovers, that is a finding: write down which part it does not use |
 | 6.16 | C | Look at how the tries end, and at `Reached the Goal` and `Trying Things Out` in the curves | Not all tries end in the same way after a few minutes. A goal that stays at 0 % while `Trying Things Out` gets small means that it is stuck |
+| 6.18 | C | `Rocket Landing` or `Aerial RC Flight`: watch the thrusters, with `Hold` and with the bar at the bottom | Air blows out as in Preview, more with more power. It stands still with `Hold`. Recordings from before 2026-12-28 have none |
 | 6.17 | C | Afterwards: the newest brain in Preview (7.1), and watch the value of every motor in the Live panel | Every motor is used over a good part of its range, and the part follows it |
 
 What to look for in each starter:
