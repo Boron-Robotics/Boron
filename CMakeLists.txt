@@ -29,6 +29,8 @@ elseif(WIN32)
 elseif(UNIX)
     set(BORON_PLATFORM_NAME "Linux")
     add_compile_definitions(BORON_PLATFORM_LINUX=1)
+    # GCC also warns about fields that are left out on purpose, because they have a default.
+    add_compile_options($<$<CXX_COMPILER_ID:GNU>:-Wno-missing-field-initializers>)
 else()
     set(BORON_PLATFORM_NAME "Unknown")
 endif()

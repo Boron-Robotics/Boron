@@ -829,7 +829,7 @@ bool GeomGroupMaskRow(const char* id, uint32_t* mask_bits, int bit_count, float 
 
         DrawSlateFrame(dl, p_min, p_max, tokens::RadiusSm, pal, bevel_on, held, 1.0f);
 
-        char digit_buf[8]{};
+        char digit_buf[12]{};
         std::snprintf(digit_buf, sizeof(digit_buf), "%d", bit);
         const ImVec2 d_sz = MeasureText(TextVariant::MonoValue, digit_buf);
         DrawTextShadowed(
