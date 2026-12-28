@@ -716,9 +716,9 @@ TEST_CASE("An .obj keeps its pieces, colors and textures in one project file") {
           "usemtl Red paint\r\nf 6 1 2 \\\r\n 3 4 5\r\n"
           "o Leaf\r\nv 0 0 1\r\nv 1 0 1\r\nv 0 1 1\r\nvt 0 0\r\nvt 1 0\r\nvt 0 1\r\nvn 0 0 1\r\nusemtl Wood\r\nf -3/1/1 -2/2/1 -1/3/1\r\n");
     std::string rel, err;
-    REQUIRE_MESSAGE(ImportModelFile(src / "Shape.OBJ", project, rel, err), err);
+    REQUIRE_MESSAGE(ImportModelFile(src / "Shape.OBJ", project.string(), rel, err), err);
     CHECK(rel == "assets/Shape.glb");
-    REQUIRE(ImportModelFile(src / "Shape.OBJ", project, rel, err));
+    REQUIRE(ImportModelFile(src / "Shape.OBJ", project.string(), rel, err));
     CHECK(rel == "assets/Shape.glb");  // the same model is reused
     fs::remove_all(src);               // nothing outside the project is needed any more
 
@@ -742,7 +742,7 @@ TEST_CASE("An .obj keeps its pieces, colors and textures in one project file") {
 
     // Per-point colors, groups instead of objects, and a material file that was left behind.
     Write(src / "g.obj", "mtllib gone.mtl\nv 0 0 0 1 0 0\nv 1 0 0 1 0 0\nv 0 1 0 1 0 0\ng A\nusemtl X\nf 1 2 3\ng B\nf 1 3 2\ng A\nf 1 2 3\n");
-    REQUIRE_MESSAGE(ImportModelFile(src / "g.obj", project, rel, err), err);
+    REQUIRE_MESSAGE(ImportModelFile(src / "g.obj", project.string(), rel, err), err);
     REQUIRE(LoadModel(project / rel, m, err));
     CHECK(m.missing_textures);
     CHECK(m.nodes.size() == 2);
@@ -752,7 +752,7 @@ TEST_CASE("An .obj keeps its pieces, colors and textures in one project file") {
                             "v 0 0 0\nf 1 -2 1\n", "v 0 0 0\nf a b c\n", "v 1 1 1\nf 1/9 1/9 1/9\n"}) {
         Write(src / "bad.obj", bad);
         err.clear();
-        CHECK(!ImportModelFile(src / "bad.obj", project, rel, err));
+        CHECK(!ImportModelFile(src / "bad.obj", project.string(), rel, err));
         CHECK(!err.empty());
     }
 }
@@ -773,7 +773,7 @@ TEST_CASE("A .gltf is packed into one file with its data and textures") {
     Write(src / "wood.tga", TwoPixels());
     Write(tmp.path / "secret.tga", TwoPixels());
     Write(src / "bot.gltf", doc.dump());
-    REQUIRE_MESSAGE(ImportModelFile(src / "bot.gltf", project, rel, err), err);
+    REQUIRE_MESSAGE(ImportModelFile(src / "bot.gltf", project.string(), rel, err), err);
     CHECK(rel == "assets/bot.glb");
 
     GlbModel packed, plain;
@@ -790,14 +790,14 @@ TEST_CASE("A .gltf is packed into one file with its data and textures") {
     doc["meshes"][0]["primitives"][0]["material"] = 0;
     Write(src / "bot.gltf", doc.dump());
     fs::remove(src / "wood.tga");
-    REQUIRE_MESSAGE(ImportModelFile(src / "bot.gltf", project, rel, err), err);
+    REQUIRE_MESSAGE(ImportModelFile(src / "bot.gltf", project.string(), rel, err), err);
     REQUIRE(LoadModel(project / rel, packed, err));
     CHECK(packed.missing_textures);
     fs::remove(src / "faces.bin");
-    CHECK(!ImportModelFile(src / "bot.gltf", project, rel, err));
+    CHECK(!ImportModelFile(src / "bot.gltf", project.string(), rel, err));
     CHECK(err.find("faces.bin") != std::string::npos);
     Write(src / "faces.bin", "short");
-    CHECK(!ImportModelFile(src / "bot.gltf", project, rel, err));
+    CHECK(!ImportModelFile(src / "bot.gltf", project.string(), rel, err));
 
     // Everything inside the .gltf itself.
     json one = {{"asset", {{"version", "2.0"}}}, {"scenes", {{{"nodes", {0}}}}}, {"nodes", {{{"mesh", 0}}}},
@@ -806,11 +806,11 @@ TEST_CASE("A .gltf is packed into one file with its data and textures") {
                 {"bufferViews", {{{"buffer", 0}, {"byteLength", 9}}}},
                 {"buffers", {{{"byteLength", 9}, {"uri", "data:application/octet-stream;base64,AAAAAQAAAAEA"}}}}};
     Write(src / "one.gltf", one.dump());
-    REQUIRE_MESSAGE(ImportModelFile(src / "one.gltf", project, rel, err), err);
+    REQUIRE_MESSAGE(ImportModelFile(src / "one.gltf", project.string(), rel, err), err);
     for (const char* bad : {"{", "[]", "{}", R"({"asset":1,"buffers":3})", R"({"asset":{"version":"2.0"},"bufferViews":[{"buffer":7}]})"}) {
         Write(src / "bad.gltf", bad);
         err.clear();
-        CHECK(!ImportModelFile(src / "bad.gltf", project, rel, err));
+        CHECK(!ImportModelFile(src / "bad.gltf", project.string(), rel, err));
         CHECK(!err.empty());
     }
     CHECK(ListModels(project.string()).size() == 3);  // failed imports leave nothing behind

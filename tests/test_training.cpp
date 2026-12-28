@@ -27,6 +27,7 @@
 
 #if defined(_WIN32)
 #include <windows.h>
+#undef ReplaceFile  // ours is meant
 #endif
 
 using namespace boron;

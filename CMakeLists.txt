@@ -25,6 +25,7 @@ elseif(WIN32)
     if(MSVC)
         # The source files are UTF-8, and some of the larger ones need more sections than an object file usually has.
         add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:/utf-8;/bigobj>")
+        add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
     endif()
 elseif(UNIX)
     set(BORON_PLATFORM_NAME "Linux")
@@ -768,6 +769,7 @@ if(BUILD_TESTING)
             doctest::doctest
     )
 
+    target_compile_definitions(boron_tests PRIVATE DOCTEST_CONFIG_USE_STD_HEADERS)  # what it declares itself is not enough for MSVC
     if(MSVC)
         target_compile_options(boron_tests PRIVATE /W4)
     else()
@@ -781,10 +783,11 @@ if(BUILD_TESTING)
     add_test(NAME boron_unit_and_ui_tests COMMAND boron_tests)
 endif()
 
-# Windows looks for DLLs next to the program.
+# Windows looks for DLLs next to the program, and uses UTF-8 only for programs that say so.
 if(WIN32)
     foreach(program boron_studio boron_trainer boron_tests)
         if(TARGET ${program})
+            target_sources(${program} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/assets/windows/boron.manifest)
             add_custom_command(TARGET ${program} POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:mujoco> $<TARGET_FILE_DIR:${program}>)
         endif()
