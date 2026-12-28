@@ -780,6 +780,12 @@ if(BUILD_TESTING)
     boron_ship_starter_models(boron_tests $<TARGET_FILE_DIR:boron_tests>/starter_models)
     target_compile_definitions(boron_tests PRIVATE BORON_TRAINER="$<TARGET_FILE:boron_trainer>" BORON_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}" BORON_UV="${uv_SOURCE_DIR}/uv${CMAKE_EXECUTABLE_SUFFIX}")
 
+    if(own_python AND APPLE)
+        # The installer is inside Boron.app, and the tests look next to themselves.
+        add_custom_command(TARGET boron_tests POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${uv_SOURCE_DIR}/uv $<TARGET_FILE_DIR:boron_tests>)
+    endif()
+
     add_test(NAME boron_unit_and_ui_tests COMMAND boron_tests)
 endif()
 
