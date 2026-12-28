@@ -499,17 +499,6 @@ Rigid SpawnPose(const ProjectData& p, const TriggerVolume& spawn) {
     return {MatFromEulerDeg(p.robot_pose.rot_deg), FrameOf(p, spawn.parent_id).Apply(spawn.pos)};
 }
 
-float TerrainHeightAt(const ProjectData& p, float x, float y) {
-    const int w = static_cast<int>(p.terrain_width), h = static_cast<int>(p.terrain_height);
-    if (w < 2 || h < 2 || p.terrain_heights.size() != static_cast<size_t>(w) * static_cast<size_t>(h)) return 0;
-    const float gx = std::clamp(x / p.terrain_cell_size + 0.5f * static_cast<float>(w - 1), 0.0f, static_cast<float>(w - 1));
-    const float gy = std::clamp(y / p.terrain_cell_size + 0.5f * static_cast<float>(h - 1), 0.0f, static_cast<float>(h - 1));
-    const int ix = std::min(static_cast<int>(gx), w - 2), iy = std::min(static_cast<int>(gy), h - 2);
-    const float fx = gx - static_cast<float>(ix), fy = gy - static_cast<float>(iy);
-    const float* row = p.terrain_heights.data() + static_cast<size_t>(iy) * static_cast<size_t>(w) + ix;
-    return std::lerp(std::lerp(row[0], row[1], fx), std::lerp(row[w], row[w + 1], fx), fy);
-}
-
 std::optional<Rigid> EntityFrame(const ProjectData& p, std::string_view id) {
     const auto ref = FindEntity(p, id);
     if (!ref) return std::nullopt;

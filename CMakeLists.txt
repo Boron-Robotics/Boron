@@ -344,6 +344,15 @@ add_library(boron_core STATIC
     core/placing.cpp
     core/graph.cpp
     core/engine_control.cpp
+    core/terrain/ground.cpp
+    core/terrain/brush.cpp
+    core/terrain/stamps.cpp
+    core/terrain/brushes/raise.cpp
+    core/terrain/brushes/smooth.cpp
+    core/terrain/brushes/flatten.cpp
+    core/terrain/brushes/roughen.cpp
+    core/terrain/brushes/ramp.cpp
+    core/terrain/brushes/stamp.cpp
     core/components/shapes.cpp
     core/components/trigger_kinds.cpp
     core/components/engine_kinds.cpp
@@ -461,6 +470,14 @@ set(BORON_COMPONENT_LOOKS
     studio/components/sensors/tracker.cpp
 )
 
+# Shaping the ground in the 3D view. What the brushes do is in core/terrain.
+set(BORON_TERRAIN_EDITOR
+    studio/view/tools.cpp
+    studio/terrain/brush_looks.cpp
+    studio/terrain/terrain_tool.cpp
+    studio/panels/terrain_panel.cpp
+)
+
 # What a new project can start with, one folder each.
 set(BORON_STARTERS
     starter_templates/starter_templates.cpp
@@ -497,6 +514,7 @@ add_executable(boron_studio
     studio/serializer.cpp
     ${BORON_STARTERS}
     ${BORON_COMPONENT_LOOKS}
+    ${BORON_TERRAIN_EDITOR}
     studio/package.cpp
     studio/panels/welcome_panel.cpp
     studio/panels/export_panel.cpp
@@ -662,6 +680,7 @@ if(BUILD_TESTING)
         tests/test_limits.cpp
         tests/test_play.cpp
         tests/test_component_kinds.cpp
+        tests/test_terrain.cpp
         tests/test_content_browser.cpp
         tests/test_starters.cpp
         tests/test_way_map.cpp
@@ -670,6 +689,7 @@ if(BUILD_TESTING)
         studio/serializer.cpp
         ${BORON_STARTERS}
     ${BORON_COMPONENT_LOOKS}
+    ${BORON_TERRAIN_EDITOR}
         studio/package.cpp
         studio/panels/welcome_panel.cpp
         studio/panels/export_panel.cpp

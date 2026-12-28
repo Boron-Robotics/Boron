@@ -78,7 +78,7 @@ TEST_CASE("Every text is used, and every use has a text and its values") {
             // Also the keys in a table, which a call reads later.
             for (std::sregex_iterator it(code.begin(), code.end(), kKey), end; it != end; ++it) {
                 const std::string key = (*it)[1];
-                static const std::regex kFile(R"(.*\.(json|log|py))");
+                static const std::regex kFile(R"(.*\.(json|log|py|bin|tmp))");
                 if (!groups.contains(key.substr(0, key.find('.'))) || std::regex_match(key, kFile)) continue;
                 CAPTURE(name);
                 CAPTURE(key);

@@ -27,6 +27,8 @@ public:
 
     MeshId Upload(const MeshData& mesh);
     MeshId UploadLines(std::span<const Vertex> ends);  // two for each line
+    // Replaces some of its vertices, from `first` on.
+    void Update(MeshId id, size_t first, std::span<const Vertex> vertices);
     void Release(MeshId id);
     TextureId UploadTexture(const uint8_t* rgba, int width, int height);
     void ReleaseTexture(TextureId id);
@@ -78,6 +80,7 @@ private:
     void CreateTargets(View& view, Uint32 w, Uint32 h);
     void ReleaseTargets(View& view);
     void RenderView(SDL_GPUCommandBuffer* cmd, View& view);
+    void Fill(SDL_GPUBuffer* buffer, size_t offset, const void* data, size_t bytes);
     SDL_GPUBuffer* UploadBuffer(SDL_GPUBufferUsageFlags usage, const void* data, size_t bytes);
 
     SDL_GPUDevice* device_;

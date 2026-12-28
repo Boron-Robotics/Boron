@@ -5,6 +5,7 @@
 #include "core/scene_ops.h"
 #include "core/text.h"
 #include "core/training_changes.h"
+#include "studio/view/tools.h"
 #include "studio/model_import.h"
 #include "studio/package.h"
 #include "studio/panels/about_panel.h"
@@ -498,17 +499,15 @@ void StudioWorkspace::RenderViewport() {
 
     viewport_.EditFrame(editor_);
 
-    const char* const kToolNames[] = {Word("tool.move"), Word("tool.rotate"), Word("field.scale"), Word("tool.raise"), Word("tool.lower"), Word("tool.smooth"), Word("tool.place_tree"), Word("card.trigger")};
-    static constexpr const char* kGlyphs[] = {"M", "R", "S", "+", "-", "~", "T", "V"};
-
+    const ToolSpec& now = SpecOf(editor_.tool);
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(tokens::SpaceSm, 3));
     ImGui::SetCursorScreenPos(ImVec2(origin.x + 8, origin.y + 8));
     HudPill("##hud_mode", [&] {
         TextColored(TextVariant::Control, tokens::AccentHover, Word("menu.edit_mode"));
         ImGui::SameLine();
-        Text(TextVariant::Label, TextTone::Secondary, Word("tool.mouse"));
+        Text(TextVariant::Label, TextTone::Secondary, Word(now.mouse));
     });
-    const std::string tool = Say("tool.current", {{"tool", kToolNames[static_cast<size_t>(editor_.tool)]}});
+    const std::string tool = Say("tool.current", {{"tool", Word(now.name)}});
     ImGui::SetCursorScreenPos(ImVec2(origin.x + size.x - MeasureText(TextVariant::Control, tool).x - 26, origin.y + 8));
     HudPill("##hud_tool", [&] { Text(TextVariant::Control, tool); });
 
@@ -516,12 +515,8 @@ void StudioWorkspace::RenderViewport() {
     ImGui::PushStyleColor(ImGuiCol_ChildBg, tokens::FloatOverlayBg);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(tokens::SpaceXs, tokens::SpaceXs));
     ImGui::BeginChild("##tools", ImVec2(0, 0), ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY);
-    for (int i = 0; i < 8; ++i) {
-        const auto t = static_cast<EditTool>(i);
-        const bool sculpt = t == EditTool::Raise || t == EditTool::Lower || t == EditTool::Smooth;
-        ImGui::BeginDisabled(sculpt);  // sculpting arrives in Step 12
-        if (ToolButton(kToolNames[i], kGlyphs[i], editor_.tool == t, kToolNames[i])) editor_.tool = t;
-        ImGui::EndDisabled();
+    for (const ToolSpec* spec : AllTools()) {
+        if (ToolButton(spec->name, spec->icon, editor_.tool == spec->tool, Word(spec->name))) PickTool(editor_, spec->tool);
     }
     Gap(tokens::SpaceXs);
     static constexpr const char* kMirror[] = {"|", "X", "Y", "Z"};

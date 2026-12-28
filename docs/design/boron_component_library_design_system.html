@@ -924,9 +924,7 @@
               <button class="tool-btn active" title="Move" onclick="setHudTool('Move', this)">M</button>
               <button class="tool-btn" title="Rotate" onclick="setHudTool('Rotate', this)">R</button>
               <button class="tool-btn" title="Scale" onclick="setHudTool('Scale', this)">S</button>
-              <button class="tool-btn" title="Raise" onclick="setHudTool('Raise', this)">+</button>
-              <button class="tool-btn" title="Lower" onclick="setHudTool('Lower', this)">&minus;</button>
-              <button class="tool-btn" title="Smooth" onclick="setHudTool('Smooth', this)">~</button>
+              <button class="tool-btn" id="hud-terrain" title="Terrain" onclick="setHudTool('Terrain', this)"></button>
               <button class="tool-btn" title="Place Tree" onclick="setHudTool('Place Tree', this)">T</button>
               <button class="tool-btn" title="Trigger Volume" onclick="setHudTool('Trigger Volume', this)">V</button>
             </div>
@@ -1138,6 +1136,8 @@
             <div id="st-card-sensor"></div>
             <div id="st-card-engine"></div>
             <div style="display:grid;gap:12px;"><div id="st-card-env"></div><div id="st-card-trainer"></div></div>
+            <div id="st-card-terrain"></div>
+            <div id="st-card-map"></div>
           </div>
         </article>
       </section>
@@ -1604,6 +1604,28 @@ function engineCard(name) {
     : selRow('Pushes', ['Fuselage', 'Wing_L', 'Wing_R']) + N.force(45) + N.pmin(0) + N.pmax(100) + N.lag(0.05)) +
     vecRow('Mount Position (m)', ['0.030', '0.000', '0.000']) + vecRow('Axis', hinge ? ['0.000', '1.000', '0.000'] : ['1.000', '0.000', '0.000']));
 }
+// The Inspector while the terrain is selected: core/terrain/brush.h, studio/panels/terrain_panel.h.
+let brush = 'Raise', stamp = 'Hill';
+const BRUSHES = {
+  Raise: 'Lifts the ground while you hold the mouse. Hold Shift to lower it.', Smooth: 'Takes away bumps and softens edges.',
+  Flatten: 'Makes the ground level, at the height where you start.', Roughen: 'Adds natural bumps, higher the longer you hold the mouse.',
+  Ramp: 'Drag from where it starts to where it ends. It joins the heights of both.',
+  Stamp: 'Click to put it on the ground. Until you let go, you can still move it. Hold Shift to turn it upside down.'
+};
+function brushCard() {
+  const pct = (label, v, min) => numRow(label, v, { min, max: 100, smin: min, smax: 100, unit: '%' }), square = ['Step', 'Ditch'].includes(stamp);
+  return card('Terrain Brush', '<div class="btn-grid">' + Object.keys(BRUSHES).map(b => '<button class="btn btn-sm' + (b === brush ? ' btn-primary' : '') + '" onclick="pickBrush(\'' + b + '\')">' + b + '</button>').join('') + '</div>' +
+    numRow('Size', 12, { min: 2, max: 2000, smin: 2, smax: 40, unit: 'm' }) + (['Ramp', 'Stamp'].includes(brush) ? '' : pct('Strength', 50, 1)) + (brush === 'Stamp' ? '' : pct('Soft Edge', 70, 0)) +
+    (brush === 'Flatten' ? chkRow('To an Exact Height', false) : '') + (brush === 'Roughen' ? numRow('Bump Size', 4, { min: 0.1, max: 200, smin: 0.1, smax: 20, unit: 'm' }) : '') +
+    (brush === 'Stamp' ? selRow('Shape', ['Hill', 'Rock', 'Step', 'Ditch', 'Crater'], stamp).replace('<select', '<select onchange="stamp = this.value; showBrush()"') + numRow('Height', 2, { min: 0.01, max: 500, smin: 0.01, smax: 10, unit: 'm' }) + (square ? numRow('Turn', 0, { min: -180, max: 180, smin: -180, smax: 180, unit: 'deg' }) : '') : '') +
+    '<div class="hint">' + BRUSHES[brush] + '</div>');
+}
+function mapCard() {
+  return card('Map', numRow('Length (X)', 127, { min: 1, max: 10000, unit: 'm' }) + numRow('Width (Y)', 127, { min: 1, max: 10000, unit: 'm' }) + numRow('Detail', 1, { min: 0.05, max: 10, unit: 'm' }) + valRow('Points', '128 x 128') +
+    '<div class="hint">The distance between two points of the ground. 0.25 m would suit the size of this robot better.</div><button class="btn btn-sm" style="margin-top:6px;">Apply Size</button>');
+}
+function showBrush() { document.getElementById('st-card-terrain').innerHTML = brushCard(); }
+function pickBrush(name) { brush = name; showBrush(); }
 function envCard() {
   return card('Environment Fields', numRow('Gravity', -9.81, { min: -100, max: 0, smin: -25, smax: 0, unit: 'm/s2' }) + vecRow('Wind (m/s)', ['3.5', '0.0', '0.0']) +
     numRow('Gusts', 2, { min: 0, max: 60, smin: 0, smax: 15, unit: 'm/s' }) + numRow('Temp', 20, { min: -100, max: 100, smin: -15, smax: 45, unit: 'C' }));
@@ -2042,6 +2064,9 @@ fill('st-num-mask', card('Bitmask', maskRow()));
 fill('st-card-sensor', sensorCard('Doppler_Radar'));
 fill('st-card-engine', engineCard('Elevator'));
 fill('st-card-env', envCard());
+fill('st-card-terrain', brushCard());
+fill('st-card-map', mapCard());
+document.getElementById('hud-terrain').innerHTML = icon('mountain', 'currentColor', 14);
 fill('st-card-trainer', trainerCard());
 fill('st-add-list', addListHtml(''));
 

@@ -125,27 +125,42 @@ uint32_t PackRgba(const glm::vec4& c) {
     return u8(c.r) | (u8(c.g) << 8) | (u8(c.b) << 16) | (u8(c.a) << 24);
 }
 
-std::vector<Vertex> MakeTerrainGrid(const core::ProjectData& p) {
+std::vector<Vertex> MakeTerrainGrid(const core::GroundView& g, bool fine) {
     std::vector<Vertex> out;
-    const int w = static_cast<int>(p.terrain_width), h = static_cast<int>(p.terrain_height);
-    if (p.terrain_heights.size() != static_cast<size_t>(w) * static_cast<size_t>(h)) return out;
-    const int step = std::max(8, std::max(w, h) / 32);
+    if (!g) return out;
+    const int most = std::max(g.width, g.height);
+    const int step = fine ? std::max(2, most / 64) : std::max(8, most / 32);
+    const int piece = std::max(1, most / 512);  // a line of a huge ground does not need every point
     const auto add = [&](int x, int y, int line) {
-        out.push_back({{(static_cast<float>(x) - 0.5f * static_cast<float>(w - 1)) * p.terrain_cell_size,
-                        (static_cast<float>(y) - 0.5f * static_cast<float>(h - 1)) * p.terrain_cell_size,
-                        p.terrain_heights[static_cast<size_t>(y * w + x)] + 0.02f},
-                       {0, 0, 1}, PackRgba({0.62f, 0.70f, 0.82f, line % (step * 4) == 0 ? 0.45f : 0.16f})});
+        out.push_back({{g.XOf(x), g.YOf(y), g.At(x, y) + 0.02f}, {0, 0, 1}, PackRgba({0.62f, 0.70f, 0.82f, line % (step * 4) == 0 ? 0.45f : 0.16f})});
     };
-    for (int y = 0; y < h; y += step) {
-        for (int x = 0; x + 1 < w; ++x) {
+    for (int y = 0; y < g.height; y += step) {
+        for (int x = 0; x + 1 < g.width; x += piece) {
             add(x, y, y);
-            add(x + 1, y, y);
+            add(std::min(x + piece, g.width - 1), y, y);
         }
     }
-    for (int x = 0; x < w; x += step) {
-        for (int y = 0; y + 1 < h; ++y) {
+    for (int x = 0; x < g.width; x += step) {
+        for (int y = 0; y + 1 < g.height; y += piece) {
             add(x, y, x);
-            add(x, y + 1, x);
+            add(x, std::min(y + piece, g.height - 1), x);
+        }
+    }
+    return out;
+}
+
+std::vector<Vertex> MakeTerrainRows(const core::GroundView& g, int first, int count) {
+    std::vector<Vertex> out;
+    if (!g) return out;
+    out.reserve(static_cast<size_t>(count) * static_cast<size_t>(g.width));
+    for (int y = first; y < first + count; ++y) {
+        for (int x = 0; x < g.width; ++x) {
+            Vertex v;
+            v.pos = {g.XOf(x), g.YOf(y), g.At(x, y)};
+            v.normal = glm::normalize(glm::vec3(g.At(x - 1, y) - g.At(x + 1, y), g.At(x, y - 1) - g.At(x, y + 1), 2 * g.cell));
+            const float t = std::clamp(v.pos.z / 14.0f, 0.0f, 1.0f);
+            v.rgba = PackColor(glm::mix(glm::vec3(0.20f, 0.235f, 0.29f), glm::vec3(0.34f, 0.39f, 0.47f), t));
+            out.push_back(v);
         }
     }
     return out;
@@ -153,47 +168,30 @@ std::vector<Vertex> MakeTerrainGrid(const core::ProjectData& p) {
 
 MeshData MakeTerrain(const core::ProjectData& p) {
     MeshData m;
-    const int w = static_cast<int>(p.terrain_width), h = static_cast<int>(p.terrain_height);
-    if (p.terrain_heights.size() != static_cast<size_t>(w) * static_cast<size_t>(h)) return m;
-    const auto at = [&](int x, int y) {
-        return p.terrain_heights[static_cast<size_t>(std::clamp(y, 0, h - 1)) * static_cast<size_t>(w) +
-                                 static_cast<size_t>(std::clamp(x, 0, w - 1))];
-    };
-    const float cell = p.terrain_cell_size;
-    m.vertices.reserve(p.terrain_heights.size());
-    for (int y = 0; y < h; ++y) {
-        for (int x = 0; x < w; ++x) {
-            Vertex v;
-            v.pos = {(static_cast<float>(x) - 0.5f * static_cast<float>(w - 1)) * cell,
-                     (static_cast<float>(y) - 0.5f * static_cast<float>(h - 1)) * cell, at(x, y)};
-            v.normal = glm::normalize(glm::vec3(at(x - 1, y) - at(x + 1, y), at(x, y - 1) - at(x, y + 1), 2 * cell));
-            const float t = std::clamp(v.pos.z / 14.0f, 0.0f, 1.0f);
-            v.rgba = PackColor(glm::mix(glm::vec3(0.20f, 0.235f, 0.29f), glm::vec3(0.34f, 0.39f, 0.47f), t));
-            m.vertices.push_back(v);
-        }
-    }
-    m.indices.reserve(static_cast<size_t>(w - 1) * static_cast<size_t>(h - 1) * 6);
-    for (int y = 0; y + 1 < h; ++y) {
-        for (int x = 0; x + 1 < w; ++x) {
-            const auto a = static_cast<uint32_t>(y * w + x), dw = static_cast<uint32_t>(w);
+    const core::GroundView g(p);
+    if (!g) return m;
+    m.vertices = MakeTerrainRows(g, 0, g.height);
+    m.indices.reserve(static_cast<size_t>(g.width - 1) * static_cast<size_t>(g.height - 1) * 6);
+    for (int y = 0; y + 1 < g.height; ++y) {
+        for (int x = 0; x + 1 < g.width; ++x) {
+            const auto a = static_cast<uint32_t>(g.Index(x, y)), dw = static_cast<uint32_t>(g.width);
             Quad(m, a, a + 1, a + dw + 1, a + dw);
         }
     }
     return m;
 }
 
-float RaycastTerrain(const core::ProjectData& p, const Ray& ray, float max_dist) {
-    const float hx = 0.5f * static_cast<float>(p.terrain_width - 1) * p.terrain_cell_size;
-    const float hy = 0.5f * static_cast<float>(p.terrain_height - 1) * p.terrain_cell_size;
+float RaycastTerrain(const core::GroundView& ground, const Ray& ray, float max_dist) {
+    if (!ground) return -1;
     const auto above = [&](float t) {
         const glm::vec3 q = ray.origin + ray.dir * t;
-        return q.z - TerrainHeightAt(p, q.x, q.y);
+        return q.z - ground.HeightAt(q.x, q.y);
     };
     const auto inside = [&](float t) {
         const glm::vec3 q = ray.origin + ray.dir * t;
-        return std::abs(q.x) <= hx && std::abs(q.y) <= hy;
+        return ground.Contains({q.x, q.y});
     };
-    const float step = std::max(0.05f, p.terrain_cell_size * 0.5f);
+    const float step = std::max(0.05f, ground.cell * 0.5f);
     float prev = 0;
     float prev_h = above(0);
     for (float t = step; t < max_dist; t += step) {

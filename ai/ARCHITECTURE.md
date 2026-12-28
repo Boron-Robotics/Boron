@@ -45,6 +45,10 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   │   ├── sensor_kinds.h, sensors/   # One file per sensor: where it looks, what the network reads, what a new one starts with
 │   │   ├── engine_kinds.h, engines/   # One file per engine: whether it moves or turns a part, units, limits, what a new one starts with
 │   │   └── trigger_kinds.h, shapes.h  # Triggers, and the shapes of objects with their geometry
+│   ├── terrain/                  # The ground (see "Terrain" below)
+│   │   ├── ground.h              # Reading and changing its heights, its size, and what stands on it
+│   │   ├── brush.h, brushes/     # A stroke with a brush, and one file per brush
+│   │   └── stamps.h              # The shapes of the Stamp brush
 │   ├── engine_control.h          # What an engine is told: power or position, limits, engines that follow others
 │   ├── scene_data.h              # Authoritative 1-scene structs (terrain, props, triggers, parts, aero, engines, sensors, blueprint, sim/train settings)
 │   ├── scene_compiler.h          # Studio Scene -> MuJoCo mjSpec -> mjModel (mjsSite mounts, part CoM/inertia, geomgroup masks)
@@ -93,6 +97,8 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   ├── autosave.h                # Safety copy of unsaved changes, in Boron's own folder: two copies in turn, a lock per open project
 │   ├── components/               # What the studio shows of every kind, one file per sensor and engine: icon, texts, Inspector rows, drawing
 │   │   └── assets.h              # The built-in assets of the Content Browser, made from those
+│   ├── terrain/                  # brush_looks.h: name, settings and ring of every brush. terrain_tool.h: the mouse
+│   ├── view/tools.h              # The tools of the 3D view: toolbar, keys, and what the mouse does. One line each
 │   ├── view/pen.h                # What components draw with: lines, arrows, basic meshes
 │   ├── view/renderer.h           # SDL_GPU mesh, heightfield transfer-buffer updates, CoM/lift/thrust HUD, wind, flight trail, sensor rays/cones
 │   ├── view/mounts.h            # Engines and sensors in the 3D view: size, surfaces under the mouse, what a sensor sees in Edit Mode, warnings
@@ -180,6 +186,18 @@ To add a sensor or an engine:
 4. Add its texts to `assets/text/en.json` and its icon to `assets/icons/`.
 
 `tests/test_component_kinds.cpp` says what is missing. The Content Browser, the menus, saving, the blueprint, training and export then know it. A sensor that measures in a new way may also need code in `Simulation::Read()`, and an engine with a new kind of joint in `core/scene_compiler.cpp`. Never change `saved`, or what `shape` and `write` give the network: old projects and trained brains depend on them.
+
+### Terrain: a list of brushes and a list of tools (`core/terrain/`, `studio/terrain/`, `studio/view/tools.h`)
+**A new brush** needs:
+1. A kind at the end of `BrushKind` in `core/terrain/brush.h`.
+2. A file in `core/terrain/brushes/` with a `BrushSpec`: whether it works while the mouse is held or makes one shape from start to end, and `apply`. `ForBrushPoints()` goes over the points below it with the soft edge worked out. `raise.cpp` is the shortest example.
+3. A line in the list in `brush.cpp`, one in `brush_looks.cpp` (name, hint, own settings, and a shape or text at the mouse if the usual ones do not fit), its texts and `CMakeLists.txt`.
+
+`BrushStroke` does the rest for all of them: no gaps when the mouse is fast, the same result at every frame rate, one step for Undo, and things on the ground that go along (`Standing`). **A new stamp** is a function and a line in `stamps.cpp`, and its name.
+
+**A new editor in the 3D view** is a `ViewTool` with one function, `Frame()`, and a line in `studio/view/tools.cpp` with its icon, key and text. It gets the ray under the mouse and a `Pen` to draw with. Its settings go into a panel of their own, like `studio/panels/terrain_panel.h`.
+
+`tests/test_terrain.cpp` runs every brush and stamp in the lists. Anything else that changes the ground, such as finished terrains, goes through `Ground` and `Standing` too.
 
 ### B. Distilled UE4-Style 3D Studio, Precision Rigging & Settings (`view/viewport.h`, `view/renderer.h`, `scene_panels.h`, `content_browser.h`)
 * **App State Machine:** `Launcher` $\rightarrow$ **`Edit Mode`** (MuJoCo off, 60 FPS authoring) | **`Preview Mode`** (1 real-time `mjData` fork at 60 FPS) | **`Train Mode`** ($N$ background worker forks via subprocess + optional **watching** 1 to 8 robots by ID, replayed at normal speed).

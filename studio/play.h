@@ -14,6 +14,7 @@ namespace boron::studio {
 // Uses the studio the way a person would, for ai/TESTPAD.md: `boron_studio --play` keeps its window hidden and
 // reads one step per line. When a step is done, it answers "ok" and the step, or "error" and the reason.
 //   click X Y, double X Y, right X Y, move X Y, drag X1 Y1 X2 Y2, scroll X Y LINES
+//   hold X Y SECONDS [KEY]   keeps the left button down there, and the key if one is given
 //   key Ctrl+Shift+Z, type TEXT, wait SECONDS, shot FILE.bmp, quit
 //   drop FILE   as if dropped on the window
 //   pick FILE   answers the next file or folder window of the system

@@ -2,6 +2,7 @@
 
 #include "core/math3d.h"
 #include "core/scene_data.h"
+#include "core/terrain/ground.h"
 
 #include <optional>
 #include <span>
@@ -73,9 +74,6 @@ Rigid PartInRoot(const ProjectData& p, const RobotPart& part);
 // was built.
 Rigid SpawnPose(const ProjectData& p);  // of the first spawn point
 Rigid SpawnPose(const ProjectData& p, const TriggerVolume& spawn);
-
-// Terrain is centred on the origin. Points outside are clamped to the edge.
-float TerrainHeightAt(const ProjectData& p, float x, float y);
 
 // World pose of an entity. An engine's local +X is its axis; triggers never rotate.
 std::optional<Rigid> EntityFrame(const ProjectData& p, std::string_view id);

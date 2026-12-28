@@ -199,7 +199,7 @@ core::SensorReading LookAround(const core::ProjectData& p, std::span<const core:
         const Ray ray{ToGlm(out.origin), ToGlm(r.dir)};
         float best = -1;
         const auto keep = [&](float t) { if (t >= 0 && (best < 0 || t < best)) best = t; };
-        if (sees(core::kGeomGroupTerrain)) keep(RaycastTerrain(p, ray, s.max_range));
+        if (sees(core::kGeomGroupTerrain)) keep(RaycastTerrain(core::GroundView(p), ray, s.max_range));
         for (size_t i = 0; i < to_object.size(); ++i) {
             const auto& o = p.obstacles[i];
             if (sees(o.geomgroup)) keep(RaycastShape(o.shape, ScaledExtents(o.half_extents, o.transform.scale), to_object[i], ray));

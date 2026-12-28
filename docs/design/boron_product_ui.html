@@ -856,9 +856,7 @@
               <button class="tool-btn active" data-tool="Move" title="Move (W)" onclick="setEditTool('Move', this)">M</button>
               <button class="tool-btn" data-tool="Rotate" title="Rotate (E)" onclick="setEditTool('Rotate', this)">R</button>
               <button class="tool-btn" data-tool="Scale" title="Scale (R)" onclick="setEditTool('Scale', this)">S</button>
-              <button class="tool-btn" data-tool="Raise" title="Terrain Raise" onclick="setEditTool('Raise', this)">+</button>
-              <button class="tool-btn" data-tool="Lower" title="Terrain Lower" onclick="setEditTool('Lower', this)">&minus;</button>
-              <button class="tool-btn" data-tool="Smooth" title="Terrain Smooth" onclick="setEditTool('Smooth', this)">~</button>
+              <button class="tool-btn" id="tool-terrain" data-tool="Terrain" title="Terrain (B)" onclick="setEditTool('Terrain', this)"></button>
               <button class="tool-btn" data-tool="Place Tree" title="Place Tree" onclick="setEditTool('Place Tree', this)">T</button>
               <button class="tool-btn" data-tool="Trigger" title="Trigger Volume" onclick="setEditTool('Trigger', this)">V</button>
               <button class="tool-btn" style="margin-top:6px;" title="Mirror plane used by right-click &gt; Mirror (default Y)" onclick="cycleMirror(this)">|</button>
@@ -2405,6 +2403,26 @@ function renderInspector() {
   document.getElementById('insp-badge').textContent = inspTab === 'settings' ? 'Forest_RC_Plane' : '';
   document.getElementById('insp-body').innerHTML = inspTab === 'settings' ? computeCard() + deviceCard() + trainerCard() + rewardCard() : bpSel ? nodeInspector(bpSel) : detailsOf(inspKind, selectedName);
 }
+// The Inspector while the terrain is selected: core/terrain/brush.h, studio/panels/terrain_panel.h.
+let brush = 'Raise', stamp = 'Hill';
+const BRUSHES = {
+  Raise: 'Lifts the ground while you hold the mouse. Hold Shift to lower it.', Smooth: 'Takes away bumps and softens edges.',
+  Flatten: 'Makes the ground level, at the height where you start.', Roughen: 'Adds natural bumps, higher the longer you hold the mouse.',
+  Ramp: 'Drag from where it starts to where it ends. It joins the heights of both.',
+  Stamp: 'Click to put it on the ground. Until you let go, you can still move it. Hold Shift to turn it upside down.'
+};
+function brushCard() {
+  const pct = (label, v, min) => numRow(label, v, { min, max: 100, smin: min, smax: 100, unit: '%' }), square = ['Step', 'Ditch'].includes(stamp);
+  return card('Terrain Brush', '<div class="btn-grid">' + Object.keys(BRUSHES).map(b => '<button class="btn btn-sm' + (b === brush ? ' btn-primary' : '') + '" onclick="pickBrush(\'' + b + '\')">' + b + '</button>').join('') + '</div>' +
+    numRow('Size', 12, { min: 2, max: 2000, smin: 2, smax: 40, unit: 'm' }) + (['Ramp', 'Stamp'].includes(brush) ? '' : pct('Strength', 50, 1)) + (brush === 'Stamp' ? '' : pct('Soft Edge', 70, 0)) +
+    (brush === 'Flatten' ? chkRow('To an Exact Height', false) : '') + (brush === 'Roughen' ? numRow('Bump Size', 4, { min: 0.1, max: 200, smin: 0.1, smax: 20, unit: 'm' }) : '') +
+    (brush === 'Stamp' ? selRow('Shape', ['Hill', 'Rock', 'Step', 'Ditch', 'Crater'], stamp).replace('<select', '<select onchange="stamp = this.value; showBrush()"') + numRow('Height', 2, { min: 0.01, max: 500, smin: 0.01, smax: 10, unit: 'm' }) + (square ? numRow('Turn', 0, { min: -180, max: 180, smin: -180, smax: 180, unit: 'deg' }) : '') : '') +
+    '<div class="hint">' + BRUSHES[brush] + '</div>');
+}
+function mapCard() {
+  return card('Map', numRow('Length (X)', 127, { min: 1, max: 10000, unit: 'm' }) + numRow('Width (Y)', 127, { min: 1, max: 10000, unit: 'm' }) + numRow('Detail', 1, { min: 0.05, max: 10, unit: 'm' }) + valRow('Points', '128 x 128') +
+    '<div class="hint">The distance between two points of the ground. 0.25 m would suit the size of this robot better.</div><button class="btn btn-sm" style="margin-top:6px;">Apply Size</button>');
+}
 function detailsOf(kind, name) {
   const mass = (v, max, min) => numRow('Mass', v, { min, max, unit: 'kg' }), shapes = ['Box', 'Cylinder', 'Capsule', 'Sphere'];
   const grip = selRow('Surface', ['Rubber', 'Wood', 'Metal', 'Plastic', 'Ice'], 'Rubber') + numRow('Grip', 1, { min: 0, max: 3, smin: 0, smax: 1.5 });
@@ -2413,12 +2431,7 @@ function detailsOf(kind, name) {
     case 'several': return severalCard();
     case 'sensor': return sensorCard(name) + DELETE_BTN;
     case 'engine': return engineCard(name) + DELETE_BTN;
-    case 'terrain': return card('Terrain Brush',
-      '<div style="display:flex;gap:4px;margin-bottom:7px;">' +
-      '<button class="btn btn-sm btn-primary" style="flex:1;" onclick="setBrushBtn(this)">Raise</button>' +
-      '<button class="btn btn-sm" style="flex:1;" onclick="setBrushBtn(this)">Lower</button>' +
-      '<button class="btn btn-sm" style="flex:1;" onclick="setBrushBtn(this)">Smooth</button></div>' +
-      numRow('Radius', 6, { min: 0.1, max: 500, smin: 1, smax: 20, unit: 'm' }) + numRow('Strength', 0.8, { min: 0, max: 10, smin: 0, smax: 2 }));
+    case 'terrain': return brushCard() + mapCard();
     case 'trigger': return card('Trigger Volume', textRow('Name', name) + selRow('Kind', ['Spawn Point', 'Goal Zone', 'Kill Zone'], name.startsWith('Spawn') ? 'Spawn Point' : name.startsWith('Goal') ? 'Goal Zone' : 'Kill Zone') +
       vecRow('Position (m)', ['-40.000', '0.000', '12.000']) + vecRow('Half Extents (m)', ['3.000', '3.000', '2.000']) + (name.startsWith('Spawn')
         ? numRow('Yaw Jitter', 15, { min: 0, max: 180, smin: 0, smax: 180, unit: 'deg' }) + numRow('Start Speed', 12, { min: 0, max: 500, unit: 'm/s' }) + numRow('Fall Speed', 0, { min: 0, max: 500, unit: 'm/s' }) + numRow('Tilt Jitter', 0, { min: 0, max: 180, smin: 0, smax: 90, unit: 'deg' })
@@ -2587,10 +2600,8 @@ function addTarget() {
 let mirrorAxis = 0;
 function cycleMirror(btn) { mirrorAxis = (mirrorAxis + 1) % 4; btn.textContent = '|XYZ'[mirrorAxis]; btn.classList.toggle('active', mirrorAxis > 0); }
 
-function setBrushBtn(btn) {
-  btn.parentElement.querySelectorAll('.btn').forEach(b => b.classList.remove('btn-primary'));
-  btn.classList.add('btn-primary');
-}
+function showBrush() { document.getElementById('insp-body').innerHTML = detailsOf('terrain', 'Terrain'); }
+function pickBrush(name) { brush = name; setEditTool('Terrain'); showBrush(); }
 
 // ===================== CONTENT BROWSER (UNITY / UE4) =====================
 const CB_FOLDERS = [
@@ -2764,7 +2775,7 @@ document.querySelectorAll('.side-splitter').forEach(bar => {
 function setEditTool(name, btn) {
   document.querySelectorAll('.tool-btn[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === name));
   document.getElementById('edit-tool-lbl').textContent = name;
-  if (name === 'Raise' || name === 'Lower' || name === 'Smooth') drawEditCanvas();
+  if (name === 'Terrain' && inspKind !== 'terrain') selectHierarchy('terrain');
 }
 function prepCanvas(canvas) {
   if (!canvas) return null;
@@ -2819,6 +2830,7 @@ const MOUNT_AT = { thruster: [-26, 6, -0.22], rayfan: [22, -6, -0.22], doppler: 
 let showIcons = true, mountIcons = [];
 function toggleIcons(btn) { showIcons = !showIcons; btn.classList.toggle('active', showIcons); btn.innerHTML = icon(showIcons ? 'eye' : 'eye-off', 'currentColor', 14); drawEditCanvas(); }
 document.getElementById('tool-icons').innerHTML = icon('eye', 'currentColor', 14);
+document.getElementById('tool-terrain').innerHTML = icon('mountain', 'currentColor', 14);
 function drawMounts(ctx, px, py) {
   mountIcons = [];
   Object.keys(MOUNT_AT).filter(k => !treeAbove(k).some(a => treeHidden.has(a))).forEach(key => {
@@ -3225,6 +3237,7 @@ window.addEventListener('keydown', e => {
   else if (e.key === 'w' || e.key === 'W') setEditTool('Move');
   else if (e.key === 'e' || e.key === 'E') setEditTool('Rotate');
   else if (e.key === 'r' || e.key === 'R') setEditTool('Scale');
+  else if (e.key === 'b' || e.key === 'B') setEditTool('Terrain');
 });
 
 // ===================== LOOP & INIT =====================

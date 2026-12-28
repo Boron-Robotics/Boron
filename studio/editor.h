@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/scene_ops.h"
+#include "core/terrain/brush.h"
 #include "studio/ui/components.h"
 
 #include <cstdint>
@@ -13,7 +14,7 @@
 
 namespace boron::studio {
 
-enum class EditTool : uint8_t { Move, Rotate, Scale, Raise, Lower, Smooth, PlaceTree, Trigger };
+enum class EditTool : uint8_t { Move, Rotate, Scale, Terrain, PlaceTree, Trigger };
 enum class WorkspaceView : uint8_t { Scene, Blueprint };
 
 // Selection ids. Only the robot is a scene entity.
@@ -84,8 +85,10 @@ public:
     bool rename_focus = false;
 
     int mirror_axis = -1;          // -1 = off, else the axis normal to the mirror plane (0=X, 1=Y, 2=Z)
-    float brush_radius = 6.0f;     // m
-    float brush_strength = 2.0f;   // m/s
+    core::Brush brush;             // of the Terrain tool
+    struct {
+        core::GroundSize of, next;  // the size of the ground, and what the user typed for it
+    } map_draft;
     std::string pending_model;     // project model waiting to be added, relative to the project
     AssetPlace pending_place;      // where that model goes
     std::optional<PendingMove> pending_move;  // out of the robot, waiting for the user to confirm

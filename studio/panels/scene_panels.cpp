@@ -1,5 +1,7 @@
 #include "studio/panels/scene_panels.h"
 
+#include "studio/panels/terrain_panel.h"
+
 #include "core/components/shapes.h"
 #include "core/graph.h"
 #include "core/placing.h"
@@ -382,14 +384,6 @@ bool SensorDetails(Editor& ed, core::SensorMount& s, std::string* new_parent, Mo
     return c;
 }
 
-void TerrainCard(const Editor& ed) {
-    CardBox("##terrain", Word("entity.terrain"), [&] {
-        const auto& p = ed.project;
-        PropertyValue(Word("field.grid"), std::to_string(p.terrain_width) + " x " + std::to_string(p.terrain_height));
-        Text(TextVariant::Label, TextTone::Disabled, Word("inspector.sculpting"));
-    });
-}
-
 void EnvironmentCard(Editor& ed) {
     CardBox("##env", Word("card.environment"), [&] {
         auto& s = ed.project.sim;
@@ -464,8 +458,8 @@ void RenderDetailsPanel(Editor& ed, ModelCache* models) {
     }
     const auto ref = core::FindEntity(p, ed.selected);
     if (!ref) {
-        if (ed.selected == kSelectTerrain) TerrainCard(ed);
-        EnvironmentCard(ed);
+        if (ed.selected == kSelectTerrain) RenderTerrainPanel(ed);
+        else EnvironmentCard(ed);
         return;
     }
 

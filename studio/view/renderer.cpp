@@ -170,29 +170,38 @@ void SceneRenderer::CreateTargets(View& view, Uint32 w, Uint32 h) {
     view.binding = {view.resolve, sampler_};
 }
 
-SDL_GPUBuffer* SceneRenderer::UploadBuffer(SDL_GPUBufferUsageFlags usage, const void* data, size_t bytes) {
-    SDL_GPUBufferCreateInfo bi{};
-    bi.usage = usage;
-    bi.size = static_cast<Uint32>(bytes);
-    SDL_GPUBuffer* buf = SDL_CreateGPUBuffer(device_, &bi);
+void SceneRenderer::Fill(SDL_GPUBuffer* buffer, size_t offset, const void* data, size_t bytes) {
     SDL_GPUTransferBufferCreateInfo ti{};
     ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
-    ti.size = bi.size;
+    ti.size = static_cast<Uint32>(bytes);
     SDL_GPUTransferBuffer* staging = SDL_CreateGPUTransferBuffer(device_, &ti);
     void* mapped = staging ? SDL_MapGPUTransferBuffer(device_, staging, false) : nullptr;
-    if (buf && mapped) {
+    if (mapped) {
         std::memcpy(mapped, data, bytes);
         SDL_UnmapGPUTransferBuffer(device_, staging);
         SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(device_);
         SDL_GPUCopyPass* pass = SDL_BeginGPUCopyPass(cmd);
         const SDL_GPUTransferBufferLocation src{staging, 0};
-        const SDL_GPUBufferRegion dst{buf, 0, bi.size};
+        const SDL_GPUBufferRegion dst{buffer, static_cast<Uint32>(offset), ti.size};
         SDL_UploadToGPUBuffer(pass, &src, &dst, false);
         SDL_EndGPUCopyPass(pass);
         SDL_SubmitGPUCommandBuffer(cmd);
     }
     if (staging) SDL_ReleaseGPUTransferBuffer(device_, staging);
+}
+
+SDL_GPUBuffer* SceneRenderer::UploadBuffer(SDL_GPUBufferUsageFlags usage, const void* data, size_t bytes) {
+    SDL_GPUBufferCreateInfo bi{};
+    bi.usage = usage;
+    bi.size = static_cast<Uint32>(bytes);
+    SDL_GPUBuffer* buf = SDL_CreateGPUBuffer(device_, &bi);
+    if (buf) Fill(buf, 0, data, bytes);
     return buf;
+}
+
+void SceneRenderer::Update(MeshId id, size_t first, std::span<const Vertex> vertices) {
+    if (id <= 0 || id > static_cast<MeshId>(meshes_.size()) || vertices.empty()) return;
+    if (SDL_GPUBuffer* buffer = meshes_[static_cast<size_t>(id - 1)].vertices) Fill(buffer, first * sizeof(Vertex), vertices.data(), vertices.size_bytes());
 }
 
 MeshId SceneRenderer::Upload(const MeshData& mesh) {

@@ -34,8 +34,11 @@ MeshData MakeSphere();
 MeshData MakeCylinder();
 MeshData MakeCone();
 MeshData MakeTerrain(const core::ProjectData& project);
-// A grid draped over the terrain: every 8 cells, brighter every 32. Two ends for each line.
-std::vector<Vertex> MakeTerrainGrid(const core::ProjectData& project);
+// Its vertices of these rows only. A row is as many as the ground has points along X.
+std::vector<Vertex> MakeTerrainRows(const core::GroundView& ground, int first, int count);
+// A grid draped over the ground: every 8 cells, brighter every 32. `fine` shows its shape better, for the brushes. Two ends
+// for each line.
+std::vector<Vertex> MakeTerrainGrid(const core::GroundView& ground, bool fine);
 
 inline glm::vec3 ToGlm(const core::Vec3& v) { return {v[0], v[1], v[2]}; }
 inline core::Vec3 FromGlm(const glm::vec3& v) { return {v.x, v.y, v.z}; }
@@ -48,7 +51,8 @@ struct Ray {
 
 using core::TerrainHeightAt;
 // Distance along the ray, or a negative value on a miss.
-float RaycastTerrain(const core::ProjectData& p, const Ray& ray, float max_dist = 2000.0f);
+float RaycastTerrain(const core::GroundView& ground, const Ray& ray, float max_dist = 2000.0f);
+inline float RaycastTerrain(const core::ProjectData& p, const Ray& ray) { return RaycastTerrain(core::GroundView(p), ray); }
 // `to_local` maps world to the shape's own frame; the shape is centred on that frame's origin.
 float RaycastShape(core::ProxyShape shape, const core::Vec3& half_extents, const glm::mat4& to_local, const Ray& ray);
 

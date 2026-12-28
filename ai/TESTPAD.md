@@ -30,6 +30,7 @@ Boron then does one step per line and answers `ok` or `error` with the reason. A
 ```
 click 118 769          # places are in points, from the top left corner
 drag 527 446 620 446
+hold 480 420 1.5 Shift # keeps the button down, here with a key
 type Test_Rover
 key Ctrl+S             # Ctrl is Cmd on a Mac
 pick T/models/good.stl # the answer to the next file or folder window
@@ -88,6 +89,11 @@ quit
 | 3.13 | C | Select a `Goal Zone`, set `Reached By` to `Objects`, then back to `Robot` | `Max Tilt` is there only for the robot, and the line below explains it. `Reach`, `Lift` and `Each Object` are in the Reward Tuner only for objects |
 | 3.14 | C | Turn `Fixed in Place` on for a robot in the air, open Preview | It stays there; off, it falls |
 | 3.15 | C | `Rocket Landing`: click each side thruster and `Main_Engine`; then `Nose_Thruster` of `Aerial RC Flight` | Air blows out of the open end of its nozzle and moves, without an arrow. On the plane it flows back along the body |
+| 3.26 Q | C | `B`, then every brush on the ground, `Raise` also with Shift; `Ctrl+Z` after each | The ring lies on the ground, and each does what the line below its settings says. One Undo takes back one stroke |
+| 3.27 | C | `Stamp`: put down all five shapes, `Step` and `Ditch` also with `Turn` | The shape is where the outline was, with the size and height that were set |
+| 3.28 | C | Raise the ground below a tree and below something that floats | The tree goes up with it, the other stays |
+| 3.29 | C | `Map`: `Detail` 0.25 and `Apply Size`, then 0.05; save, close, open again | The shape stays. 0.05 is corrected with a line that explains it. The ground is the same after opening |
+| 3.30 | C | Drive over a stamp and a ramp in Preview with the rover | The wheels follow the ground that is shown |
 
 ### Every setting of motors and sensors
 Do these with **every** starter: `Aerial RC Flight`, `Ground Rover Maze`, `Rocket Landing`, `Walking Duck` and `Robot Arm`. Click each motor and sensor in the Hierarchy and read its card in the Inspector. Write down every value that looks wrong, also when nothing is broken yet.
@@ -222,6 +228,7 @@ Newest first. Keep the last ten.
 
 | Date | System | Round | Result |
 | :--- | :--- | :--- | :--- |
+| 2026-12-28 | macOS 27 | 3.26 to 3.29 | Passed, in part: `Smooth` and `Flatten`, `Turn`, `Detail` 0.05 and opening again were not clicked through (covered by automatic tests, except `Turn`). 3.30 is open |
 | 2026-12-28 | macOS 27 | 1.6, 5.6 to 5.8 | Passed, in part, with the 3D models: projects opened, not made by clicking; Preview without moving a motor. `Train` lists no problems for the three. Nothing was trained |
 | 2026-12-28 | macOS 27 | 2.8 | Passed |
 | 2026-12-27 | macOS 27 | 1.7, 3.15 | Passed |

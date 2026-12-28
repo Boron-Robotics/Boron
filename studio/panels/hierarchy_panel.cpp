@@ -348,6 +348,7 @@ const std::map<std::string, std::string>& Problems(Editor& ed) {
     auto& known = ed.problems;
     const double now = ImGui::GetTime();
     if (known.revision == ed.Revision() && now < known.next_look) return known.by_id;
+    if (ed.tool == EditTool::Terrain && ImGui::IsMouseDown(ImGuiMouseButton_Left)) return known.by_id;  // looking takes too long for every step of a brush
     known = {ed.Revision(), now + 2, {}};
     const auto add = [&](const std::string& id, const std::string& text) {
         std::string& all = known.by_id[id];

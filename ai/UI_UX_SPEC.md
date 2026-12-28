@@ -136,7 +136,7 @@ All Studio views assemble exclusively from these tested building blocks:
 1. **Buttons & Tool Controls:**
    * `ui::Button(label, ButtonProps)` — Variants: `Secondary` (default dark), `Primary` (blue), `Success` (green), `Warning` (amber), `Danger` (red), `ToggleOn` (translucent accent), `Ghost`; sizes: `Md` (`5px 10px`), `Sm` (`3px 8px`), `FullWidth`; respects `disabled` (`0.45` opacity) and `ue4_bevel`. `limit = {.max_length, .keep_end}` shortens labels with names in them (`DriveWheel_... Details`); the tooltip then has the full text. `FilterPills` takes the same limit.
    * `ui::ToolButton(id, glyph, active, tooltip)` — `28x26` floating viewport tool button. `glyph` is a letter or the name of an icon.
-   * `ui::ButtonGrid(id, labels, columns, active)` — `.btn-grid`: small buttons of one width in rows, with one highlighted. Returns the one that was clicked. Used for `Point Along`.
+   * `ui::ButtonGrid(id, labels, columns, active)` — `.btn-grid`: small buttons of one width in rows, with one highlighted. Returns the one that was clicked. Used for `Point Along` and the terrain brushes.
    * `ui::ChoiceButtons(id, labels, &chosen)` — `.choice-btns`: buttons side by side that move to the next line when there is no room. One or none is chosen (`-1`): a click chooses, a second click on the same one takes it back. Used for the starter templates of a new project.
    * `ui::Foldout(id, label)` — `.foldout`: a title with an arrow that opens and closes what is below it. Closed at first; returns whether it is open.
 2. **Mode Switchers, Filter Bars & Bitmasks:**
@@ -215,7 +215,7 @@ All Studio views assemble exclusively from these tested building blocks:
    * **Settings, `Python for Training` card:** every Python on the computer, the best one first and marked `Recommended`. Only ready ones can be chosen; the others say why not. `Test` trains a small network, `Search Again` looks again, and `Add` / `Browse...` take one that was not found, or a virtual environment's folder. `Set Up Own Copy...` says what is downloaded and asks first, then shows how far it is and can be cancelled; `Remove Own Copy` deletes it, unless a training uses it.
 3. **Edit Mode (`#screen-edit`):** `Hierarchy` on the left, `Inspector` on the right, and a center column with two tabs, `3D Viewport` and `NN Blueprint`.
    * **The Hierarchy is resized by its right edge**, 160 to 600 px, for trees with many levels. Preview uses the same width, and it is remembered on this computer. At least 480 px stay for the center, so a narrow window shows it narrower and a wide one brings the chosen width back.
-   * **3D Viewport:** `.vp-hud` on top and vertical `.float-tools` (`Move`, `Rotate`, `Scale`, `Raise`, `Lower`, `Smooth`, `Place Tree`, `Trigger Volume`).
+   * **3D Viewport:** `.vp-hud` on top and vertical `.float-tools` (`Move`, `Rotate`, `Scale`, `Terrain`, `Place Tree`, `Trigger Volume`). All of them are listed in `studio/view/tools.cpp`.
    * **Engines and sensors in the 3D view:**
      * Each has a small shape (nozzle, axle, rod, housing with a lens), about 5 % of the robot's size, and a line in its direction. Shapes are only drawn: no weight, no collisions, and sensors do not see them.
      * In Edit Mode an icon floats above each one, the same as in the Hierarchy. It keeps its size, shows through the robot, and stands beside its neighbor when both are in the same place. The eye button below the tools turns the icons off.
@@ -259,6 +259,13 @@ All Studio views assemble exclusively from these tested building blocks:
      * `Try It` moves a hinge or piston in the 3D view only. It goes back after any edit or when something else is selected.
      * **Warnings**, also in the Hierarchy and on the icon: a sensor that looks into the robot, and a thruster or sensor further from its part than a quarter of the robot.
    * **Inspector:** with several selected, how many of each kind, and `Duplicate`, `Group in Container` and `Delete`. Otherwise context cards for the selection: Sensor (with `GeomGroup Mask`), Engine, Robot, Part, 3D Object, `Terrain Brush`, `Environment Fields` or Transform.
+   * **Shaping the terrain:** `Terrain` in the toolbar, `B`, or a brush in the Inspector while `Terrain` is selected.
+     * **Brushes:** `Raise` (Shift lowers), `Smooth`, `Flatten` (to where the stroke starts, or an exact height), `Roughen`, `Ramp` (drag from start to end) and `Stamp` (`Hill`, `Rock`, `Step`, `Ditch`, `Crater` in exact sizes; Shift turns it upside down). `Size`, `Strength` and `Soft Edge` belong to all that need them. `[` and `]` change the size.
+     * A ring on the ground shows size and soft edge, and the text at the mouse the height and slope there. The grid is finer while a brush is picked.
+     * One stroke is one step for Undo. What stands on the ground moves along with it; what floats stays. The robot and loose objects rest on the highest ground below them, fixed objects follow the ground below their middle.
+     * A click on the picked brush, `W`, `E`, `R`, or selecting anything else puts it away.
+     * **Map:** length, width and `Detail` (the distance between two points) change together with `Apply Size`. At most 1024 points along a side; above 512 a line warns that it needs more memory. Another line suggests a detail that fits the robot.
+     * Not possible, because the ground is a grid of heights: caves, overhangs and exactly vertical walls. Use 3D objects for those.
    * **Building a robot** (app rules; the design files show the result, not every rule):
      * `Robot` is an item added from the Content Browser. A scene holds at most one; its tile is greyed out while one exists. Projects without a starter begin without it.
      * Imported models and built-in shapes are always plain 3D objects. Dragging one under `Robot` in the Hierarchy makes it a part with an editable starting mass; dragging it out makes it a plain object again. If it carries engines or sensors, the app asks before removing them.
@@ -349,7 +356,7 @@ All Studio views assemble exclusively from these tested building blocks:
 ### Known differences between the design files and the rest of the plan
 These are not decided. Keep the plan as written until they are.
 * **Preview Mode:** the app has no `Blueprint Preview` strip yet. It adds speed pills, `Follow`, `Rays`, motor sliders and a list of sensor values, which the design does not show.
-* **Ahead of the app:** the design also shows terrain sculpting, group boxes and custom code nodes, which are planned.
+* **Ahead of the app:** the design also shows group boxes and custom code nodes, which are planned.
 * **Model files:** the app imports `.glb`, `.gltf`, `.obj` and `.stl`. The viewport shows the base colors and textures a model comes with; there are no controls to edit them. A missing texture or `.mtl` file is a warning in the dialog, not an error. `.stl` files store no units, so the dialog starts at millimetres and asks the user to check the size. They come in without colors, with +Z up; each solid of a text `.stl` is a separate piece, and a binary `.stl` is always one piece.
 * **Terrain size:** the design shows a `256×256` heightfield; new projects use `128×128`.
 

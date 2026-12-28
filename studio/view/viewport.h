@@ -8,6 +8,7 @@
 #include "studio/view/mounts.h"
 #include "studio/view/pen.h"
 #include "studio/view/renderer.h"
+#include "studio/view/tools.h"
 
 #include <functional>
 #include <optional>
@@ -84,6 +85,8 @@ public:
 
 private:
     void BeginScene(const core::ProjectData& p, uint64_t revision, int view = 0);
+    void ShowGround(const core::ProjectData& p);
+    void ShowGrid(const core::ProjectData& p);
     OrbitCamera WatchCamera(const core::ProjectData& p, const ScenePoses& start) const;
     void DrawScene(const core::ProjectData& p, const ScenePoses& poses, const std::vector<std::string>& selection);
     // Edit Mode: what a selected engine or sensor does, such as the angles of a hinge. `tried` is where `Try It` has it.
@@ -153,7 +156,11 @@ private:
     std::map<std::string, GpuModel> gpu_models_;
     MeshId box_, sphere_, cylinder_, cone_, terrain_ = 0, grid_ = 0;
     std::vector<float> terrain_cache_;
+    core::GroundSize terrain_size_;
+    bool fine_grid_ = false;  // while the Terrain tool is picked
     uint64_t terrain_revision_ = 0;
+    std::unique_ptr<ViewTool> tool_;  // nothing for the ones that use handles
+    EditTool tool_kind_ = EditTool::Move;
     ImVec2 origin_{}, size_{};
     bool framed_ = false;
     CameraGlide glide_;

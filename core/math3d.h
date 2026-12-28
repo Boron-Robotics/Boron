@@ -9,6 +9,7 @@
 namespace boron::core {
 
 inline constexpr float kDegToRad = 0.017453292519943295f;
+inline constexpr float kDegPerRad = 1.0f / kDegToRad;
 
 inline Vec3 operator+(const Vec3& a, const Vec3& b) { return {a[0] + b[0], a[1] + b[1], a[2] + b[2]}; }
 inline Vec3 operator-(const Vec3& a, const Vec3& b) { return {a[0] - b[0], a[1] - b[1], a[2] - b[2]}; }

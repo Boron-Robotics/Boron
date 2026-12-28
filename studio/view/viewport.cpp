@@ -79,18 +79,35 @@ Viewport::Viewport(SDL_GPUDevice* device) : renderer_(device) {
     cone_ = renderer_.Upload(MakeCone());
 }
 
+void Viewport::ShowGrid(const core::ProjectData& p) {
+    renderer_.Release(grid_);
+    grid_ = renderer_.UploadLines(MakeTerrainGrid(core::GroundView(p), fine_grid_));
+}
+
+void Viewport::ShowGround(const core::ProjectData& p) {
+    const core::GroundSize size = core::SizeOfGround(p);
+    if (terrain_ == 0 || size != terrain_size_ || terrain_cache_.size() != p.terrain_heights.size()) {
+        renderer_.Release(terrain_);
+        terrain_ = renderer_.Upload(MakeTerrain(p));
+    } else {
+        // Only the rows that changed, and one more on each side, whose light changes: a brush needs this in every frame.
+        const auto row_of = [&](size_t i) { return static_cast<int>(i / p.terrain_width); };
+        const auto first = std::mismatch(terrain_cache_.begin(), terrain_cache_.end(), p.terrain_heights.begin()).first;
+        if (first == terrain_cache_.end()) return;
+        const auto last = std::mismatch(terrain_cache_.rbegin(), terrain_cache_.rend(), p.terrain_heights.rbegin()).first;
+        const int from = std::max(0, row_of(static_cast<size_t>(first - terrain_cache_.begin())) - 1);
+        const int to = std::min(static_cast<int>(p.terrain_height) - 1, row_of(static_cast<size_t>(terrain_cache_.rend() - last) - 1) + 1);
+        renderer_.Update(terrain_, static_cast<size_t>(from) * p.terrain_width, MakeTerrainRows(core::GroundView(p), from, to - from + 1));
+    }
+    ShowGrid(p);
+    terrain_cache_ = p.terrain_heights;
+    terrain_size_ = size;
+}
+
 void Viewport::BeginScene(const core::ProjectData& p, uint64_t revision, int view) {
     origin_ = ImGui::GetWindowPos();
     size_ = ImGui::GetWindowSize();
-    // Comparing the heights takes time, so only when something may have changed.
-    const bool other_size = terrain_cache_.size() != p.terrain_heights.size();
-    if (terrain_ == 0 || other_size || (revision != terrain_revision_ && terrain_cache_ != p.terrain_heights)) {
-        renderer_.Release(terrain_);
-        renderer_.Release(grid_);
-        terrain_ = renderer_.Upload(MakeTerrain(p));
-        grid_ = renderer_.UploadLines(MakeTerrainGrid(p));
-        terrain_cache_ = p.terrain_heights;
-    }
+    if (terrain_ == 0 || revision != terrain_revision_ || terrain_cache_.size() != p.terrain_heights.size()) ShowGround(p);
     terrain_revision_ = revision;
     const float aspect = size_.x / std::max(1.0f, size_.y);
     const ImVec2 px = ImGui::GetIO().DisplayFramebufferScale;
@@ -783,44 +800,34 @@ void Viewport::EditFrame(Editor& ed) {
     // Taking hold of the camera or a handle ends a focus move.
     if (drag_button_ >= 0 || ImGuizmo::IsUsing() || (hovered && ImGui::GetIO().MouseWheel != 0)) glide_.Stop();
 
-    if (ray && clicked && !ImGui::GetIO().KeyAlt) {
-        const float t = RaycastTerrain(p, *ray);
-        const core::Vec3 ground = FromGlm(ray->origin + ray->dir * std::max(t, 0.0f));
-        if (ed.tool == EditTool::PlaceTree) {
-            if (t >= 0) {
-                const std::string parent = core::ParentForNew(p, core::EntityKind::Trigger, ed.selected);  // never on an object
-                ed.selected = core::AddObstacle(p, core::ProxyShape::Cylinder, ground);
-                core::MoveEntity(p, ed.selected, parent);
-                ed.Changed();
-            }
-        } else if (ed.tool == EditTool::Trigger) {
-            if (t >= 0) {
-                const std::string parent = core::ParentForNew(p, core::EntityKind::Trigger, ed.selected);
-                ed.selected = core::AddTrigger(p, core::TriggerKind::GoalZone, {ground[0], ground[1], ground[2] + 2});
-                core::MoveEntity(p, ed.selected, parent);
-                ed.Changed();
-            }
-        } else if (ed.tool == EditTool::Move || ed.tool == EditTool::Rotate || ed.tool == EditTool::Scale) {
-            const bool add = ImGui::GetIO().KeyShift || ImGui::GetIO().KeyCtrl;
-            if (!icon.empty()) {
-                if (add) ed.ToggleSelected(icon);
-                else ed.Select(icon);
-            } else {
-                const core::ActiveScene shown(p);
-                ScenePoses now = EditPoses(*shown);
-                core::MoveByEngine(*shown, ed.selected, ed.Tried(), now.parts);
-                ClickInView(ed, *shown, now, *ray, models_);
-            }
-            const auto hit = core::FindEntity(p, ed.selected);
-            if (!add && hit && IsMount(hit->kind) && ed.CanUseHandles()) StartMountDrag(p, ed.selected);
+    if (tool_kind_ != ed.tool) {
+        tool_kind_ = ed.tool;
+        fine_grid_ = ed.tool == EditTool::Terrain;
+        ShowGrid(p);
+        const auto make = SpecOf(ed.tool).make;
+        tool_ = make ? make() : nullptr;
+    }
+    clicked = clicked && ray && !ImGui::GetIO().KeyAlt;
+    if (tool_) {
+        tool_->Frame(ed, {ray, clicked, OurPen()});
+    } else if (clicked) {
+        const bool add = ImGui::GetIO().KeyShift || ImGui::GetIO().KeyCtrl;
+        if (!icon.empty()) {
+            if (add) ed.ToggleSelected(icon);
+            else ed.Select(icon);
+        } else {
+            const core::ActiveScene shown(p);
+            ScenePoses now = EditPoses(*shown);
+            core::MoveByEngine(*shown, ed.selected, ed.Tried(), now.parts);
+            ClickInView(ed, *shown, now, *ray, models_);
         }
+        const auto hit = core::FindEntity(p, ed.selected);
+        if (!add && hit && IsMount(hit->kind) && ed.CanUseHandles()) StartMountDrag(p, ed.selected);
     }
     poses = EditPoses(p);  // an edit above may have added or moved entities
     if ((hovered || on_gizmo) && !ImGui::GetIO().WantTextInput && ImGui::GetIO().KeyMods == ImGuiMod_None) {
         if (ImGui::IsKeyPressed(ImGuiKey_F, false)) ed.focus_view = true;
-        if (ImGui::IsKeyPressed(ImGuiKey_W, false)) ed.tool = EditTool::Move;
-        if (ImGui::IsKeyPressed(ImGuiKey_E, false)) ed.tool = EditTool::Rotate;
-        if (ImGui::IsKeyPressed(ImGuiKey_R, false)) ed.tool = EditTool::Scale;
+        for (const ToolSpec* spec : AllTools()) if (spec->key != ImGuiKey_None && ImGui::IsKeyPressed(spec->key, false)) PickTool(ed, spec->tool);
     }
     if (std::exchange(ed.focus_view, false)) glide_.Start(camera, FocusOn(p, poses, ed.Selection()));
     const Ray center = camera.RayAt({0, 0}, aspect);

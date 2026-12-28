@@ -108,6 +108,19 @@ std::string Player::Begin(std::string_view line) {
         }
         move(at[2], at[3]);
         button(ImGuiMouseButton_Left, false);
+    } else if (name == "hold") {
+        const auto at = numbers(3);
+        if (at.empty() || at[2] < 0) return "needs X, Y and seconds";
+        std::optional<ImGuiKey> key;
+        if (const std::string held = text(); !held.empty() && !(key = KeyNamed(held))) return "does not know the key " + held;
+        const auto press = [this, key](bool down) { if (key) frames_.push_back([key, down] { ImGui::GetIO().AddKeyEvent(*key, down); }); };
+        press(true);
+        move(at[0], at[1]);
+        move(at[0], at[1]);
+        button(ImGuiMouseButton_Left, true);
+        for (int i = 0; i < static_cast<int>(at[2] * 60); ++i) frames_.push_back([] {});
+        button(ImGuiMouseButton_Left, false);
+        press(false);
     } else if (name == "scroll") {
         const auto at = numbers(3);
         if (at.empty()) return "needs X, Y and lines";
