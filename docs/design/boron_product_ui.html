@@ -1191,7 +1191,7 @@
             <div class="proj-thumb"><svg width="64" height="64" style="color:var(--text-secondary);" role="img" aria-label="Boron"><use href="#boron-logo"/></svg></div>
             <div class="proj-info">
               <div class="proj-name"><span>Aerial RC Flight</span></div>
-              <div class="proj-desc">RC plane flying through a forest</div>
+              <div class="proj-desc">RC plane flying through a mountain valley</div>
               <div style="display:flex;gap:5px;"><span class="chip">1 Thruster</span><span class="chip">3 Hinges</span><span class="chip chip-blue" style="margin-left:auto;">Starter</span></div>
             </div>
           </div>
@@ -2419,6 +2419,15 @@ function brushCard() {
     (brush === 'Stamp' ? selRow('Shape', ['Hill', 'Rock', 'Step', 'Ditch', 'Crater'], stamp).replace('<select', '<select onchange="stamp = this.value; showBrush()"') + numRow('Height', 2, { min: 0.01, max: 500, smin: 0.01, smax: 10, unit: 'm' }) + (square ? numRow('Turn', 0, { min: -180, max: 180, smin: -180, smax: 180, unit: 'deg' }) : '') : '') +
     '<div class="hint">' + BRUSHES[brush] + '</div>');
 }
+const LANDSCAPES = {
+  Flat: ['#8592A6', 'Level everywhere, like the floor of a workshop.'], Meadow: ['#8FBF5A', 'Wide, soft hills of grass.'],
+  Desert: ['#E0B070', 'Sand dunes, gentle on one side and steep on the other.'], Rocky: ['#B98F72', 'Uneven ground with rocks to go around.'],
+  Mountains: ['#6FAE8A', 'A winding valley between two rows of peaks.'], Moon: ['#C9CBD1', 'Grey dust with craters of every size.']
+};
+function landscapeCard() {
+  return card('Ready-Made Terrains', '<div class="btn-grid">' + Object.keys(LANDSCAPES).map(n => '<button class="btn btn-sm" onclick="useLandscape(\'' + n + '\')">' + n + '</button>').join('') + '</div>' +
+    '<div class="hint">Replaces the whole ground. Starts, goals and wide objects stay on level ground. Undo brings the old ground back.</div>');
+}
 function mapCard() {
   return card('Map', numRow('Length (X)', 127, { min: 1, max: 10000, unit: 'm' }) + numRow('Width (Y)', 127, { min: 1, max: 10000, unit: 'm' }) + numRow('Detail', 1, { min: 0.05, max: 10, unit: 'm' }) + valRow('Points', '128 x 128') +
     '<div class="hint">The distance between two points of the ground. 0.25 m would suit the size of this robot better.</div><button class="btn btn-sm" style="margin-top:6px;">Apply Size</button>');
@@ -2431,7 +2440,7 @@ function detailsOf(kind, name) {
     case 'several': return severalCard();
     case 'sensor': return sensorCard(name) + DELETE_BTN;
     case 'engine': return engineCard(name) + DELETE_BTN;
-    case 'terrain': return brushCard() + mapCard();
+    case 'terrain': return brushCard() + landscapeCard() + mapCard();
     case 'trigger': return card('Trigger Volume', textRow('Name', name) + selRow('Kind', ['Spawn Point', 'Goal Zone', 'Kill Zone'], name.startsWith('Spawn') ? 'Spawn Point' : name.startsWith('Goal') ? 'Goal Zone' : 'Kill Zone') +
       vecRow('Position (m)', ['-40.000', '0.000', '12.000']) + vecRow('Half Extents (m)', ['3.000', '3.000', '2.000']) + (name.startsWith('Spawn')
         ? numRow('Yaw Jitter', 15, { min: 0, max: 180, smin: 0, smax: 180, unit: 'deg' }) + numRow('Start Speed', 12, { min: 0, max: 500, unit: 'm/s' }) + numRow('Fall Speed', 0, { min: 0, max: 500, unit: 'm/s' }) + numRow('Tilt Jitter', 0, { min: 0, max: 180, smin: 0, smax: 90, unit: 'deg' })
@@ -2611,6 +2620,7 @@ const CB_FOLDERS = [
   { id: 'Content/Sensors', name: 'Sensors', parent: 'Content', color: '#38B6CC', expanded: false },
   { id: 'Content/Triggers', name: 'Triggers', parent: 'Content', color: '#2EC486', expanded: false },
   { id: 'Content/Environment', name: 'Environment', parent: 'Content', color: '#52C290', expanded: false },
+  { id: 'Content/Terrains', name: 'Terrains', parent: 'Content', color: '#2EC486', expanded: false },
   { id: 'Content/Blueprints', name: 'Blueprints', parent: 'Content', color: '#B082F0', expanded: false },
   { id: 'Content/Checkpoints', name: 'Checkpoints', parent: 'Content', color: '#F0A830', expanded: false }
 ];
@@ -2639,8 +2649,10 @@ const CB_ASSETS = [
   { id: 'a20', name: 'forest_ppo_ep4120.pt', type: 'Checkpoint', folder: 'Content/Checkpoints', size: '184 KB', mod: 'Today', stripe: '#F0A830', icon: 'bookmark-check' },
   { id: 'a21', name: 'stage1_nav.pt', type: 'Checkpoint', folder: 'Content/Checkpoints', size: '184 KB', mod: 'Yesterday', stripe: '#F0A830', icon: 'bookmark-check' },
   { id: 'a22', name: 'Container', type: 'Container', folder: 'Content', size: '', mod: 'Built-in', stripe: '#E6EAF0', icon: 'box-multiple' },
-  { id: 'a23', name: 'Robot', type: 'Robot', folder: 'Content', size: '', mod: 'Built-in', stripe: '#55A2F6', icon: 'robot' }
+  { id: 'a23', name: 'Robot', type: 'Robot', folder: 'Content', size: '', mod: 'Built-in', stripe: '#55A2F6', icon: 'robot' },
+  ...Object.keys(LANDSCAPES).map((n, i) => ({ id: 'a' + (40 + i), name: n, type: 'Terrain', folder: 'Content/Terrains', size: '', mod: 'Built-in', stripe: LANDSCAPES[n][0], icon: 'mountain' }))
 ];
+function useLandscape(name) { toast('The ground is ' + name + ' now. Undo brings the old one back.'); }
 
 let cbFolder = 'Content', cbHist = ['Content'], cbHistIdx = 0;
 let cbRecursive = false, cbView = 'grid', cbSelected = '';
@@ -2681,6 +2693,7 @@ function cbTip(a) {
   if (a.type === 'Robot') return 'This scene already has a Robot. Delete it to add another.';
   if (a.type === 'Blueprint') return 'Double-click to open the Blueprint';
   if (a.name === 'Terrain_Heightfield') return 'Double-click to select the terrain';
+  if (a.type === 'Terrain') return LANDSCAPES[a.name][1] + ' Double-click to use it as the ground';
   if (a.type === 'Checkpoint') return a.name;
   return 'Double-click to add ' + (addTarget() ? 'under ' + addTarget() : 'to the scene');
 }
@@ -2688,6 +2701,7 @@ function cbDblClick(id) {
   const a = CB_ASSETS.find(x => x.id === id);
   if (a.type === 'Blueprint') setCenterTab('blueprint');
   else if (a.name === 'Terrain_Heightfield') selectHierarchy('terrain');
+  else if (a.type === 'Terrain') useLandscape(a.name);
   else if (a.type === 'Mesh') openAddModel(a.name);
   else if (a.type === 'Robot' || a.type === 'Checkpoint') toast(cbTip(a));
   else toast('Added ' + a.name + (addTarget() ? ' under ' + addTarget() : ' to the scene'));

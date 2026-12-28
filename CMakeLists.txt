@@ -353,6 +353,13 @@ add_library(boron_core STATIC
     core/terrain/brushes/roughen.cpp
     core/terrain/brushes/ramp.cpp
     core/terrain/brushes/stamp.cpp
+    core/terrain/landscape.cpp
+    core/terrain/landscapes/flat.cpp
+    core/terrain/landscapes/meadow.cpp
+    core/terrain/landscapes/desert.cpp
+    core/terrain/landscapes/rocky.cpp
+    core/terrain/landscapes/mountains.cpp
+    core/terrain/landscapes/moon.cpp
     core/components/shapes.cpp
     core/components/trigger_kinds.cpp
     core/components/engine_kinds.cpp
@@ -474,6 +481,7 @@ set(BORON_COMPONENT_LOOKS
 set(BORON_TERRAIN_EDITOR
     studio/view/tools.cpp
     studio/terrain/brush_looks.cpp
+    studio/terrain/landscape_looks.cpp
     studio/terrain/terrain_tool.cpp
     studio/panels/terrain_panel.cpp
 )

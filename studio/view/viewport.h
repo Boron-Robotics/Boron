@@ -157,6 +157,7 @@ private:
     MeshId box_, sphere_, cylinder_, cone_, terrain_ = 0, grid_ = 0;
     std::vector<float> terrain_cache_;
     core::GroundSize terrain_size_;
+    core::LandscapeKind terrain_landscape_ = core::LandscapeKind::Flat;
     bool fine_grid_ = false;  // while the Terrain tool is picked
     uint64_t terrain_revision_ = 0;
     std::unique_ptr<ViewTool> tool_;  // nothing for the ones that use handles

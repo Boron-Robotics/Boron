@@ -6,10 +6,6 @@ namespace boron::core {
 
 namespace {
 
-float Ease(float t) {
-    t = std::clamp(t, 0.0f, 1.0f);
-    return t * t * (3 - 2 * t);
-}
 bool InSquare(float x, float y) { return std::max(std::abs(x), std::abs(y)) <= 1.0001f; }
 
 float Hill(float x, float y) { return Ease(1 - std::hypot(x, y)); }

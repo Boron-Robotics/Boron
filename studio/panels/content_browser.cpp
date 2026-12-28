@@ -4,6 +4,7 @@
 #include "core/text.h"
 #include "studio/components/assets.h"
 #include "studio/model_import.h"
+#include "studio/terrain/landscape_looks.h"
 #include "studio/view/mounts.h"
 
 #include <map>
@@ -35,11 +36,12 @@ namespace {
 
 constexpr const char* kRoot = kContentRoot;
 constexpr const char* kImported = "Content/Imported";
+constexpr const char* kTerrains = "Content/Terrains";
 
-const std::array<const char*, 10>& Types() {
-    static const std::array<const char*, 10> kTypes = {
+const std::array<const char*, 11>& Types() {
+    static const std::array<const char*, 11> kTypes = {
         Word("content.all_types"), Word("field.mesh"), Word("entity.robot"), Word("entity.container"), Word("entity.engine"), Word("entity.sensor"),
-        Word("entity.trigger"), Word("entity.environment"), Word("entity.blueprint"), Word("entity.checkpoint")};
+        Word("entity.trigger"), Word("entity.environment"), Word("entity.terrain"), Word("entity.blueprint"), Word("entity.checkpoint")};
     return kTypes;
 }
 
@@ -51,6 +53,7 @@ const std::vector<ContentFolder>& FixedFolders() {
         {"Content/Sensors", tokens::NodeInputsPin},
         {"Content/Triggers", tokens::Success},
         {"Content/Environment", tokens::NodeActPin},
+        {kTerrains, tokens::Success},
         {"Content/Blueprints", tokens::NodeCustomPin},
         {"Content/Checkpoints", tokens::Warning},
     };
@@ -65,7 +68,7 @@ bool Inside(const std::string& path, const std::string& folder) {
 std::string FolderText(const std::string& path) {
     static const std::map<std::string, std::string_view> kNames = {
         {kRoot, "content.folder.root"}, {kImported, "content.folder.imported"}, {"Content/Engines", "entity.engines"}, {"Content/Sensors", "entity.sensors"},
-        {"Content/Triggers", "entity.triggers"}, {"Content/Environment", "entity.environment"}, {"Content/Blueprints", "content.folder.blueprints"},
+        {"Content/Triggers", "entity.triggers"}, {"Content/Environment", "entity.environment"}, {kTerrains, "content.folder.terrains"}, {"Content/Blueprints", "content.folder.blueprints"},
         {"Content/Checkpoints", "content.folder.checkpoints"}};
     const auto it = kNames.find(path);
     return it != kNames.end() ? Word(it->second) : path.substr(path.rfind('/') + 1);
@@ -135,6 +138,7 @@ const char* OpenHint(ContentItem::Opens opens) {
     switch (opens) {
         case ContentItem::Opens::Place: return Word("content.hint.place");
         case ContentItem::Opens::Terrain: return Word("content.hint.terrain");
+        case ContentItem::Opens::Landscape: return Word("content.hint.landscape");
         case ContentItem::Opens::Blueprint: return Word("content.hint.blueprint");
         case ContentItem::Opens::Checkpoint: break;
     }
@@ -252,6 +256,12 @@ void ContentBrowser::Refresh(const core::ProjectData& p) {
         const BuiltinAsset& a = BuiltinAssets()[i];
         ContentItem item{.name = a.name, .type = Word(a.type), .folder = a.folder, .icon = a.icon, .color = a.color};
         item.builtin = static_cast<int>(i);
+        items_.push_back(std::move(item));
+    }
+    for (const auto* look : AllLandscapeLooks()) {
+        ContentItem item{.name = look->asset, .type = Word("entity.terrain"), .folder = kTerrains, .icon = AssetIcon::Terrain, .color = look->color, .opens = ContentItem::Opens::Landscape};
+        item.landscape = look->kind;
+        item.about = Word(look->hint);
         items_.push_back(std::move(item));
     }
     if (!p.project_dir.empty()) {
@@ -412,6 +422,7 @@ void ContentBrowser::ItemInput(Editor& ed, const ContentItem& item) {
                 if (placeable) AddAsset(ed, drop);
                 break;
             case ContentItem::Opens::Terrain: ed.Select(kSelectTerrain); break;
+            case ContentItem::Opens::Landscape: UseLandscape(ed, item.landscape); break;
             case ContentItem::Opens::Blueprint: ed.view = WorkspaceView::Blueprint; break;
             case ContentItem::Opens::Checkpoint: ed.toast.Show(OpenHint(item.opens)); break;
         }
@@ -430,6 +441,7 @@ void ContentBrowser::ItemInput(Editor& ed, const ContentItem& item) {
             const auto ref = core::FindEntity(ed.project, parent);
             ImGui::TextUnformatted((ref ? Say("content.add_under", {{"name", core::EntityName(ed.project, *ref)}}) : Say("content.add_to_scene")).c_str());
         }
+        if (!item.about.empty()) ImGui::TextUnformatted(item.about.c_str());
         ImGui::TextUnformatted(blocked ? blocked : OpenHint(item.opens));
         ImGui::EndTooltip();
     }

@@ -1008,6 +1008,7 @@
     "folder": {
       "root": "Content",
       "imported": "Imported",
+      "terrains": "Terrains",
       "blueprints": "Blueprints",
       "checkpoints": "Checkpoints"
     },
@@ -1022,6 +1023,7 @@
     "hint": {
       "place": "Drag into the 3D view or the Hierarchy",
       "terrain": "Double-click to select the terrain",
+      "landscape": "Double-click to use it as the ground",
       "blueprint": "Double-click to open the Blueprint",
       "checkpoint": "Loading checkpoints arrives with training"
     },
@@ -1137,6 +1139,23 @@
     "too_many": "At most {most} points along a side, so the detail will be {detail} m.",
     "apply": "Apply Size"
   },
+  "landscape": {
+    "card": "Ready-Made Terrains",
+    "card_hint": "Replaces the whole ground. Starts, goals and wide objects stay on level ground. Undo brings the old ground back.",
+    "flat": "Flat",
+    "flat_hint": "Level everywhere, like the floor of a workshop.",
+    "meadow": "Meadow",
+    "meadow_hint": "Wide, soft hills of grass.",
+    "desert": "Desert",
+    "desert_hint": "Sand dunes, gentle on one side and steep on the other.",
+    "rocky": "Rocky",
+    "rocky_hint": "Uneven ground with rocks to go around.",
+    "mountains": "Mountains",
+    "mountains_hint": "A winding valley between two rows of peaks.",
+    "moon": "Moon",
+    "moon_hint": "Grey dust with craters of every size.",
+    "done": "The ground is {name} now. Undo brings the old one back."
+  },
   "tool": {
     "icons_tip": "Icons of engines and sensors",
     "current": "Tool: {tool}",
@@ -1151,7 +1170,7 @@
   "hub": {
     "template": {
       "plane": "Aerial RC Flight",
-      "plane_about": "RC plane flying through a forest",
+      "plane_about": "RC plane flying through a mountain valley",
       "rover": "Ground Rover Maze",
       "rover_about": "Two-wheeled rover in a walled maze",
       "rocket": "Rocket Landing",

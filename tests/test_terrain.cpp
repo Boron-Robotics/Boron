@@ -1,10 +1,12 @@
 #include "core/simulation.h"
 #include "core/terrain/brush.h"
+#include "core/terrain/landscape.h"
 #include "core/terrain/stamps.h"
 #include "core/text.h"
 #include "studio/panels/terrain_panel.h"
 #include "studio/serializer.h"
 #include "studio/terrain/brush_looks.h"
+#include "studio/terrain/landscape_looks.h"
 #include "studio/view/viewport.h"
 #include "tests/ui_test_harness.h"
 
@@ -273,4 +275,80 @@ TEST_CASE("Physics feels the shaped ground") {
     while (sim->Time() < 3) REQUIRE(sim->Step());
     CHECK(sim->ObstaclePose(0).pos[2] == doctest::Approx(1.25).epsilon(0.02));
     CHECK(sim->ObstaclePose(1).pos[2] == doctest::Approx(0.25).epsilon(0.05));
+}
+
+TEST_CASE("Every ready-made terrain has a look, and level ground for the start, the goal and wide objects") {
+    REQUIRE(core::AllLandscapeSpecs().size() == studio::AllLandscapeLooks().size());
+    for (size_t i = 0; i < core::AllLandscapeSpecs().size(); ++i) {
+        const auto kind = static_cast<core::LandscapeKind>(i);
+        const auto& look = studio::LookOf(kind);
+        CAPTURE(look.asset);
+        CHECK(core::SpecOf(kind).kind == kind);
+        CHECK(look.kind == kind);
+        CHECK(std::string(core::Word(look.name)) != "");
+        CHECK(std::string(core::Word(look.hint)) != "");
+
+        auto p = Flat(129);
+        p.sim.max_episode_sec = 60;
+        const auto start = core::AddTrigger(p, core::TriggerKind::SpawnPoint, {-20, 5, 1}), goal = core::AddTrigger(p, core::TriggerKind::GoalZone, {25, -10, 1});
+        const auto wall = core::AddObstacle(p, core::ProxyShape::Box, {10, 30, 0}), bird = core::AddObstacle(p, core::ProxyShape::Sphere, {30, 45, 20});
+        for (auto& o : p.obstacles) if (o.id == wall) o.half_extents = {8, 0.2f, 1};
+        const auto above = [&](const std::string& id) { const auto at = core::EntityFrame(p, id)->pos; return at[2] - H(p, at[0], at[1]); };
+        std::vector<float> before;
+        const std::vector<std::string> all = {start, goal, wall, bird};
+        for (const auto& id : all) before.push_back(above(id));
+        core::ApplyLandscape(p, kind);
+        CHECK(p.landscape == kind);
+        const core::GroundView ground(p);
+        REQUIRE(ground);
+        CHECK(ground.LengthX() == doctest::Approx(128));
+        for (const float z : p.terrain_heights) REQUIRE((std::isfinite(z) && std::abs(z) < 64));
+        const auto [low, high] = std::minmax_element(p.terrain_heights.begin(), p.terrain_heights.end());
+        CHECK((*high - *low > 1) == (kind != core::LandscapeKind::Flat));
+        // All keep their height above the ground.
+        for (size_t k = 0; k < all.size(); ++k) CHECK(above(all[k]) == doctest::Approx(before[k]).epsilon(0.001));
+        CHECK(H(p, -20, 5) == doctest::Approx(0));
+        const auto level = [&](float x, float y, float dx, float dy) {
+            for (const float sx : {-1.0f, 0.0f, 1.0f}) for (const float sy : {-1.0f, 0.0f, 1.0f}) CHECK(H(p, x + sx * dx, y + sy * dy) == doctest::Approx(H(p, x, y)).epsilon(0.001));
+        };
+        level(-20, 5, 1, 1);
+        level(25, -10, 1, 1);
+        level(10, 30, 8, 0.2f);
+        // Its colors are colors.
+        const float half = 0.5f * ground.LengthX();
+        for (int y = 0; y < ground.height; y += 7) for (int x = 0; x < ground.width; x += 7) for (const float up : {0.3f, 0.8f, 1.0f}) {
+            const glm::vec3 c = look.ground({{ground.XOf(x), ground.YOf(y), ground.At(x, y)}, up, half, ground.cell});
+            for (int k = 0; k < 3; ++k) REQUIRE((c[k] >= 0 && c[k] <= 1));
+        }
+        // Once more changes nothing, and Flat takes it away.
+        const auto once = p.terrain_heights;
+        core::ApplyLandscape(p, kind);
+        float most = 0;
+        REQUIRE(once.size() == p.terrain_heights.size());
+        for (size_t k = 0; k < once.size(); ++k) most = std::max(most, std::abs(once[k] - p.terrain_heights[k]));
+        CHECK(most < 0.001f);
+        core::ApplyLandscape(p, core::LandscapeKind::Flat);
+        CHECK(*std::max_element(p.terrain_heights.begin(), p.terrain_heights.end()) == 0);
+        for (size_t k = 0; k < all.size(); ++k) CHECK(above(all[k]) == doctest::Approx(before[k]).epsilon(0.001));
+    }
+}
+
+TEST_CASE("A ready-made terrain is one step to undo, and shows in the 3D view") {
+    tests::HeadlessUiHarness ui(ImVec2(900, 600));
+    studio::Editor ed(Flat());
+    studio::Viewport view(nullptr);
+    const auto draw = [&] {
+        view.EditFrame(ed);
+        ed.TickHistory(false);
+    };
+    for (int i = 0; i < 3; ++i) ui.RunFrame(draw);
+    studio::UseLandscape(ed, core::LandscapeKind::Desert);
+    for (int i = 0; i < 5; ++i) ui.RunFrame(draw);
+    CHECK(ed.project.landscape == core::LandscapeKind::Desert);
+    CHECK(view.ShowsTerrainOf(ed.project));
+    REQUIRE(ed.CanUndo());
+    ed.Undo();
+    CHECK(ed.project.landscape == core::LandscapeKind::Flat);
+    CHECK(ed.project.terrain_heights == Flat().terrain_heights);
+    CHECK_FALSE(ed.CanUndo());
 }

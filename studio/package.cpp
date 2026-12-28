@@ -319,6 +319,7 @@ bool ImportEnvironmentFrom(const fs::path& source_dir, core::ProjectData& projec
     project.terrain_height = src.terrain_height;
     project.terrain_cell_size = src.terrain_cell_size;
     project.terrain_heights = std::move(src.terrain_heights);
+    project.landscape = src.landscape;
     for (const auto& id : core::ChildrenOf(project, "")) core::RemoveEntity(project, id);
     AvoidIdClashes(src, project, false);
     TakeContainers(src, project, false);

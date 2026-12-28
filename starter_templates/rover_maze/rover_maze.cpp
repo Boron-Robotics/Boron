@@ -1,3 +1,4 @@
+#include "core/terrain/landscape.h"
 #include "starter_templates/build_helpers.h"
 #include "starter_templates/starter_templates.h"
 
@@ -22,7 +23,7 @@ void AddWall(core::ProjectData& p, const std::string& group, float x, float y, f
 
 }  // namespace
 
-// Drives around four walls to the other end of a closed yard.
+// Drives around four walls to the other end of a closed yard, among rocks.
 void MakeRoverMaze(core::ProjectData& p) {
     using core::EngineKind;
     using core::TriggerKind;
@@ -92,6 +93,9 @@ void MakeRoverMaze(core::ProjectData& p) {
         const float side = i % 2 ? 1.0f : -1.0f;
         AddWall(p, walls, -7.5f + 5 * static_cast<float>(i), side * 0.5f * kGap, kThin, kWide - 0.5f * kGap);
     }
+
+    // The walls keep the yard level. The rocks are around it.
+    core::ApplyLandscape(p, core::LandscapeKind::Rocky);
 
     WireBrain(p, {
         {core::kRobotId, "goal_dir"}, {core::kRobotId, "goal_dist"}, {"part_chassis", "velocity"},

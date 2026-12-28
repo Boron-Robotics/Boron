@@ -224,7 +224,7 @@ All Studio views assemble exclusively from these tested building blocks:
      * **When selected** it shows what it does. Thruster: the air it blows out of its nozzle at the most power it may give, as in Preview, and no arrow, because an arrow for the push points the other way than the nozzle and confuses. Hinge: its axis and an arc from `Lowest Angle` to `Highest Angle`, limits in red. Piston: how far it slides. Sensor: its rays, where they hit, the edge of what it sees, and the blind zone in red. The rays are tested against the same shapes as in the physics, at most 128 of them; with more, the Inspector says so. Training uses all.
      * A new sensor starts on the surface it looks out of.
    * **Content Browser**, docked under the 3D Viewport:
-     * Folder tree with item counts: `Imported`, `Engines`, `Sensors`, `Triggers`, `Environment`, `Blueprints`, `Checkpoints`. `Container` and `Robot` sit at the top level. Folders inside the project's `assets/` appear under `Imported`.
+     * Folder tree with item counts: `Imported`, `Engines`, `Sensors`, `Triggers`, `Environment`, `Terrains`, `Blueprints`, `Checkpoints`. `Container` and `Robot` sit at the top level. Folders inside the project's `assets/` appear under `Imported`.
      * `+ Import...`, `Save All`, `Grid` / `List`, back / forward / up, breadcrumbs, `Recursive` (off by default), search and a type filter. List columns sort.
      * Click selects, double-click adds to the scene (or opens a folder), and dragging places the asset in the 3D view or the Hierarchy. The tile's tooltip says where a double-click will add it.
      * **Double-click** adds under the row selected in the Hierarchy; with nothing, `Environment` or `Terrain` selected it adds at the top. Several double-clicks in a row add side by side, not inside each other. A new `Robot` or `Container` is filled by what comes next.
@@ -264,6 +264,7 @@ All Studio views assemble exclusively from these tested building blocks:
      * A ring on the ground shows size and soft edge, and the text at the mouse the height and slope there. The grid is finer while a brush is picked.
      * One stroke is one step for Undo. What stands on the ground moves along with it; what floats stays. The robot and loose objects rest on the highest ground below them, fixed objects follow the ground below their middle.
      * A click on the picked brush, `W`, `E`, `R`, or selecting anything else puts it away.
+     * **Ready-made terrains:** `Flat`, `Meadow`, `Desert`, `Rocky`, `Mountains` and `Moon`, each with its own ground colors. A double-click in the `Terrains` folder of the Content Browser, or a button in the Inspector, replaces the whole ground as one step for Undo. The map keeps its size. Starts, goals and wide objects such as walls get level ground, and everything keeps its height above it. They cannot be dragged into the scene.
      * **Map:** length, width and `Detail` (the distance between two points) change together with `Apply Size`. At most 1024 points along a side; above 512 a line warns that it needs more memory. Another line suggests a detail that fits the robot.
      * Not possible, because the ground is a grid of heights: caves, overhangs and exactly vertical walls. Use 3D objects for those.
    * **Building a robot** (app rules; the design files show the result, not every rule):
@@ -358,7 +359,7 @@ These are not decided. Keep the plan as written until they are.
 * **Preview Mode:** the app has no `Blueprint Preview` strip yet. It adds speed pills, `Follow`, `Rays`, motor sliders and a list of sensor values, which the design does not show.
 * **Ahead of the app:** the design also shows group boxes and custom code nodes, which are planned.
 * **Model files:** the app imports `.glb`, `.gltf`, `.obj` and `.stl`. The viewport shows the base colors and textures a model comes with; there are no controls to edit them. A missing texture or `.mtl` file is a warning in the dialog, not an error. `.stl` files store no units, so the dialog starts at millimetres and asks the user to check the size. They come in without colors, with +Z up; each solid of a text `.stl` is a separate piece, and a binary `.stl` is always one piece.
-* **Terrain size:** the design shows a `256×256` heightfield; new projects use `128×128`.
+* **Terrain size:** the design shows a `256×256` heightfield; new projects use `128×128`, and up to `255×255` with a ready-made terrain.
 
 ### B. Physical Feature Pin Catalog (Left Side of Blueprint)
 The Blueprint shows only the robot's data (parts, engines, sensors) plus goal direction and distance measured from the robot. Users choose which features go into training. Deleting the robot removes its inputs and outputs but keeps the network layers.

@@ -75,6 +75,28 @@ TEST_CASE("A starter can be trained as it comes") {
     }
 }
 
+TEST_CASE("Every starter has its own terrain, and what stands on it touches it") {
+    const TempFolder dir;
+    std::set<LandscapeKind> terrains;
+    for (const auto kind : {ProjectTemplateKind::StarterRcPlane, ProjectTemplateKind::GroundRoverMaze, ProjectTemplateKind::RocketLanding, ProjectTemplateKind::WalkingDuck, ProjectTemplateKind::RobotArm}) {
+        const ProjectData p = Starter(dir, kind);
+        CAPTURE(p.robot_name);
+        terrains.insert(p.landscape);
+        for (const auto& o : p.obstacles) {
+            const auto box = BoundsOf(p, o.id);
+            if (!box || !(o.name.starts_with("Wall") || o.name.starts_with("Tree") || o.name.starts_with("Table_Leg") || o.name == "Landing_Pad")) continue;
+            CAPTURE(o.name);
+            const float ground = TerrainHeightAt(p, 0.5f * (box->lo[0] + box->hi[0]), 0.5f * (box->lo[1] + box->hi[1]));
+            CHECK(box->lo[2] <= ground + 0.02f);
+            CHECK(box->lo[2] >= ground - 0.2f);
+        }
+        const Vec3 start = SpawnPose(p).pos;
+        CHECK(p.robot_pose.pos == start);
+        CHECK(std::abs(TerrainHeightAt(p, start[0], start[1])) < 0.01f);
+    }
+    CHECK(terrains.size() == 5);
+}
+
 TEST_CASE("A 3D model fits the parts of its starter") {
     const TempFolder dir;
     for (const auto kind : {ProjectTemplateKind::StarterRcPlane, ProjectTemplateKind::GroundRoverMaze, ProjectTemplateKind::RocketLanding, ProjectTemplateKind::WalkingDuck, ProjectTemplateKind::RobotArm}) {

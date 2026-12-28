@@ -81,10 +81,12 @@ std::optional<float> CellForRobot(const ProjectData& p);
 
 // ---- What stands on it ----
 // Keeps objects, triggers and the robot on the ground while its shape changes. What floats, or is stuck in something
-// else, stays where it is. Create it before the change, and call Follow() after each step.
+// else, stays where it is unless told otherwise. Create it before the change, and call Follow() after each step.
 class Standing {
 public:
-    explicit Standing(const ProjectData& p);
+    // What floats stays where it is, or keeps its height above the ground as well.
+    enum class Floating : uint8_t { Stays, Follows };
+    explicit Standing(const ProjectData& p, Floating floating = Floating::Stays);
     void Follow(ProjectData& p) const;
 
 private:

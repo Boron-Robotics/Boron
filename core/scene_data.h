@@ -51,6 +51,8 @@ struct Transform {
 };
 
 enum class ProxyShape : uint8_t { Box, Sphere, Capsule, Cylinder };
+// The ready-made terrain the ground was made from. It gives the ground its colors. See core/terrain/landscape.h.
+enum class LandscapeKind : uint8_t { Flat, Meadow, Desert, Rocky, Mountains, Moon };
 enum class TriggerKind : uint8_t { SpawnPoint, GoalZone, KillZone };
 enum class EngineKind : uint8_t { Thruster, Hinge, Piston };
 // DepthGrid: like a small depth camera, a distance for every cell of a grid. ObjectTracker: where one chosen thing is.
@@ -325,6 +327,7 @@ struct ProjectData {
     uint32_t terrain_height = 128;
     float terrain_cell_size = 1.0f;
     std::vector<float> terrain_heights;  // row-major, rows along +Y
+    LandscapeKind landscape = LandscapeKind::Flat;  // only for its colors
 
     SimulationSettings sim;
     std::vector<Container> containers;   // of the environment and of the robot

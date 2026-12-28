@@ -37,7 +37,7 @@ struct ContentFolder {
 };
 
 struct ContentItem {
-    enum class Opens : uint8_t { Place, Terrain, Blueprint, Checkpoint };
+    enum class Opens : uint8_t { Place, Terrain, Landscape, Blueprint, Checkpoint };
 
     std::string name;
     std::string type;
@@ -46,6 +46,8 @@ struct ContentItem {
     ImVec4 color;
     Opens opens = Opens::Place;
     int builtin = -1;        // index into the built-in asset list, or -1
+    core::LandscapeKind landscape = core::LandscapeKind::Flat;  // of a ready-made terrain
+    std::string about;       // what it is, for its tooltip
     std::string file;        // project-relative path, empty for built-ins
     std::string size_text = "Default";
     std::string modified_text = "Built-in";

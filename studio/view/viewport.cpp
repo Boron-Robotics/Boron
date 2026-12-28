@@ -86,7 +86,7 @@ void Viewport::ShowGrid(const core::ProjectData& p) {
 
 void Viewport::ShowGround(const core::ProjectData& p) {
     const core::GroundSize size = core::SizeOfGround(p);
-    if (terrain_ == 0 || size != terrain_size_ || terrain_cache_.size() != p.terrain_heights.size()) {
+    if (terrain_ == 0 || size != terrain_size_ || p.landscape != terrain_landscape_ || terrain_cache_.size() != p.terrain_heights.size()) {
         renderer_.Release(terrain_);
         terrain_ = renderer_.Upload(MakeTerrain(p));
     } else {
@@ -97,11 +97,12 @@ void Viewport::ShowGround(const core::ProjectData& p) {
         const auto last = std::mismatch(terrain_cache_.rbegin(), terrain_cache_.rend(), p.terrain_heights.rbegin()).first;
         const int from = std::max(0, row_of(static_cast<size_t>(first - terrain_cache_.begin())) - 1);
         const int to = std::min(static_cast<int>(p.terrain_height) - 1, row_of(static_cast<size_t>(terrain_cache_.rend() - last) - 1) + 1);
-        renderer_.Update(terrain_, static_cast<size_t>(from) * p.terrain_width, MakeTerrainRows(core::GroundView(p), from, to - from + 1));
+        renderer_.Update(terrain_, static_cast<size_t>(from) * p.terrain_width, MakeTerrainRows(core::GroundView(p), p.landscape, from, to - from + 1));
     }
     ShowGrid(p);
     terrain_cache_ = p.terrain_heights;
     terrain_size_ = size;
+    terrain_landscape_ = p.landscape;
 }
 
 void Viewport::BeginScene(const core::ProjectData& p, uint64_t revision, int view) {

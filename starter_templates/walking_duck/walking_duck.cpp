@@ -1,4 +1,6 @@
 #include "core/scene_ops.h"
+#include "core/terrain/landscape.h"
+#include "core/terrain/noise.h"
 #include "starter_templates/build_helpers.h"
 #include "starter_templates/starter_templates.h"
 
@@ -30,13 +32,23 @@ float DuckGround(float x, float y) {
     return 0;
 }
 
+// The lanes lie in a meadow.
 void MakeGround(core::ProjectData& p) {
     p.terrain_cell_size = kDuckCell;
-    const uint32_t width = p.terrain_width, height = p.terrain_height;
-    for (uint32_t y = 0; y < height; ++y) {
-        for (uint32_t x = 0; x < width; ++x) {
-            p.terrain_heights[static_cast<size_t>(y) * width + x] = DuckGround(kDuckCell * (static_cast<float>(x) - 0.5f * static_cast<float>(width - 1)),
-                                                                               kDuckCell * (static_cast<float>(y) - 0.5f * static_cast<float>(height - 1)));
+    const core::Ground coarse(p);
+    for (int iy = 0; iy < coarse.height; ++iy) for (int ix = 0; ix < coarse.width; ++ix) coarse.At(ix, iy) = DuckGround(coarse.XOf(ix), coarse.YOf(iy));
+    // The meadow has more points. Between its own ones a lane stays as it is, or its steps would get steeper.
+    const core::ProjectData lanes = p;
+    constexpr float kSide = 2 * kDuckLane, kEnd = kDuckGoal + 1.5f, kFade = 3;
+    constexpr core::LevelArea kLanes = {{kDuckStart - 1.5f, -kSide}, {kEnd + kFade, kSide}};
+    core::ApplyLandscape(p, core::LandscapeKind::Meadow, {&kLanes, 1});
+    const core::GroundView lane(lanes);
+    const core::Ground ground(p);
+    for (int iy = 0; iy < ground.height; ++iy) {
+        for (int ix = 0; ix < ground.width; ++ix) {
+            // Behind the goals they go down to the meadow.
+            const float x = ground.XOf(ix), y = ground.YOf(iy);
+            if (std::abs(y) < kSide) ground.At(ix, iy) += lane.HeightAt(x, y) * core::Ease((kEnd + kFade - x) / kFade);
         }
     }
 }

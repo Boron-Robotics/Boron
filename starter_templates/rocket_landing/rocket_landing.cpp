@@ -1,3 +1,4 @@
+#include "core/terrain/landscape.h"
 #include "starter_templates/build_helpers.h"
 #include "starter_templates/starter_templates.h"
 
@@ -69,6 +70,10 @@ void MakeRocketLanding(core::ProjectData& p) {
     auto& alt = AddSensorAt(p, "sens_altimeter", "Altimeter", core::SensorKind::Altimeter, "part_body", {0.3f, 0.2f, -1.52f}, {0, 90, 0});
     alt.num_rays = 1;
     alt.max_range = 60;
+
+    // A pad between dunes. Below every start the ground is level, so that they are all equally high.
+    constexpr core::LevelArea kPan = {{-16, -16}, {16, 16}};
+    core::ApplyLandscape(p, core::LandscapeKind::Desert, {&kPan, 1});
 
     WireBrain(p, {
         {core::kRobotId, "goal_dir"}, {core::kRobotId, "goal_dist"}, {"part_body", "velocity"}, {"part_body", "gyro"},

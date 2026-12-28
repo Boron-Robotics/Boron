@@ -1,30 +1,13 @@
-#include "core/scene_ops.h"
+#include "core/terrain/landscape.h"
 #include "starter_templates/build_helpers.h"
 #include "starter_templates/starter_templates.h"
 
-#include <algorithm>
-#include <cmath>
 #include <string>
 #include <utility>
 
 namespace boron::starter_templates {
 
 namespace {
-
-void MakeGround(core::ProjectData& p) {
-    const uint32_t width = p.terrain_width, height = p.terrain_height;
-    // Gentle valley flight corridor along +X with raised ridge walls on +/-Y
-    const float half_y = 0.5f * static_cast<float>(height);
-    for (uint32_t y = 0; y < height; ++y) {
-        const float ny = (static_cast<float>(y) - half_y) / std::max(1.0f, half_y);
-        for (uint32_t x = 0; x < width; ++x) {
-            const float nx = static_cast<float>(x) / std::max(1.0f, static_cast<float>(width));
-            const float valley_wall = 12.0f * std::pow(std::abs(ny), 2.4f);
-            const float rolling = 1.5f * std::sin(nx * 12.56637f) * std::abs(ny);
-            p.terrain_heights[static_cast<size_t>(y) * width + x] = valley_wall + rolling;
-        }
-    }
-}
 
 // A trunk of 6 m on the ground, with a crown that belongs to it.
 void AddTree(core::ProjectData& p, const std::string& group, int number, float x, float y) {
@@ -49,13 +32,12 @@ void AddTree(core::ProjectData& p, const std::string& group, int number, float x
 
 }  // namespace
 
-// Flies through a valley with trees, from one end to the other.
+// Flies through a mountain valley with trees, from one end to the other.
 void MakeRcPlane(core::ProjectData& p) {
     using core::EngineKind;
     using core::TriggerKind;
     p.template_id = "starter_rc_plane";
     p.robot_name = "RC_Plane_v1";
-    MakeGround(p);
     p.sim.base_wind = {-2.5f, 0.4f, 0.0f};
     p.sim.wind_gust_amplitude = 1.2f;
 
@@ -137,6 +119,7 @@ void MakeRcPlane(core::ProjectData& p) {
     alt.max_range = 30.0f;
     p.sensors = {fan, alt};
 
+    core::ApplyLandscape(p, core::LandscapeKind::Mountains);
     const std::string trees = AddGroup(p, "con_trees", "Trees");
     int number = 0;
     for (const auto& [x, y] : {std::pair{-15.f, 6.f}, {-4.f, -7.f}, {8.f, 4.f}, {18.f, -5.f}, {28.f, 8.f}}) {

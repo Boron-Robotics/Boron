@@ -1137,6 +1137,7 @@
             <div id="st-card-engine"></div>
             <div style="display:grid;gap:12px;"><div id="st-card-env"></div><div id="st-card-trainer"></div></div>
             <div id="st-card-terrain"></div>
+            <div id="st-card-landscape"></div>
             <div id="st-card-map"></div>
           </div>
         </article>
@@ -1178,7 +1179,7 @@
                 <button class="btn btn-sm btn-primary" onclick="toast('Import a .glb, .gltf, .obj or .stl model')">+ Import...</button>
                 <button class="cb-view-btn" onclick="this.classList.toggle('active')">Recursive</button>
                 <input class="input" placeholder="Search..." style="width:130px;height:24px;margin-left:auto;">
-                <select style="height:24px;"><option>All Types</option><option>Mesh</option><option>Robot</option><option>Container</option><option>Engine</option><option>Sensor</option><option>Trigger</option><option>Environment</option><option>Blueprint</option><option>Checkpoint</option></select>
+                <select style="height:24px;"><option>All Types</option><option>Mesh</option><option>Robot</option><option>Container</option><option>Engine</option><option>Sensor</option><option>Trigger</option><option>Environment</option><option>Terrain</option><option>Blueprint</option><option>Checkpoint</option></select>
               </div>
               <div style="display:flex;min-height:150px;">
                 <div style="width:205px;background:#171B22;border-right:1px solid var(--border);padding:6px;" id="story-cb-tree">
@@ -1236,7 +1237,7 @@
               <div style="height:118px;display:flex;align-items:center;justify-content:center;background:var(--bg-viewport);border-bottom:1px solid var(--border);"><svg width="64" height="64" style="color:var(--text-secondary);" role="img" aria-label="Boron"><use href="#boron-logo"/></svg></div>
               <div style="padding:9px 11px;">
                 <div style="font-weight:600;margin-bottom:3px;">Aerial RC Flight</div>
-                <div style="font-size:11px;color:var(--text-secondary);margin-bottom:6px;">RC plane flying through a forest</div>
+                <div style="font-size:11px;color:var(--text-secondary);margin-bottom:6px;">RC plane flying through a mountain valley</div>
                 <div style="display:flex;gap:4px;"><span class="chip">1 Thruster</span><span class="chip">3 Hinges</span><span class="chip chip-blue" style="margin-left:auto;">Starter</span></div>
               </div>
             </div>
@@ -1619,6 +1620,15 @@ function brushCard() {
     (brush === 'Flatten' ? chkRow('To an Exact Height', false) : '') + (brush === 'Roughen' ? numRow('Bump Size', 4, { min: 0.1, max: 200, smin: 0.1, smax: 20, unit: 'm' }) : '') +
     (brush === 'Stamp' ? selRow('Shape', ['Hill', 'Rock', 'Step', 'Ditch', 'Crater'], stamp).replace('<select', '<select onchange="stamp = this.value; showBrush()"') + numRow('Height', 2, { min: 0.01, max: 500, smin: 0.01, smax: 10, unit: 'm' }) + (square ? numRow('Turn', 0, { min: -180, max: 180, smin: -180, smax: 180, unit: 'deg' }) : '') : '') +
     '<div class="hint">' + BRUSHES[brush] + '</div>');
+}
+const LANDSCAPES = {
+  Flat: ['#8592A6', 'Level everywhere, like the floor of a workshop.'], Meadow: ['#8FBF5A', 'Wide, soft hills of grass.'],
+  Desert: ['#E0B070', 'Sand dunes, gentle on one side and steep on the other.'], Rocky: ['#B98F72', 'Uneven ground with rocks to go around.'],
+  Mountains: ['#6FAE8A', 'A winding valley between two rows of peaks.'], Moon: ['#C9CBD1', 'Grey dust with craters of every size.']
+};
+function landscapeCard() {
+  return card('Ready-Made Terrains', '<div class="btn-grid">' + Object.keys(LANDSCAPES).map(n => '<button class="btn btn-sm">' + n + '</button>').join('') + '</div>' +
+    '<div class="hint">Replaces the whole ground. Starts, goals and wide objects stay on level ground. Undo brings the old ground back.</div>');
 }
 function mapCard() {
   return card('Map', numRow('Length (X)', 127, { min: 1, max: 10000, unit: 'm' }) + numRow('Width (Y)', 127, { min: 1, max: 10000, unit: 'm' }) + numRow('Detail', 1, { min: 0.05, max: 10, unit: 'm' }) + valRow('Points', '128 x 128') +
@@ -2065,6 +2075,7 @@ fill('st-card-sensor', sensorCard('Doppler_Radar'));
 fill('st-card-engine', engineCard('Elevator'));
 fill('st-card-env', envCard());
 fill('st-card-terrain', brushCard());
+fill('st-card-landscape', landscapeCard());
 fill('st-card-map', mapCard());
 document.getElementById('hud-terrain').innerHTML = icon('mountain', 'currentColor', 14);
 fill('st-card-trainer', trainerCard());

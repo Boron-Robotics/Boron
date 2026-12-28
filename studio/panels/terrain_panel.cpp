@@ -2,6 +2,7 @@
 
 #include "core/text.h"
 #include "studio/terrain/brush_looks.h"
+#include "studio/terrain/landscape_looks.h"
 #include "studio/ui/components.h"
 #include "studio/view/tools.h"
 
@@ -34,6 +35,16 @@ void BrushCard(Editor& ed) {
         if (look.edge) PropertyNumber("edge", Word("terrain.edge"), &b.edge, {.min = 0, .max = 100, .slider_min = 0, .slider_max = 100, .unit = "%"});
         if (look.rows) look.rows(b);
         Paragraph(TextVariant::Label, TextTone::Disabled, on ? Word(look.hint) : Word("terrain.pick"));
+    });
+}
+
+void LandscapeCard(Editor& ed) {
+    CardBox("##landscape", Word("landscape.card"), [&] {
+        std::vector<const char*> names;
+        for (const auto* look : AllLandscapeLooks()) names.push_back(Word(look->name));
+        if (const int clicked = ButtonGrid("landscapes", names, 3, -1); clicked >= 0) UseLandscape(ed, static_cast<core::LandscapeKind>(clicked));
+        Gap(tokens::SpaceSm);
+        Paragraph(TextVariant::Label, TextTone::Disabled, Word("landscape.card_hint"));
     });
 }
 
@@ -71,6 +82,7 @@ void MapCard(Editor& ed) {
 
 void RenderTerrainPanel(Editor& ed) {
     BrushCard(ed);
+    LandscapeCard(ed);
     MapCard(ed);
 }
 

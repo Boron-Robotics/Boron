@@ -45,7 +45,8 @@ TEST_CASE("Core BuildInfo and Project Serializer round-trip cleanly") {
     CHECK(loaded.sim.brain_hz == 50u);
     CHECK(loaded.engines.size() == 5u);
     CHECK(loaded.sensors.size() == 2u);
-    CHECK(loaded.terrain_heights.size() == 128u * 128u);
+    CHECK(loaded.terrain_heights == created.terrain_heights);
+    CHECK(loaded.landscape == created.landscape);
 
     std::error_code ec;
     std::filesystem::remove_all(temp_dir, ec);

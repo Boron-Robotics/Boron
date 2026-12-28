@@ -35,7 +35,7 @@ MeshData MakeCylinder();
 MeshData MakeCone();
 MeshData MakeTerrain(const core::ProjectData& project);
 // Its vertices of these rows only. A row is as many as the ground has points along X.
-std::vector<Vertex> MakeTerrainRows(const core::GroundView& ground, int first, int count);
+std::vector<Vertex> MakeTerrainRows(const core::GroundView& ground, core::LandscapeKind landscape, int first, int count);
 // A grid draped over the ground: every 8 cells, brighter every 32. `fine` shows its shape better, for the brushes. Two ends
 // for each line.
 std::vector<Vertex> MakeTerrainGrid(const core::GroundView& ground, bool fine);

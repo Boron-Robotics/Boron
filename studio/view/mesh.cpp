@@ -1,5 +1,7 @@
 #include "studio/view/mesh.h"
 
+#include "studio/terrain/landscape_looks.h"
+
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -149,7 +151,9 @@ std::vector<Vertex> MakeTerrainGrid(const core::GroundView& g, bool fine) {
     return out;
 }
 
-std::vector<Vertex> MakeTerrainRows(const core::GroundView& g, int first, int count) {
+std::vector<Vertex> MakeTerrainRows(const core::GroundView& g, core::LandscapeKind landscape, int first, int count) {
+    const auto color = LookOf(landscape).ground;
+    const float half = 0.5f * std::min(g.LengthX(), g.LengthY());
     std::vector<Vertex> out;
     if (!g) return out;
     out.reserve(static_cast<size_t>(count) * static_cast<size_t>(g.width));
@@ -158,8 +162,7 @@ std::vector<Vertex> MakeTerrainRows(const core::GroundView& g, int first, int co
             Vertex v;
             v.pos = {g.XOf(x), g.YOf(y), g.At(x, y)};
             v.normal = glm::normalize(glm::vec3(g.At(x - 1, y) - g.At(x + 1, y), g.At(x, y - 1) - g.At(x, y + 1), 2 * g.cell));
-            const float t = std::clamp(v.pos.z / 14.0f, 0.0f, 1.0f);
-            v.rgba = PackColor(glm::mix(glm::vec3(0.20f, 0.235f, 0.29f), glm::vec3(0.34f, 0.39f, 0.47f), t));
+            v.rgba = PackColor(color({v.pos, v.normal.z, half, g.cell}));
             out.push_back(v);
         }
     }
@@ -170,7 +173,7 @@ MeshData MakeTerrain(const core::ProjectData& p) {
     MeshData m;
     const core::GroundView g(p);
     if (!g) return m;
-    m.vertices = MakeTerrainRows(g, 0, g.height);
+    m.vertices = MakeTerrainRows(g, p.landscape, 0, g.height);
     m.indices.reserve(static_cast<size_t>(g.width - 1) * static_cast<size_t>(g.height - 1) * 6);
     for (int y = 0; y + 1 < g.height; ++y) {
         for (int x = 0; x + 1 < g.width; ++x) {

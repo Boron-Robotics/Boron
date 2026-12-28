@@ -82,7 +82,7 @@ std::optional<float> CellForRobot(const ProjectData& p) {
     return out;
 }
 
-Standing::Standing(const ProjectData& p) {
+Standing::Standing(const ProjectData& p, Floating floating) {
     const GroundView ground(p);
     if (!ground) return;
     const auto add = [&](const std::string& id, const Box& box, bool rests) {
@@ -91,7 +91,7 @@ Standing::Standing(const ProjectData& p) {
         item.rests = rests;
         item.ground = GroundBelow(ground, item);
         const float slack = std::max(0.02f, 0.05f * (box.hi[2] - box.lo[2]));
-        if (box.lo[2] > highest + slack || box.hi[2] < item.ground) return;
+        if ((box.lo[2] > highest + slack && floating == Floating::Stays) || box.hi[2] < item.ground) return;
         item.z = EntityFrame(p, id)->pos[2];
         items_.push_back(std::move(item));
     };

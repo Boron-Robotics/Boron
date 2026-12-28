@@ -28,6 +28,9 @@ BORON_SAVED_KIND(EngineKind, AllEngineSpecs, kind)
 BORON_SAVED_KIND(SensorKind, AllSensorSpecs, kind)
 #undef BORON_SAVED_KIND
 
+NLOHMANN_JSON_SERIALIZE_ENUM(LandscapeKind, {
+    {LandscapeKind::Flat, "Flat"}, {LandscapeKind::Meadow, "Meadow"}, {LandscapeKind::Desert, "Desert"},
+    {LandscapeKind::Rocky, "Rocky"}, {LandscapeKind::Mountains, "Mountains"}, {LandscapeKind::Moon, "Moon"}})
 NLOHMANN_JSON_SERIALIZE_ENUM(RollKind, {
     {RollKind::None, "None"}, {RollKind::X, "X"}, {RollKind::Y, "Y"}, {RollKind::Z, "Z"}, {RollKind::Free, "Free"}})
 NLOHMANN_JSON_SERIALIZE_ENUM(TouchRule, {
@@ -101,6 +104,7 @@ json ProjectToJson(const ProjectData& p) {
             {"width", p.terrain_width},
             {"height", p.terrain_height},
             {"cell_size", p.terrain_cell_size},
+            {"landscape", p.landscape},
         }},
         {"gravity", p.sim.gravity},
         {"base_wind", p.sim.base_wind},
@@ -201,6 +205,7 @@ bool ProjectFromJson(const json& doc, ProjectData& out_project, std::string& out
         Read(t, "width", p.terrain_width);
         Read(t, "height", p.terrain_height);
         Read(t, "cell_size", p.terrain_cell_size);
+        Read(t, "landscape", p.landscape);
         p.terrain_width = std::clamp(p.terrain_width, 2u, 4096u);
         p.terrain_height = std::clamp(p.terrain_height, 2u, 4096u);
         p.terrain_cell_size = std::max(0.05f, p.terrain_cell_size);

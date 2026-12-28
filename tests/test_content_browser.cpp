@@ -60,6 +60,8 @@ TEST_CASE("Content Browser groups built-in assets and project files into folders
     CHECK(Names(b) == Strings{"Hinge_Engine", "Piston_Engine", "Thruster_Engine"});
     b.Open("Content/Triggers");
     CHECK(b.VisibleItems().size() == 3);
+    b.Open("Content/Terrains");
+    CHECK(Names(b) == Strings{"Desert", "Flat", "Meadow", "Moon", "Mountains", "Rocky"});
     b.Open("Content/Checkpoints");
     CHECK(Names(b) == Strings{"best.pt"});
 
@@ -89,7 +91,7 @@ TEST_CASE("Content Browser groups built-in assets and project files into folders
 TEST_CASE("Content Browser navigation, search and type filter") {
     ContentBrowser b;
     CHECK(!b.recursive);  // off until the user turns it on
-    CHECK(b.VisibleFolders().size() == 7);
+    CHECK(b.VisibleFolders().size() == 8);
     b.Open("Content/Sensors");
     b.Open("Content/Engines");
     b.Back();

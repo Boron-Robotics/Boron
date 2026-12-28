@@ -48,7 +48,9 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   ├── terrain/                  # The ground (see "Terrain" below)
 │   │   ├── ground.h              # Reading and changing its heights, its size, and what stands on it
 │   │   ├── brush.h, brushes/     # A stroke with a brush, and one file per brush
-│   │   └── stamps.h              # The shapes of the Stamp brush
+│   │   ├── stamps.h              # The shapes of the Stamp brush
+│   │   ├── landscape.h, landscapes/  # Ready-made ground for a whole map, one file each
+│   │   └── noise.h, scatter.h    # Natural bumps, and things strewn over the ground
 │   ├── engine_control.h          # What an engine is told: power or position, limits, engines that follow others
 │   ├── scene_data.h              # Authoritative 1-scene structs (terrain, props, triggers, parts, aero, engines, sensors, blueprint, sim/train settings)
 │   ├── scene_compiler.h          # Studio Scene -> MuJoCo mjSpec -> mjModel (mjsSite mounts, part CoM/inertia, geomgroup masks)
@@ -97,7 +99,7 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   ├── autosave.h                # Safety copy of unsaved changes, in Boron's own folder: two copies in turn, a lock per open project
 │   ├── components/               # What the studio shows of every kind, one file per sensor and engine: icon, texts, Inspector rows, drawing
 │   │   └── assets.h              # The built-in assets of the Content Browser, made from those
-│   ├── terrain/                  # brush_looks.h: name, settings and ring of every brush. terrain_tool.h: the mouse
+│   ├── terrain/                  # brush_looks.h: name, settings and ring of every brush. landscape_looks.h: name and ground colors of every ready-made terrain. terrain_tool.h: the mouse
 │   ├── view/tools.h              # The tools of the 3D view: toolbar, keys, and what the mouse does. One line each
 │   ├── view/pen.h                # What components draw with: lines, arrows, basic meshes
 │   ├── view/renderer.h           # SDL_GPU mesh, heightfield transfer-buffer updates, CoM/lift/thrust HUD, wind, flight trail, sensor rays/cones
@@ -197,7 +199,14 @@ To add a sensor or an engine:
 
 **A new editor in the 3D view** is a `ViewTool` with one function, `Frame()`, and a line in `studio/view/tools.cpp` with its icon, key and text. It gets the ray under the mouse and a `Pen` to draw with. Its settings go into a panel of their own, like `studio/panels/terrain_panel.h`.
 
-`tests/test_terrain.cpp` runs every brush and stamp in the lists. Anything else that changes the ground, such as finished terrains, goes through `Ground` and `Standing` too.
+**A new ready-made terrain** (`Flat`, `Meadow`, `Desert`, `Rocky`, `Mountains`, `Moon`; a *landscape* in the code) needs:
+1. A kind at the end of `LandscapeKind` in `core/scene_data.h` and its saved name in `scene_json.cpp`.
+2. A file in `core/terrain/landscapes/` with one function: the height at a point, sized by the map and the robot. `meadow.cpp` is the shortest example. `Scatter` strews things such as rocks and craters.
+3. A line in the list in `landscape.cpp`, one in `landscape_looks.cpp` (name, hint, icon color, and the color of a point of the ground), its texts and `CMakeLists.txt`.
+
+`ApplyLandscape()` does the rest: level ground below starts, goals and wide objects, the start at height 0, everything keeps its height above the ground, and at least about 200 points along the longer side. The starters call it too, with more level ground where they need it. The project saves the heights and, as `landscape`, which one it was made from. That only gives the colors: an old project without it is `Flat`, and no brain depends on it.
+
+`tests/test_terrain.cpp` runs every brush, stamp and ready-made terrain in the lists. Anything else that changes the ground goes through `Ground` and `Standing` too.
 
 ### B. Distilled UE4-Style 3D Studio, Precision Rigging & Settings (`view/viewport.h`, `view/renderer.h`, `scene_panels.h`, `content_browser.h`)
 * **App State Machine:** `Launcher` $\rightarrow$ **`Edit Mode`** (MuJoCo off, 60 FPS authoring) | **`Preview Mode`** (1 real-time `mjData` fork at 60 FPS) | **`Train Mode`** ($N$ background worker forks via subprocess + optional **watching** 1 to 8 robots by ID, replayed at normal speed).
