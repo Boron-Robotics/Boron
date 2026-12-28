@@ -7,6 +7,9 @@
 
 # Boron
 
+![Status: alpha](https://img.shields.io/badge/status-alpha-orange)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+
 ### Bring your 3D model. Train its brain. On the computer you already have.
 
 Boron is a desktop studio for engineers who build machines that move.<br>
@@ -15,8 +18,6 @@ Do it yourself or together with your AI agent, and see every step it takes.<br>
 No robot code to write, and no high-end GPU to buy.
 
 **macOS · Windows · Linux**
-
-**Early alpha (v0.1.0).** Works well on macOS. Windows and Linux fixes are on the way.
 
 [AI agents](#work-side-by-side-with-your-ai-agent) · [How it works](#how-it-works) · [Terrains](#give-it-a-world-to-learn-in) · [Motor agnostic](#motor-agnostic-by-design) · [Under the hood](#under-the-hood) · [Build it](#build-it)
 
