@@ -28,6 +28,16 @@ BEST_AFTER = 20       # episodes, before a score means anything
 BROKEN = "The network broke while learning. Try a lower Learn Rate. Earlier checkpoints are still good."
 
 
+def patiently(change, *files):
+    """Windows refuses to replace or remove a file while Boron reads it, which takes a moment at most."""
+    for _ in range(40):
+        try:
+            return change(*files)
+        except PermissionError:
+            time.sleep(0.025)
+    return change(*files)
+
+
 class Pipe:
     def __init__(self):
         self.source = sys.stdin.buffer
@@ -176,7 +186,7 @@ class Learner:
         best = os.path.join(self.set["run"], "best.pt")
         if os.path.exists(best):
             name = "best_until_%06d.pt" % self.updates
-            os.replace(best, os.path.join(self.set["run"], name))
+            patiently(os.replace, best, os.path.join(self.set["run"], name))
             self.keep_scores({name: self.scores().get("best.pt")})
 
     def save(self, episodes, score):
@@ -197,7 +207,7 @@ class Learner:
                 self.keep_scores({f: [self.updates, score] for f in ([name, "best.pt"] if better else [name])})
             old = sorted(f for f in os.listdir(run) if f.startswith("update_") and f.endswith(".pt"))
             for f in old[:-KEEP]:
-                os.remove(os.path.join(run, f))
+                patiently(os.remove, os.path.join(run, f))
         except (OSError, RuntimeError) as error:
             return {"save_error": "The last checkpoint could not be saved: %s" % error}
         self.saved_at = self.updates
@@ -221,14 +231,14 @@ class Learner:
             known = {f: v for f, v in {**self.scores(), **more}.items() if v and os.path.exists(os.path.join(run, f))}
             with open(os.path.join(run, "scores.json.tmp"), "w", encoding="utf-8") as f:
                 json.dump(known, f)
-            os.replace(os.path.join(run, "scores.json.tmp"), os.path.join(run, "scores.json"))
+            patiently(os.replace, os.path.join(run, "scores.json.tmp"), os.path.join(run, "scores.json"))
         except OSError:
             pass  # the checkpoints themselves are safe
 
     @staticmethod
     def write(state, file):
         torch.save(state, file + ".tmp")
-        os.replace(file + ".tmp", file)
+        patiently(os.replace, file + ".tmp", file)
 
     def log(self, episodes, score, goals, info):
         """One line per update, for curves."""

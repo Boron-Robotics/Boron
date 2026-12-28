@@ -4,6 +4,7 @@
 #include "core/text.h"
 #include "core/training_check.h"
 
+#include <cerrno>
 #include <chrono>
 #include <ctime>
 #include <fstream>
@@ -13,6 +14,11 @@
 namespace boron::core {
 
 namespace {
+
+// Windows refuses to replace a file while another program reads it, and to read one while it is being replaced. Both
+// take a moment at most.
+constexpr int kTries = 20;
+constexpr auto kPause = std::chrono::milliseconds(5);
 
 std::filesystem::path NewName(std::filesystem::path file) { return file += ".tmp"; }
 
@@ -33,10 +39,9 @@ bool WriteNew(const std::filesystem::path& file, std::string_view bytes, std::st
 }
 
 bool PutInPlace(const std::filesystem::path& file, std::string& out_error) {
-    // Windows refuses while another program is reading the file, which takes a moment at most.
     std::error_code ec;
-    for (int attempt = 0; attempt < 20; ++attempt) {
-        if (attempt > 0) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    for (int attempt = 0; attempt < kTries; ++attempt) {
+        if (attempt > 0) std::this_thread::sleep_for(kPause);
         std::filesystem::rename(NewName(file), file, ec);
         if (!ec) return true;
     }
@@ -49,7 +54,15 @@ bool ReplaceFile(const std::filesystem::path& file, std::string_view bytes, std:
 }
 
 bool ReadFile(const std::filesystem::path& file, std::string& out_bytes, std::string& out_error) {
+    errno = 0;
     std::ifstream in(file, std::ios::binary);
+#if defined(_WIN32)
+    for (int attempt = 1; attempt < kTries && !in.is_open() && errno == EACCES; ++attempt) {
+        std::this_thread::sleep_for(kPause);
+        errno = 0;
+        in.open(file, std::ios::binary);
+    }
+#endif
     if (in.is_open()) out_bytes.assign(std::istreambuf_iterator<char>(in), {});
     if (!in.is_open() || in.bad()) {
         out_error = "Could not read " + file.string();

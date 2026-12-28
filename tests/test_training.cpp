@@ -281,6 +281,33 @@ TEST_CASE("A training whose folder is deleted ends") {
 }
 #endif
 
+TEST_CASE("A file can be read at any time while it is replaced again and again") {
+    const TempFolder dir;
+    const fs::path file = dir.path / "status.json";
+    std::string err;
+    const auto text = [](int i) { return std::string(3000, static_cast<char>('a' + i % 26)); };
+    REQUIRE(ReplaceFile(file, text(0), err));
+    std::atomic<bool> done{false};
+    std::atomic<int> not_replaced{0};
+    std::thread writer([&] {
+        std::string why;
+        for (int i = 1; i <= 2000; ++i) not_replaced += !ReplaceFile(file, text(i), why);
+        done = true;
+    });
+    int refused = 0, wrong = 0, reads = 0;
+    for (std::string bytes; !done; ++reads) {
+        refused += !ReadFile(file, bytes, err);
+        wrong += bytes.size() != 3000 || bytes.front() != bytes.back();  // never half of one and half of the other
+        std::this_thread::yield();
+    }
+    writer.join();
+    CHECK(refused == 0);
+    CHECK(wrong == 0);
+    CHECK(not_replaced == 0);
+    CHECK(reads > 10);
+    CHECK_FALSE(ReadFile(dir.path / "none", err, err));
+}
+
 TEST_CASE("A training that cannot run says why") {
     const TempFolder dir;
     ProjectData p = Rover(dir.path / "p", 1.0f);
