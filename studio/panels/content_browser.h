@@ -81,19 +81,17 @@ public:
     const std::vector<ContentFolder>& Folders() const noexcept { return folders_; }
     int CountIn(const std::string& folder) const;
 
-    // What the content area shows, after folder, search, type filter and sorting. Searching or
-    // filtering also looks inside subfolders.
+    // What the content area shows, after folder, search and sorting. Searching also looks
+    // inside subfolders, and finds types such as "engine" too.
     std::vector<ContentFolder> VisibleFolders() const;
     std::vector<ContentItem> VisibleItems() const;
 
     void SetSearch(std::string_view text);
-    void SetTypeFilter(std::string_view type);  // "" = all
     void SetSort(SortBy by, bool ascending) { sort_by_ = by; ascending_ = ascending; }
 
     // True while a tile here is what the user last clicked, so Delete must not reach the scene.
     bool HasKeyFocus() const noexcept { return key_focus_; }
 
-    bool recursive = false;
     bool list_view = false;
 
 private:
@@ -116,7 +114,6 @@ private:
     std::string selected_;
     std::string open_next_;  // folder to open once this frame's items are drawn
     char search_[96] = {};
-    int type_ = 0;
     SortBy sort_by_ = SortBy::Name;
     bool ascending_ = true;
     bool key_focus_ = false;

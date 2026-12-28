@@ -9,7 +9,6 @@
 
 #include <map>
 #include <algorithm>
-#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -37,13 +36,6 @@ namespace {
 constexpr const char* kRoot = kContentRoot;
 constexpr const char* kImported = "Content/Imported";
 constexpr const char* kTerrains = "Content/Terrains";
-
-const std::array<const char*, 11>& Types() {
-    static const std::array<const char*, 11> kTypes = {
-        Word("content.all_types"), Word("field.mesh"), Word("entity.robot"), Word("entity.container"), Word("entity.engine"), Word("entity.sensor"),
-        Word("entity.trigger"), Word("entity.environment"), Word("entity.terrain"), Word("entity.blueprint"), Word("entity.checkpoint")};
-    return kTypes;
-}
 
 const std::vector<ContentFolder>& FixedFolders() {
     static const std::vector<ContentFolder> kFolders = {
@@ -314,7 +306,6 @@ int ContentBrowser::CountIn(const std::string& folder) const {
 void ContentBrowser::Show(const std::string& folder) {
     if (folder != folder_) selected_.clear();
     folder_ = folder;
-    if (folder != kRoot) recursive = false;
     // Make sure the tree shows it.
     std::erase_if(collapsed_, [&](const std::string& c) { return c != folder && Inside(folder, c); });
 }
@@ -350,7 +341,6 @@ void ContentBrowser::Reveal(std::string_view file) {
     if (it == items_.end()) return;
     const std::string folder = it->folder, key = it->Key();
     SetSearch("");
-    type_ = 0;
     Open(folder);
     selected_ = key;
 }
@@ -361,16 +351,8 @@ void ContentBrowser::SetSearch(std::string_view text) {
     search_[n] = '\0';
 }
 
-void ContentBrowser::SetTypeFilter(std::string_view type) {
-    type_ = 0;
-    for (size_t i = 1; i < Types().size(); ++i) {
-        if (type == Types()[i]) type_ = static_cast<int>(i);
-    }
-}
-
 std::vector<ContentFolder> ContentBrowser::VisibleFolders() const {
     std::vector<ContentFolder> out;
-    if (type_ != 0) return out;
     const std::string q = Lower(search_);
     for (const auto& f : folders_) {
         const bool here = q.empty() ? f.Parent() == folder_ : f.path != folder_ && Inside(f.path, folder_);
@@ -381,11 +363,10 @@ std::vector<ContentFolder> ContentBrowser::VisibleFolders() const {
 
 std::vector<ContentItem> ContentBrowser::VisibleItems() const {
     const std::string q = Lower(search_);
-    const bool deep = recursive || !q.empty() || type_ != 0;
+    const bool deep = !q.empty();
     std::vector<ContentItem> out;
     for (const auto& i : items_) {
         if (!(deep ? Inside(i.folder, folder_) : i.folder == folder_)) continue;
-        if (type_ != 0 && i.type != Types()[static_cast<size_t>(type_)]) continue;
         if (Lower(i.name).find(q) == std::string::npos && Lower(i.type).find(q) == std::string::npos) continue;
         out.push_back(i);
     }
@@ -509,7 +490,7 @@ void ContentBrowser::RenderToolbar() {
     if (nav(">", history_at_ + 1 < history_.size(), Word("content.forward"))) Forward();
     if (nav("^", folder_ != kRoot, Word("content.up"))) Up();
 
-    // On a narrow window the path keeps only its last part, then search and filter shrink.
+    // On a narrow window the path keeps only its last part, then the search shrinks.
     std::vector<std::string> parts, paths;
     for (size_t at = 0; at != std::string::npos;) {
         const size_t slash = folder_.find('/', at);
@@ -519,30 +500,16 @@ void ContentBrowser::RenderToolbar() {
     }
     float path_w = 14;
     for (const auto& s : parts) path_w += MeasureText(TextVariant::MonoValue, s).x + 16;
-    const float rec_w = MeasureText(TextVariant::Control, Word("content.recursive")).x + 16;
     const float right = bar.Right() - tokens::SpaceMd;
-    const bool narrow = ImGui::GetCursorScreenPos().x + path_w + rec_w + 250 + kGap * 3 > right;
+    const bool narrow = ImGui::GetCursorScreenPos().x + path_w + 140 + kGap > right;
     const size_t shown = narrow ? 1 : parts.size();
     const int crumb = Breadcrumbs("##crumbs", std::span(parts).last(shown), kH);
     if (crumb >= 0) Open(paths[parts.size() - shown + static_cast<size_t>(crumb)]);
     ImGui::SameLine(0, kGap);
-    if (Button(Word("content.recursive"), {.variant = recursive ? ButtonVariant::Primary : ButtonVariant::Secondary, .size = ButtonSize::Sm,
-                             .height = kH, .tooltip = Word("content.recursive_tip")})) {
-        recursive = !recursive;
-    }
-    ImGui::SameLine(0, kGap);
-
     const float left = ImGui::GetCursorScreenPos().x;
-    const float room = right - left - kGap;
-    const float filter_w = narrow ? std::clamp(room * 0.5f, 50.0f, 112.0f) : 112.0f;
-    const float search_w = std::clamp(room - filter_w, 50.0f, 136.0f);
-    ImGui::SetCursorScreenPos(ImVec2(std::max(left, right - filter_w - kGap - search_w), bar.CenterY(ImGui::GetFrameHeight())));
+    const float search_w = std::clamp(right - left, 50.0f, 220.0f);
+    ImGui::SetCursorScreenPos(ImVec2(std::max(left, right - search_w), bar.CenterY(ImGui::GetFrameHeight())));
     SearchInput("##search", Word("content.search"), search_, sizeof(search_), search_w);
-    ImGui::SameLine(0, kGap);
-    ImGui::PushFont(ResolveFont(TextVariant::MonoValue));
-    ImGui::SetNextItemWidth(filter_w);
-    ImGui::Combo("##type", &type_, Types().data(), static_cast<int>(Types().size()), static_cast<int>(Types().size()));
-    ImGui::PopFont();
     ImGui::SetCursorScreenPos(bar.Below());
 }
 
@@ -584,7 +551,7 @@ void ContentBrowser::RenderList(Editor& ed) {
     if (ImGui::BeginTable("##list", 5, ImGuiTableFlags_ScrollY | ImGuiTableFlags_Sortable | ImGuiTableFlags_BordersInnerH |
                                            ImGuiTableFlags_Resizable | ImGuiTableFlags_NoSavedSettings | ImGuiTableFlags_SizingStretchProp)) {
         ImGui::TableSetupScrollFreeze(0, 1);
-        ImGui::TableSetupColumn(Word("field.name"), ImGuiTableColumnFlags_DefaultSort, 2.2f);
+        ImGui::TableSetupColumn(Word("field.name"), ImGuiTableColumnFlags_DefaultSort, 3.2f);
         ImGui::TableSetupColumn(Word("content.type"), 0, 1.0f);
         ImGui::TableSetupColumn(Word("field.folder"), 0, 1.7f);
         ImGui::TableSetupColumn(Word("content.size"), 0, 0.9f);
@@ -599,12 +566,14 @@ void ContentBrowser::RenderList(Editor& ed) {
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
             const ImVec2 at = ImGui::GetCursorScreenPos();
+            const float room = ImGui::GetContentRegionAvail().x - 14;
             ImGui::Selectable(("##" + key).c_str(), selected_ == key,
                               ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowDoubleClick);
             const float mid = std::floor(at.y + ImGui::GetTextLineHeight() * 0.5f);
             ImDrawList* dl = ImGui::GetWindowDrawList();
             dl->AddRectFilled(ImVec2(at.x, mid - 4), ImVec2(at.x + 8, mid + 4), ToImU32(dimmed ? tokens::TextDisabled : color), 1.0f);
-            dl->AddText(ImVec2(at.x + 14, at.y), ToImU32(dimmed ? tokens::TextDisabled : tokens::TextPrimary), name.c_str());
+            dl->AddText(ImVec2(at.x + 14, at.y), ToImU32(dimmed ? tokens::TextDisabled : tokens::TextPrimary),
+                        FitBothEnds(TextVariant::MonoValue, name, room).c_str());
         };
         const auto cell = [](const std::string& text) {
             ImGui::TableNextColumn();
@@ -662,7 +631,7 @@ void ContentBrowser::Render(Editor& ed, const std::function<void()>& on_import) 
     ImGui::BeginChild((folder_ + (list_view ? "##list" : "##grid")).c_str(), ImVec2(0, 0), ImGuiChildFlags_AlwaysUseWindowPadding);
     ImGui::PopStyleVar();
     if (VisibleFolders().empty() && VisibleItems().empty()) {
-        Text(TextVariant::Label, TextTone::Secondary, EmptyText(folder_, search_[0] != '\0' || type_ != 0));
+        Text(TextVariant::Label, TextTone::Secondary, EmptyText(folder_, search_[0] != '\0'));
     } else if (list_view) {
         RenderList(ed);
     } else {

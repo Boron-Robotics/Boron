@@ -172,6 +172,9 @@ void Paragraph(TextVariant variant, TextTone tone, std::string_view text);
 // One line of at most `max_w` pixels, shortened with "..." and then with the full text as tooltip.
 void ShortText(TextVariant variant, TextTone tone, std::string_view text, float max_w);
 
+// The text in at most `max_w` pixels, with "..." in its middle, for names whose end tells them apart: "2026-1...0012.pt".
+std::string FitBothEnds(TextVariant variant, std::string_view text, float max_w);
+
 // Vertical space between two items. Pass a tokens::Space value.
 void Gap(float height);
 
@@ -377,7 +380,7 @@ enum class AssetIcon : uint8_t {
 // The file in assets/icons that stands for an asset type.
 std::string_view AssetIconName(AssetIcon icon) noexcept;
 
-// Thumbnail, colour stripe, name and type. Long names are shortened with "...". `dimmed` is for
+// Thumbnail, colour stripe, name and type. Long names are shortened in the middle. `dimmed` is for
 // assets that cannot be added right now.
 bool AssetTile(
     const char* id,

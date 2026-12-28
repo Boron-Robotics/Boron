@@ -886,20 +886,7 @@
                   <button class="cb-nav-btn" id="cb-fwd" title="Forward" onclick="cbGoForward()">&gt;</button>
                   <button class="cb-nav-btn" id="cb-up" title="Up" onclick="cbGoUp()">^</button>
                   <div class="cb-crumbs" id="cb-crumbs"></div>
-                  <button class="cb-view-btn" id="cb-rec-btn" title="Also show what is inside subfolders" onclick="cbToggleRecursive()">Recursive</button>
-                  <input class="input" id="cb-search" placeholder="Search assets..." style="width:136px;height:22px;margin-left:auto;" oninput="cbRenderContent()">
-                  <select id="cb-type-filter" style="height:22px;" onchange="cbRenderContent()">
-                    <option value="all">All Types</option>
-                    <option value="Mesh">Mesh</option>
-                    <option value="Robot">Robot</option>
-                    <option value="Container">Container</option>
-                    <option value="Engine">Engine</option>
-                    <option value="Sensor">Sensor</option>
-                    <option value="Trigger">Trigger</option>
-                    <option value="Environment">Environment</option>
-                    <option value="Blueprint">Blueprint</option>
-                    <option value="Checkpoint">Checkpoint</option>
-                  </select>
+                  <input class="input" id="cb-search" placeholder="Search assets..." style="width:220px;height:22px;margin-left:auto;" oninput="cbRenderContent()">
                 </div>
                 <div class="cb-content" id="cb-content"></div>
               </div>
@@ -2655,7 +2642,7 @@ const CB_ASSETS = [
 function useLandscape(name) { toast('The ground is ' + name + ' now. Undo brings the old one back.'); }
 
 let cbFolder = 'Content', cbHist = ['Content'], cbHistIdx = 0;
-let cbRecursive = false, cbView = 'grid', cbSelected = '';
+let cbView = 'grid', cbSelected = '';
 let cbSortKey = 'name', cbSortAsc = true;
 
 function cbFolderCount(fid) {
@@ -2668,14 +2655,11 @@ function cbNav(fid, push) {
     cbHistIdx = cbHist.length - 1;
   }
   cbFolder = fid;
-  if (fid !== 'Content') cbRecursive = false;
-  document.getElementById('cb-rec-btn').classList.toggle('active', cbRecursive);
   cbRender();
 }
 function cbGoBack() { if (cbHistIdx > 0) { cbHistIdx--; cbNav(cbHist[cbHistIdx], false); } }
 function cbGoForward() { if (cbHistIdx < cbHist.length - 1) { cbHistIdx++; cbNav(cbHist[cbHistIdx], false); } }
 function cbGoUp() { const f = CB_FOLDERS.find(x => x.id === cbFolder); if (f && f.parent) cbNav(f.parent); }
-function cbToggleRecursive() { cbRecursive = !cbRecursive; document.getElementById('cb-rec-btn').classList.toggle('active', cbRecursive); cbRenderContent(); }
 function cbSetView(v) {
   cbView = v;
   document.getElementById('cb-view-grid').classList.toggle('active', v === 'grid');
@@ -2732,12 +2716,11 @@ function cbRender() {
 }
 function cbRenderContent() {
   const q = document.getElementById('cb-search').value.toLowerCase();
-  const tf = document.getElementById('cb-type-filter').value;
-  const deep = cbRecursive || q || tf !== 'all';  // searching and filtering always look inside subfolders
-  const subFolders = tf !== 'all' ? [] : CB_FOLDERS.filter(f => f.parent === cbFolder && (!q || f.name.toLowerCase().includes(q)));
+  const deep = q;  // searching always looks inside subfolders
+  const subFolders = CB_FOLDERS.filter(f => f.parent === cbFolder && (!q || f.name.toLowerCase().includes(q)));
   let assets = CB_ASSETS.filter(a => {
     const inF = deep ? (a.folder === cbFolder || a.folder.startsWith(cbFolder + '/')) : (a.folder === cbFolder);
-    return inF && (!q || a.name.toLowerCase().includes(q)) && (tf === 'all' || a.type === tf);
+    return inF && (!q || a.name.toLowerCase().includes(q) || a.type.toLowerCase().includes(q));
   });
   assets.sort((a, b) => (a[cbSortKey] || '').localeCompare(b[cbSortKey] || '') * (cbSortAsc ? 1 : -1));
 

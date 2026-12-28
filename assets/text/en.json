@@ -1004,7 +1004,6 @@
     "radar": "Doppler Radar"
   },
   "content": {
-    "all_types": "All Types",
     "folder": {
       "root": "Content",
       "imported": "Imported",
@@ -1040,8 +1039,6 @@
     "back": "Back",
     "forward": "Forward",
     "up": "Up one folder",
-    "recursive": "Recursive",
-    "recursive_tip": "Also show what is inside subfolders",
     "search": "Search assets...",
     "type": "Type",
     "size": "Size",

@@ -70,6 +70,7 @@ quit
 | 2.6 | C | Drag an engine onto the `Environment` | Refused, with a tooltip that says why |
 | 2.7 | C | Search in the Hierarchy and in the Content Browser, `Grid` / `List`, drag the top edge | Lists what matches; the height stays after reopening |
 | 2.8 | C | Drag the right edge of the Hierarchy far to the right and far to the left, open Preview, double-click the edge | It stops at both ends, long names show in full when it is wide, Preview has the same width, the double-click brings back the usual one |
+| 2.9 | C | Search `engine` from `Content`, then open `Checkpoints` of a trained project in `List` and `Grid` and hover a name | All engines are listed. The update number at the end of each name can be read, the tooltip has the full name |
 
 ## 3. 3D view, engines and sensors
 | # | Who | Do | Must happen |

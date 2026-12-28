@@ -354,6 +354,26 @@ void WrapLayout::Next(float width) {
 // ============================================================================
 // 1. Buttons & Viewport Tool Buttons
 // ============================================================================
+std::string FitBothEnds(TextVariant variant, std::string_view text, float max_w) {
+    if (MeasureText(variant, text).x <= max_w) return std::string(text);
+    const auto inside = [&](size_t i) { return i < text.size() && (static_cast<unsigned char>(text[i]) & 0xC0) == 0x80; };  // a UTF-8 character
+    size_t head = text.size() / 2, tail = head;
+    while (inside(head)) --head;
+    while (inside(tail)) ++tail;
+    std::string out = "...";
+    while (head > 0 || tail < text.size()) {
+        out = std::string(text.substr(0, head)) + "..." + std::string(text.substr(tail));
+        if (MeasureText(variant, out).x <= max_w) return out;
+        // The longer side gives way, the start first: the end says more.
+        if (head > 0 && head + 1 >= text.size() - tail) {
+            do --head; while (inside(head));
+        } else {
+            do ++tail; while (inside(tail));
+        }
+    }
+    return "...";
+}
+
 std::string ShortLabel(std::string_view label, const LabelLimit& limit) {
     const auto starts = [](char c) { return (static_cast<unsigned char>(c) & 0xC0) != 0x80; };  // of a UTF-8 character
     const auto length = [&](std::string_view text) { return static_cast<size_t>(std::count_if(text.begin(), text.end(), starts)); };
@@ -2142,7 +2162,7 @@ bool AssetTile(
     const float text_w = b.x - a.x - 12;
     const float name_y = thumb_y + 7;
     DrawTextShadowed(dl, TextVariant::MonoChip, ImVec2(a.x + 6, name_y), dimmed ? tokens::TextDisabled : tokens::TextPrimary,
-                     FitText(TextVariant::MonoChip, name, text_w), false);
+                     FitBothEnds(TextVariant::MonoChip, name, text_w), false);
     DrawTextShadowed(dl, TextVariant::Label, ImVec2(a.x + 6, name_y + MeasureText(TextVariant::MonoChip, "A").y + 2),
                      dimmed ? tokens::TextDisabled : tokens::TextSecondary, FitText(TextVariant::Label, type, text_w), false);
     return clicked;

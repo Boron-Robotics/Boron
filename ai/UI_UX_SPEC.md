@@ -225,13 +225,13 @@ All Studio views assemble exclusively from these tested building blocks:
      * A new sensor starts on the surface it looks out of.
    * **Content Browser**, docked under the 3D Viewport:
      * Folder tree with item counts: `Imported`, `Engines`, `Sensors`, `Triggers`, `Environment`, `Terrains`, `Blueprints`, `Checkpoints`. `Container` and `Robot` sit at the top level. Folders inside the project's `assets/` appear under `Imported`.
-     * `+ Import...`, `Save All`, `Grid` / `List`, back / forward / up, breadcrumbs, `Recursive` (off by default), search and a type filter. List columns sort.
+     * `+ Import...`, `Save All`, `Grid` / `List`, back / forward / up, breadcrumbs and search. List columns sort. Names that are too long are shortened in the middle, so the update number of a checkpoint stays readable; the tooltip has the full name.
      * Click selects, double-click adds to the scene (or opens a folder), and dragging places the asset in the 3D view or the Hierarchy. The tile's tooltip says where a double-click will add it.
      * **Double-click** adds under the row selected in the Hierarchy; with nothing, `Environment` or `Terrain` selected it adds at the top. Several double-clicks in a row add side by side, not inside each other. A new `Robot` or `Container` is filled by what comes next.
      * **Dragging into the Hierarchy** works for every asset: above, below or inside a row, or on the empty space for the environment. A closed row opens when a drag rests on it, and the list scrolls near its edges. Triggers stay out of the robot, and engines and sensors need an object in it; a tooltip says so.
      * **Dragging into the 3D view** keeps the drop point. The asset joins `Robot` or a `Container` only when that is what is selected.
      * Clicking the empty space in the Hierarchy selects nothing.
-     * App additions: resizable by its top edge (the height is remembered), List view also shows folders, and search and the type filter always look inside subfolders.
+     * App additions: resizable by its top edge (the height is remembered), List view also shows folders, and search always looks inside subfolders and also finds types, such as "engine".
    * **Hierarchy:**
      * Cmd-click (Ctrl on Windows and Linux) adds or removes a row, Shift-click selects every row in between, `Cmd/Ctrl+A` selects all listed rows and `Esc` selects nothing. In the 3D view, Shift- or Cmd/Ctrl-click does the same with objects. `Environment` and `Terrain` are only selected alone.
      * Everything selected is outlined in the 3D view, with one set of handles in the middle. It scales by one factor in all directions.

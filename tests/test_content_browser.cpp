@@ -71,7 +71,7 @@ TEST_CASE("Content Browser groups built-in assets and project files into folders
     REQUIRE(b.VisibleFolders().size() == 1);
     CHECK(b.VisibleFolders()[0].Name() == "props");
     CHECK(b.CountIn("Content/Imported") == 2);
-    b.recursive = true;
+    b.SetSearch(".glb");  // also in the folders inside
     CHECK(Names(b) == Strings{"Oak.glb", "Plane.glb"});
     b.SetSort(ContentBrowser::SortBy::Size, true);
     CHECK(Names(b) == Strings{"Plane.glb", "Oak.glb"});
@@ -88,9 +88,8 @@ TEST_CASE("Content Browser groups built-in assets and project files into folders
     CHECK(b.Folder() == "Content/Imported");
 }
 
-TEST_CASE("Content Browser navigation, search and type filter") {
+TEST_CASE("Content Browser navigation, and search") {
     ContentBrowser b;
-    CHECK(!b.recursive);  // off until the user turns it on
     CHECK(b.VisibleFolders().size() == 8);
     b.Open("Content/Sensors");
     b.Open("Content/Engines");
@@ -105,15 +104,14 @@ TEST_CASE("Content Browser navigation, search and type filter") {
     b.Open("Content/Nope");
     CHECK(b.Folder() == "Content");
 
-    CHECK(!b.recursive);
     CHECK(Names(b) == Strings{"Container", "Robot"});
-    b.SetSearch("RADAR");  // looks in subfolders even when Recursive is off
+    b.SetSearch("RADAR");  // looks in subfolders
     CHECK(Names(b) == Strings{"Doppler_Radar"});
     CHECK(b.VisibleFolders().empty());
-    b.SetSearch("");
-    b.SetTypeFilter("Engine");
+    b.SetSearch("engine");  // a type finds all of it
     CHECK(b.VisibleItems().size() == 3);
-    CHECK(b.VisibleFolders().empty());
+    b.SetSearch("");
+    CHECK(Names(b) == Strings{"Container", "Robot"});
 }
 
 TEST_CASE("Tiles select on click, add on double-click, and keep Delete away from the scene") {

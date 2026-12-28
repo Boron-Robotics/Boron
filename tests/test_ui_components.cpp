@@ -891,6 +891,27 @@ TEST_CASE("A control row centers controls of different heights") {
     CHECK(tall_min.x - small_max.x == 6);
 }
 
+TEST_CASE("Names shortened in the middle keep the end that tells them apart") {
+    using namespace boron::studio::ui;
+    boron::tests::HeadlessUiHarness ui;
+    ui.RunFrame([] {
+        const auto fit = [](std::string_view text, float w) { return FitBothEnds(TextVariant::MonoValue, text, w); };
+        const std::string_view a = "2026-12-28_13-29-40/update_000120.pt", b = "2026-12-28_13-29-40/update_000130.pt";
+        CHECK(fit(a, 1000) == a);
+        for (const float w : {90.0f, 120.0f, 180.0f}) {
+            const std::string s = fit(a, w);
+            CHECK(MeasureText(TextVariant::MonoValue, s).x <= w);
+            CHECK(s.starts_with("20"));
+            CHECK(s.ends_with("20.pt"));
+            CHECK(s != fit(b, w));
+        }
+        CHECK(fit(a, 1) == "...");
+        const std::string umlauts = fit("\u00c4\u00d6\u00dc\u00c4\u00d6\u00dc\u00c4\u00d6\u00dc\u00c4\u00d6\u00dc", 60);  // whole characters
+        CHECK((static_cast<unsigned char>(umlauts[umlauts.find("...") + 3]) & 0xC0) != 0x80);
+        CHECK(umlauts.find("...") % 2 == 0);
+    });
+}
+
 TEST_CASE("Long button labels are shortened, and keep the end that matters") {
     using boron::studio::ui::ShortLabel;
     CHECK(ShortLabel("Chassis Details", {}) == "Chassis Details");
