@@ -1,0 +1,50 @@
+# Builds Boron and runs its tests on macOS, Windows and Linux: at every push to main or ci, and from the
+# "Run workflow" button in the Actions tab, for any branch that has this file.
+name: Build
+
+on:
+  push:
+    branches: [main, ci]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push replaces the run of the one before it.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS, runner: macos-latest }
+          - { name: Windows, runner: windows-latest }
+          - { name: Linux, runner: ubuntu-24.04 }
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install what SDL needs
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+            libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols \
+            libdecor-0-dev libegl1-mesa-dev libgl1-mesa-dev libgles2-mesa-dev libdrm-dev libgbm-dev \
+            libdbus-1-dev libibus-1.0-dev libudev-dev
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        timeout-minutes: 30
+        run: ctest --test-dir build -C Release -R boron --output-on-failure
