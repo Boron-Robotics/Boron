@@ -43,18 +43,6 @@ std::string Values(size_t n) { return Say("connect_brain.detail.values", {{"coun
 // More than rounding: 1 % of the larger one.
 bool Differs(float a, float b) { return std::abs(a - b) > std::max(1e-4f, 0.01f * std::max(std::abs(a), std::abs(b))); }
 
-std::string KindName(EngineKind kind) { return Say(kind == EngineKind::Thruster ? "kind.thruster.name" : kind == EngineKind::Hinge ? "kind.hinge.name" : "kind.piston.name"); }
-std::string AKind(EngineKind kind) { return Say(kind == EngineKind::Thruster ? "kind.thruster.a" : kind == EngineKind::Hinge ? "kind.hinge.a" : "kind.piston.a"); }
-std::string KindName(SensorKind kind) {
-    return Say(kind == SensorKind::RayFan ? "kind.ray_fan.name" : kind == SensorKind::ConeSonar ? "kind.sonar.name" : kind == SensorKind::DopplerRadar ? "kind.radar.name"
-               : kind == SensorKind::DepthGrid ? "kind.depth_grid.name" : kind == SensorKind::ObjectTracker ? "kind.tracker.name" : "kind.altimeter.name");
-}
-std::string AKind(SensorKind kind) {
-    return Say(kind == SensorKind::RayFan ? "kind.ray_fan.a" : kind == SensorKind::ConeSonar ? "kind.sonar.a" : kind == SensorKind::DopplerRadar ? "kind.radar.a"
-               : kind == SensorKind::DepthGrid ? "kind.depth_grid.a" : kind == SensorKind::ObjectTracker ? "kind.tracker.a" : "kind.altimeter.a");
-}
-const char* ForceUnit(EngineKind kind) { return kind == EngineKind::Hinge ? "Nm" : "N"; }
-
 template <typename T>
 const T* ById(const std::vector<T>& all, std::string_view id) {
     const auto it = std::find_if(all.begin(), all.end(), [&](const T& e) { return e.id == id; });
@@ -116,7 +104,7 @@ WireCheck Sentence(const Differences& found) {
 }
 
 // Works, because every engine takes -1 to 1 and every signal is only numbers. What comes of it is up to the user.
-WireCheck OtherKind(auto now, auto trained) { return Sentence({{Say("connect_brain.different.kind", {{"now", AKind(now)}, {"trained", AKind(trained)}})}, {}}); }
+WireCheck OtherKind(auto now, auto trained) { return Sentence({{Say("connect_brain.different.kind", {{"now", Word(SpecOf(now).a)}, {"trained", Word(SpecOf(trained).a)}})}, {}}); }
 
 // Whether `to` can take the place of the slot at all, and what is not the same about it.
 WireCheck Compare(const ProjectData& trained, const ProjectData& now, const BrainSlot& slot, std::string_view to) {
@@ -126,9 +114,9 @@ WireCheck Compare(const ProjectData& trained, const ProjectData& now, const Brai
         const EngineMount *a = ById(trained.engines, slot.source_id), *b = ById(now.engines, to);
         if (!a || !b) return {State::Blocked, Say("connect_brain.blocked.gone")};
         if (a->kind != b->kind) return OtherKind(b->kind, a->kind);  // their forces and ranges cannot be compared
-        const char* unit = ForceUnit(a->kind);
+        const char* unit = SpecOf(a->kind).ForceUnit();
         if (Differs(a->max_force, b->max_force)) other.big.push_back(Say("connect_brain.different.max_force", {{"now", Num(b->max_force)}, {"trained", Num(a->max_force)}, {"unit", unit}}));
-        if (a->kind != EngineKind::Thruster && (Differs(a->range_min, b->range_min) || Differs(a->range_max, b->range_max))) {
+        if (Moves(*a) && (Differs(a->range_min, b->range_min) || Differs(a->range_max, b->range_max))) {
             const auto range = [&](const EngineMount& e) { return e.range_min < e.range_max ? Say("common.from_to", {{"from", Num(e.range_min)}, {"to", Num(e.range_max)}}) : Say("connect_brain.different.range_unlimited"); };
             other.big.push_back(Say("connect_brain.different.range", {{"now", range(*b)}, {"trained", range(*a)}}));
         }
@@ -149,9 +137,9 @@ WireCheck Compare(const ProjectData& trained, const ProjectData& now, const Brai
     if (const SensorMount *s = ById(trained.sensors, slot.source_id), *t = ById(now.sensors, to); s && t) {
         if (s->kind != t->kind) return OtherKind(t->kind, s->kind);
         if (Differs(s->max_range, t->max_range)) other.big.push_back(Say("connect_brain.different.sensor_range", {{"now", Num(t->max_range)}, {"trained", Num(s->max_range)}}));
-        if (s->kind != SensorKind::Altimeter && Differs(s->fov_deg, t->fov_deg)) other.big.push_back(Say("connect_brain.different.sensor_angle", {{"now", Num(t->fov_deg)}, {"trained", Num(s->fov_deg)}}));
-        if (s->kind == SensorKind::DepthGrid && Differs(s->fov_up_deg, t->fov_up_deg)) other.big.push_back(Say("connect_brain.different.sensor_angle_up", {{"now", Num(t->fov_up_deg)}, {"trained", Num(s->fov_up_deg)}}));
-        if (s->kind == SensorKind::DepthGrid && GridOf(*s) != GridOf(*t)) other.big.push_back(Say("connect_brain.different.sensor_grid"));
+        if (SpecOf(s->kind).has_view && Differs(s->fov_deg, t->fov_deg)) other.big.push_back(Say("connect_brain.different.sensor_angle", {{"now", Num(t->fov_deg)}, {"trained", Num(s->fov_deg)}}));
+        if (SpecOf(s->kind).is_grid && Differs(s->fov_up_deg, t->fov_up_deg)) other.big.push_back(Say("connect_brain.different.sensor_angle_up", {{"now", Num(t->fov_up_deg)}, {"trained", Num(s->fov_up_deg)}}));
+        if (SpecOf(s->kind).is_grid && GridOf(*s) != GridOf(*t)) other.big.push_back(Say("connect_brain.different.sensor_grid"));
         if (s->update_hz != t->update_hz) other.small.push_back(Say("connect_brain.different.sensor_rate", {{"now", t->update_hz}, {"trained", s->update_hz}}));
         ComparePlaces(trained, now, slot.source_id, to, false, true, other);
     }
@@ -179,12 +167,12 @@ float DecisionsPerSecond(const ProjectData& p) { return static_cast<float>(p.sim
 std::vector<BrainSlot> Slots(const ProjectData& trained) {
     std::vector<BrainSlot> out;
     for (const auto* e : NetworkEngines(trained)) {
-        out.push_back({true, e->id, "", e->name, Say("connect_brain.detail.engine", {{"kind", KindName(e->kind)}, {"force", Num(e->max_force)}, {"unit", ForceUnit(e->kind)}})});
+        out.push_back({true, e->id, "", e->name, Say("connect_brain.detail.engine", {{"kind", Word(SpecOf(e->kind).name)}, {"force", Num(e->max_force)}, {"unit", SpecOf(e->kind).ForceUnit()}})});
     }
     for (const auto& s : ChosenSignals(trained)) {
         const auto* sensor = ById(trained.sensors, s.source_id);
         const std::string values = Values(ValuesOf(s));
-        out.push_back({false, s.source_id, s.key, NameOf(trained, s), sensor ? Say("connect_brain.detail.sensor", {{"kind", KindName(sensor->kind)}, {"values", values}}) : values});
+        out.push_back({false, s.source_id, s.key, NameOf(trained, s), sensor ? Say("connect_brain.detail.sensor", {{"kind", Word(SpecOf(sensor->kind).name)}, {"values", values}}) : values});
     }
     return out;
 }

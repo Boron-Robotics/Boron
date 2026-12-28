@@ -1,0 +1,54 @@
+#pragma once
+
+#include "core/scene_data.h"
+
+#include <array>
+#include <span>
+
+// Every kind of engine has one description, in its own file in core/components/engines/. Everything in `core/` asks it
+// instead of checking for a kind by name. How an engine looks and what its Inspector says is in studio/components/engines/.
+//
+// To add one: its kind at the end of EngineKind, a file here and one there, and a line in each of the two lists
+// (engine_kinds.cpp and engine_looks.cpp). A test tells what is missing.
+namespace boron::core {
+
+struct EngineSpec {
+    EngineKind kind;
+    const char* saved;     // in project files, so it never changes
+    const char* new_name;  // of a new one
+    const char* name;      // the key of its text, "Hinge"
+    const char* a;         // the same with its article, "a Hinge"
+    const char* exported;  // in the manifest of an exported brain, for the programs that read it
+
+    // What it does. One that does not move a part pushes it instead, the way its axis points.
+    bool moves = true;     // the part it is on goes along or around its axis, and it has a position and a speed
+    bool turns = false;    // around it: its position is an angle and its force a torque
+
+    // What a new one starts with.
+    Vec3 axis = {0, 0, 1};
+    std::array<float, 2> range = {-30, 30};  // degrees or metres
+    float power_min = -100;                  // % of its max force
+
+    // Told to stay somewhere while it has no limits, it can be told this far to both sides, in degrees or metres.
+    float farthest = 0;
+    // Told to go somewhere, it gives all its force when it is this far from there, in degrees or metres.
+    double gives_all_at = 0;
+
+    // Units in the program and in the manifest.
+    const char* PlaceUnit() const { return turns ? "deg" : "m"; }
+    const char* ForceUnit() const { return turns ? "Nm" : "N"; }
+    const char* HoldUnit() const { return moves ? PlaceUnit() : "%"; }
+};
+
+const EngineSpec& SpecOf(EngineKind kind);
+// In the order of EngineKind.
+std::span<const EngineSpec* const> AllEngineSpecs();
+
+inline bool Moves(const EngineMount& e) { return SpecOf(e.kind).moves; }
+inline bool Turns(const EngineMount& e) { return SpecOf(e.kind).turns; }
+// Whether what it moves can only go so far.
+inline bool HasLimits(const EngineMount& e) { return Moves(e) && e.range_min < e.range_max; }
+// A wheel is a hinge without limits.
+inline bool IsWheel(const EngineMount& e) { return Turns(e) && !HasLimits(e); }
+
+}  // namespace boron::core

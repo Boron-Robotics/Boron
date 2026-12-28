@@ -1,6 +1,7 @@
 #include "core/scene_compiler.h"
 
 #include "core/air.h"
+#include "core/components/shapes.h"
 #include "core/disk_check.h"
 #include "core/graph.h"
 #include "core/scene_ops.h"
@@ -23,21 +24,18 @@ constexpr float kMinExtent = 0.0005f;       // MuJoCo rejects shapes without a s
 constexpr double kMotorAcceleration = 2000; // rad/s^2 or m/s^2 of an engine with nothing attached
 constexpr float kTerrainThickness = 1.0f;   // below its lowest point
 
-bool Moves(const EngineMount& e) { return e.kind != EngineKind::Thruster; }
-bool Limited(const EngineMount& e) { return e.range_min < e.range_max; }
-
 EngineControl ControlOf(const ProjectData& p, const EngineMount& e, Driver driver) {
     if (!Moves(e)) return EngineControl::Power;
-    return !InNetwork(p, e) || GoesToPosition(e) || (driver == Driver::Hand && Limited(e)) ? EngineControl::Position : EngineControl::Power;
+    return !InNetwork(p, e) || GoesToPosition(e) || (driver == Driver::Hand && HasLimits(e)) ? EngineControl::Position : EngineControl::Power;
 }
 
 // Degrees in the project, radians here.
 double ToPhysics(const EngineMount& e, float value) {
-    return e.kind == EngineKind::Hinge ? static_cast<double>(value) * mjPI / 180 : static_cast<double>(value);
+    return Turns(e) ? static_cast<double>(value) * mjPI / 180 : static_cast<double>(value);
 }
 
 double StartPosition(const ProjectData& p, const EngineMount& e) {
-    return ToPhysics(e, InNetwork(p, e) ? (Limited(e) ? std::clamp(0.0f, e.range_min, e.range_max) : 0.0f) : HoldValue(p, e));
+    return ToPhysics(e, InNetwork(p, e) ? (HasLimits(e) ? std::clamp(0.0f, e.range_min, e.range_max) : 0.0f) : HoldValue(p, e));
 }
 
 void SetVec(double out[3], const Vec3& v) { for (size_t i = 0; i < 3; ++i) out[i] = v[i]; }
@@ -56,14 +54,7 @@ Vec3 HalfExtents(const auto& e) {
 }
 // The box around its collision shape, as half extents.
 Vec3 HalfBox(const auto& e) {
-    const Vec3 h = HalfExtents(e);
-    switch (e.shape) {
-        case ProxyShape::Sphere: return {h[0], h[0], h[0]};
-        case ProxyShape::Capsule: return {h[0], h[0], h[2] + h[0]};
-        case ProxyShape::Cylinder: return {h[0], h[0], h[2]};
-        case ProxyShape::Box: break;
-    }
-    return h;
+    return HalfBoxOf(e.shape, HalfExtents(e));
 }
 
 // Which engines move a part of their own. When everything in the robot would be moved by one, nothing is
@@ -273,10 +264,10 @@ private:
                 mjsJoint* joint = mjs_addJoint(body, nullptr);
                 joint_names_[i] = Name(joint->element, mjOBJ_JOINT, e.name);
                 joint_specs_[i] = joint;
-                joint->type = e.kind == EngineKind::Hinge ? mjJNT_HINGE : mjJNT_SLIDE;
+                joint->type = Turns(e) ? mjJNT_HINGE : mjJNT_SLIDE;
                 SetVec(joint->pos, offset.Apply(e.pos));
                 SetVec(joint->axis, Normalized(offset.rot * e.axis, {1, 0, 0}));
-                joint->limited = Limited(e) ? mjLIMITED_TRUE : mjLIMITED_FALSE;
+                joint->limited = HasLimits(e) ? mjLIMITED_TRUE : mjLIMITED_FALSE;
                 joint->range[0] = ToPhysics(e, e.range_min);
                 joint->range[1] = ToPhysics(e, e.range_max);
                 joint->damping[0] = std::max(0.0f, e.damping);
@@ -432,9 +423,9 @@ private:
                 d->qpos[m->jnt_qposadr[engine.joint]] = start;
                 if (engine.control == EngineControl::Position) {
                     command = start;
-                    // Full force when it is off by 5 degrees or 1 cm, softer if the time step could not keep up.
+                    // Full force when it is off by as much as its kind says, softer if the time step could not keep up.
                     const double inertia = m->dof_M0[m->jnt_dofadr[engine.joint]];
-                    const double off = e.kind == EngineKind::Hinge ? 5 * mjPI / 180 : 0.01;
+                    const double off = Turns(e) ? SpecOf(e.kind).gives_all_at * mjPI / 180 : SpecOf(e.kind).gives_all_at;
                     const double limit = 0.4 / m->opt.timestep;
                     const double kp = std::min(e.max_force / off, inertia * limit * limit);
                     actuators_[i]->gainprm[0] = kp;

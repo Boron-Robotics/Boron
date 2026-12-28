@@ -6,6 +6,7 @@
 #include "studio/glb_model.h"
 #include "studio/view/camera.h"
 #include "studio/view/mounts.h"
+#include "studio/view/pen.h"
 #include "studio/view/renderer.h"
 
 #include <functional>
@@ -85,19 +86,15 @@ private:
     void BeginScene(const core::ProjectData& p, uint64_t revision, int view = 0);
     OrbitCamera WatchCamera(const core::ProjectData& p, const ScenePoses& start) const;
     void DrawScene(const core::ProjectData& p, const ScenePoses& poses, const std::vector<std::string>& selection);
-    // The small shape of an engine or sensor.
-    void DrawMount(const core::ProjectData& p, const Mount& m, float size, const glm::vec4& color);
     // Edit Mode: what a selected engine or sensor does, such as the angles of a hinge. `tried` is where `Try It` has it.
     void DrawGuide(const core::ProjectData& p, const ScenePoses& still, const Mount& m, float size, float tried);
-    // The air a thruster blows out, the other way than it pushes.
-    void DrawBlow(const core::ProjectData& p, std::span<const core::Rigid> parts, const Mount& m, float size, float power, double seconds);
     void PlaceIcons(const Editor& ed, const core::ProjectData& p, const ScenePoses& poses);
     void DrawIcons(const Editor& ed, const core::ProjectData& p);
     std::string IconUnder(ImVec2 mouse, const Editor& ed) const;
     // Slides an engine or sensor over the surface of its part, while its icon or shape is dragged.
     void DragMount(Editor& ed);
     void DrawShape(core::ProxyShape shape, const core::Vec3& half, const glm::mat4& model, const glm::vec4& color, bool translucent = false);
-    void Arrow(const glm::vec3& from, const glm::vec3& to, const glm::vec4& color);
+    Pen OurPen() { return {renderer_, box_, sphere_, cylinder_, cone_, camera.Eye()}; }
     void DrawAir(const core::ProjectData& p, const ScenePoses& poses);
     void DrawRays(const core::SensorReading& reading, float strength);
     void WireBox(const glm::mat4& model, const core::Vec3& half, const glm::vec4& color, bool on_top);

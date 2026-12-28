@@ -1,5 +1,6 @@
 #include "core/way_map.h"
 
+#include "core/components/shapes.h"
 #include "core/math3d.h"
 #include "core/scene_ops.h"
 
@@ -23,14 +24,7 @@ float DistanceTo(const Obstacle& o, const Rigid& frame, const Vec3& at) {
         p[i] -= o.proxy_center[i] * o.transform.scale[i];
         half[i] = std::abs(half[i] * o.transform.scale[i]);
     }
-    const auto beyond = [](float v, float most) { return std::max(0.0f, std::abs(v) - most); };
-    switch (o.shape) {
-        case ProxyShape::Sphere: return std::max(0.0f, Length(p) - half[0]);
-        case ProxyShape::Capsule: return std::max(0.0f, std::hypot(p[0], p[1], beyond(p[2], half[2])) - half[0]);
-        case ProxyShape::Cylinder: return std::hypot(beyond(std::hypot(p[0], p[1]), half[0]), beyond(p[2], half[2]));
-        case ProxyShape::Box: break;
-    }
-    return std::hypot(beyond(p[0], half[0]), beyond(p[1], half[1]), beyond(p[2], half[2]));
+    return SpecOf(o.shape).distance(half, p);
 }
 
 }  // namespace

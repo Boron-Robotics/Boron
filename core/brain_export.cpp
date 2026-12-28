@@ -65,32 +65,24 @@ ordered_json InputOf(const ProjectData& p, const Signal& s) {
     ordered_json more = ordered_json::object();
     if (ref && ref->kind == EntityKind::Sensor) {
         const SensorMount& sensor = p.sensors[ref->index];
-        const std::string range = "Distance divided by max_range. 1 = nothing in range";
-        const bool rays = sensor.kind == SensorKind::RayFan || sensor.kind == SensorKind::DopplerRadar;
+        const SensorSpec& spec = SpecOf(sensor.kind);
         unit = "share";
-        text = !rays ? range : range + ". One value per ray, from the right to the left";
-        if (sensor.kind == SensorKind::DopplerRadar) text = "Per ray, from the right to the left: distance divided by max_range (1 = nothing in range), then closing speed in m/s";
+        text = spec.meaning(p, sensor);
         more = {{"max_range", Plain(sensor.max_range)}, {"min_range", Plain(sensor.min_range)}, {"readings_per_second", sensor.update_hz}};
-        if (sensor.kind == SensorKind::DepthGrid) {
+        if (spec.is_grid) {
             const auto [columns, rows] = GridOf(sensor);
-            text = "A grid of distances, each divided by max_range (1 = nothing in range). Row by row from the top one down, each from the right to the left";
             more["columns"] = columns;
             more["rows"] = rows;
             more["field_of_view_up_deg"] = Plain(sensor.fov_up_deg);
         }
-        if (sensor.kind == SensorKind::ObjectTracker) {
-            const auto target = TargetOf(p, sensor);
-            text = "Direction to " + (target ? EntityName(p, *target) : FollowsNext(sensor) ? std::string("the nearest object that is not at its goal yet") : std::string("its target")) + ", length 1, seen from the sensor: x ahead, y left, z up. Then the distance divided by max_range. "
-                   "0, 0, 0, 1 while it is not seen";
-        }
-        if (sensor.kind != SensorKind::Altimeter) more["field_of_view_deg"] = Plain(sensor.fov_deg);
+        if (spec.has_view) more["field_of_view_deg"] = Plain(sensor.fov_deg);
     } else if (ref && ref->kind == EntityKind::Engine && s.key != "force") {
         const EngineMount& e = p.engines[ref->index];
-        const bool turns = e.kind == EngineKind::Hinge;
+        const bool turns = Turns(e);
         const bool position = s.key == "position";
         unit = std::string(turns ? "rad" : "m") + (position ? "" : "/s");
         text = position ? "Position of the engine, 0 = as built" : "Speed of the engine";
-        if (position && turns && e.range_min >= e.range_max) text += ". Starts over at -pi after half a turn";
+        if (position && IsWheel(e)) text += ". Starts over at -pi after half a turn";
     } else if (const auto it = kMeanings.find(s.key); it != kMeanings.end()) {
         unit = it->second.unit;
         text = it->second.text;
@@ -104,12 +96,11 @@ ordered_json InputOf(const ProjectData& p, const Signal& s) {
 }
 
 ordered_json EngineOf(const EngineMount& e) {
-    static constexpr const char* kKinds[] = {"thruster", "hinge", "piston"};
-    ordered_json out = {{"name", e.name}, {"kind", kKinds[static_cast<size_t>(e.kind)]}, {"max_force", Plain(e.max_force)}, {"unit", e.kind == EngineKind::Hinge ? "N*m" : "N"}};
+    ordered_json out = {{"name", e.name}, {"kind", SpecOf(e.kind).exported}, {"max_force", Plain(e.max_force)}, {"unit", Turns(e) ? "N*m" : "N"}};
     if (TopSpeed(e) > 0) out["max_speed_rpm"] = Plain(TopSpeed(e));
-    if (e.kind != EngineKind::Thruster && e.range_min < e.range_max) {
+    if (HasLimits(e)) {
         out["range"] = {Plain(e.range_min), Plain(e.range_max)};
-        out["range_unit"] = e.kind == EngineKind::Hinge ? "deg" : "m";
+        out["range_unit"] = SpecOf(e.kind).PlaceUnit();
     }
     return out;
 }
@@ -188,7 +179,7 @@ std::optional<std::string> WriteManifest(const ProjectData& all, std::string& ou
             out["outputs"].push_back(std::move(engine));
         } else {  // the brain learned with these at a fixed value
             engine["fixed_at"] = Plain(HoldValue(p, e));
-            engine["fixed_unit"] = e.kind == EngineKind::Thruster ? "% of max_force" : e.kind == EngineKind::Hinge ? "deg" : "m";
+            engine["fixed_unit"] = Moves(e) ? SpecOf(e.kind).PlaceUnit() : "% of max_force";
             out["other_engines"].push_back(std::move(engine));
         }
     }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/air.h"
+#include "core/components/sensor_kinds.h"
 #include "core/episode.h"
 #include "core/scene_compiler.h"
 #include "core/way_map.h"
@@ -50,24 +51,6 @@ struct ObjectsState {
     float lifted = 0;                 // how much higher the others are than they started, together, m
     std::optional<float> reach;       // from the tracker of the next object to that object
 };
-
-struct SensorReading {
-    struct Ray {
-        Vec3 dir;             // in the world
-        float distance = 0;   // what the sensor reports, with noise; max range when it sees nothing
-        float closing = 0;    // DopplerRadar: speed towards the sensor, m/s
-        bool hit = false;
-    };
-    Vec3 origin;
-    std::vector<Ray> rays;    // RayFan and DopplerRadar: right to left. The others may use several for one value
-                              // DepthGrid: every row right to left, from the top row down. ObjectTracker: one, to its target
-    float nearest = 0;        // the single value of a ConeSonar or Altimeter
-    Vec3 toward = {0, 0, 0};  // ObjectTracker: direction of its target seen from the sensor, 0 while it does not see it
-};
-// Directions of a sensor's rays in its own frame, where it looks along +X.
-std::vector<Vec3> SensorRays(const SensorMount& s);
-// What an ObjectTracker at `at` reads when its target is at `target`, without noise. Nothing blocks its view.
-SensorReading TrackerReading(const SensorMount& s, const Rigid& at, const std::optional<Vec3>& target);
 
 // A project's scene, ready to run. Any number of simulations can share one, also across threads.
 struct PreparedScene {

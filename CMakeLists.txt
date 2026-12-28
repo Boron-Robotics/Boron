@@ -343,6 +343,20 @@ add_library(boron_core STATIC
     core/scene_ops.cpp
     core/placing.cpp
     core/graph.cpp
+    core/engine_control.cpp
+    core/components/shapes.cpp
+    core/components/trigger_kinds.cpp
+    core/components/engine_kinds.cpp
+    core/components/engines/thruster.cpp
+    core/components/engines/hinge.cpp
+    core/components/engines/piston.cpp
+    core/components/sensor_kinds.cpp
+    core/components/sensors/ray_fan.cpp
+    core/components/sensors/sonar.cpp
+    core/components/sensors/radar.cpp
+    core/components/sensors/altimeter.cpp
+    core/components/sensors/depth_grid.cpp
+    core/components/sensors/tracker.cpp
     core/scene_compiler.cpp
     core/simulation.cpp
     core/air.cpp
@@ -429,6 +443,24 @@ else()
     target_compile_options(studio_ui PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
+# What the studio shows of every sensor, engine, trigger and shape. What they do is in core/components.
+set(BORON_COMPONENT_LOOKS
+    studio/components/assets.cpp
+    studio/components/shape_looks.cpp
+    studio/components/trigger_looks.cpp
+    studio/components/engine_looks.cpp
+    studio/components/engines/thruster.cpp
+    studio/components/engines/hinge.cpp
+    studio/components/engines/piston.cpp
+    studio/components/sensor_looks.cpp
+    studio/components/sensors/ray_fan.cpp
+    studio/components/sensors/sonar.cpp
+    studio/components/sensors/radar.cpp
+    studio/components/sensors/altimeter.cpp
+    studio/components/sensors/depth_grid.cpp
+    studio/components/sensors/tracker.cpp
+)
+
 # What a new project can start with, one folder each.
 set(BORON_STARTERS
     starter_templates/starter_templates.cpp
@@ -464,6 +496,7 @@ add_executable(boron_studio
     studio/app_config.cpp
     studio/serializer.cpp
     ${BORON_STARTERS}
+    ${BORON_COMPONENT_LOOKS}
     studio/package.cpp
     studio/panels/welcome_panel.cpp
     studio/panels/export_panel.cpp
@@ -502,6 +535,7 @@ add_executable(boron_studio
     studio/view/mesh.cpp
     studio/view/mounts.cpp
     studio/view/particles.cpp
+    studio/view/pen.cpp
     studio/view/renderer.cpp
     studio/view/viewport.cpp
 )
@@ -627,6 +661,7 @@ if(BUILD_TESTING)
         tests/test_models.cpp
         tests/test_limits.cpp
         tests/test_play.cpp
+        tests/test_component_kinds.cpp
         tests/test_content_browser.cpp
         tests/test_starters.cpp
         tests/test_way_map.cpp
@@ -634,6 +669,7 @@ if(BUILD_TESTING)
         studio/app_config.cpp
         studio/serializer.cpp
         ${BORON_STARTERS}
+    ${BORON_COMPONENT_LOOKS}
         studio/package.cpp
         studio/panels/welcome_panel.cpp
         studio/panels/export_panel.cpp
@@ -672,6 +708,7 @@ if(BUILD_TESTING)
         studio/view/mesh.cpp
         studio/view/mounts.cpp
         studio/view/particles.cpp
+    studio/view/pen.cpp
         studio/view/renderer.cpp
         studio/view/viewport.cpp
     )

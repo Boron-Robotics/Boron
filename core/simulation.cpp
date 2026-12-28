@@ -17,7 +17,6 @@ namespace boron::core {
 
 namespace {
 
-constexpr uint32_t kMaxRays = 1024;
 constexpr double kRadToDeg = 180 / mjPI;
 
 Vec3 ToVec(const mjtNum* v) { return {static_cast<float>(v[0]), static_cast<float>(v[1]), static_cast<float>(v[2])}; }
@@ -51,62 +50,6 @@ Input::Kind KindOf(const Signal& s, EntityKind source) {
 
 }  // namespace
 
-std::vector<Vec3> SensorRays(const SensorMount& s) {
-    const uint32_t n = std::clamp(s.num_rays, 1u, kMaxRays);
-    const float fov = std::clamp(s.fov_deg, 0.0f, 360.0f) * kDegToRad;
-    std::vector<Vec3> out;
-    if (s.kind == SensorKind::DepthGrid) {
-        const auto [columns, rows] = GridOf(s);
-        const float up = std::clamp(s.fov_up_deg, 0.0f, 180.0f) * kDegToRad;
-        const auto at = [](uint32_t i, uint32_t count, float angle) { return count == 1 ? 0.0f : angle * (static_cast<float>(i) / static_cast<float>(count - 1) - 0.5f); };
-        for (uint32_t r = 0; r < rows; ++r) {
-            const float pitch = -at(r, rows, up);
-            for (uint32_t c = 0; c < columns; ++c) {
-                const float yaw = at(c, columns, fov);
-                out.push_back({std::cos(pitch) * std::cos(yaw), std::cos(pitch) * std::sin(yaw), std::sin(pitch)});
-            }
-        }
-    } else if (s.kind == SensorKind::Altimeter || s.kind == SensorKind::ObjectTracker || n == 1) {
-        out.push_back({1, 0, 0});
-    } else if (s.kind == SensorKind::ConeSonar) {
-        // Evenly spread over the cone, starting at its middle.
-        for (uint32_t i = 0; i < n; ++i) {
-            const float off = 0.5f * fov * std::sqrt(static_cast<float>(i) / static_cast<float>(n - 1));
-            const float around = 2.39996323f * static_cast<float>(i);
-            out.push_back({std::cos(off), std::sin(off) * std::cos(around), std::sin(off) * std::sin(around)});
-        }
-    } else {
-        // Over a full circle the last ray must not land on the first.
-        const bool circle = fov > 359.9f * kDegToRad;
-        const float step = fov / static_cast<float>(circle ? n : n - 1);
-        for (uint32_t i = 0; i < n; ++i) {
-            const float a = -0.5f * fov + step * static_cast<float>(i);
-            out.push_back({std::cos(a), std::sin(a), 0});
-        }
-    }
-    return out;
-}
-
-SensorReading TrackerReading(const SensorMount& s, const Rigid& at, const std::optional<Vec3>& target) {
-    SensorReading out;
-    out.origin = at.pos;
-    out.nearest = s.max_range;
-    auto& ray = out.rays.emplace_back();
-    ray.dir = at.rot * Vec3{1, 0, 0};
-    ray.distance = s.max_range;
-    if (!target) return out;
-    const Vec3 way = *target - at.pos;
-    const float distance = Length(way);
-    const Vec3 dir = distance > 1e-6f ? way * (1 / distance) : ray.dir;
-    const float angle = std::acos(std::clamp(Dot(dir, ray.dir), -1.0f, 1.0f));
-    ray.dir = dir;
-    if (distance < s.min_range || distance > s.max_range || angle > 0.5f * std::clamp(s.fov_deg, 0.0f, 360.0f) * kDegToRad + 1e-3f) return out;
-    ray.hit = true;
-    ray.distance = out.nearest = distance;
-    out.toward = Transposed(at.rot) * dir;
-    return out;
-}
-
 struct Simulation::State {
     struct FreeData { void operator()(mjData* d) const { mj_deleteData(d); } };
     struct Mount {
@@ -114,7 +57,7 @@ struct Simulation::State {
         Rigid local;
         std::vector<Vec3> dirs;      // in that body
         double next_update = 0;
-        std::optional<EntityRef> target;  // of an ObjectTracker
+        std::optional<EntityRef> target;  // of a sensor that follows something
     };
 
     std::shared_ptr<const PreparedScene> scene;
@@ -156,13 +99,13 @@ struct Simulation::State {
     double ControlFor(size_t i, float command) const {
         const EngineMount& e = scene->project.engines[i];
         if (scene->compiled.engines[i].control == EngineControl::Power) return static_cast<double>(command);
-        return static_cast<double>(PositionFor(e, command)) / (e.kind == EngineKind::Hinge ? kRadToDeg : 1);
+        return static_cast<double>(PositionFor(e, command)) / (Turns(e) ? kRadToDeg : 1);
     }
     float CommandOf(size_t i) const {
         const EngineMount& e = scene->project.engines[i];
         const double now = data->ctrl[scene->compiled.engines[i].actuator];
         if (scene->compiled.engines[i].control == EngineControl::Power) return static_cast<float>(now);
-        return CommandFor(e, static_cast<float>(now * (e.kind == EngineKind::Hinge ? kRadToDeg : 1)));
+        return CommandFor(e, static_cast<float>(now * (Turns(e) ? kRadToDeg : 1)));
     }
     void SetControl(size_t i, double value) {
         const int a = scene->compiled.engines[i].actuator;
@@ -524,8 +467,8 @@ Rigid Simulation::ObstaclePose(size_t i) const {
 void Simulation::SetCommand(size_t i, float value) {
     const auto& engine = s_->scene->compiled.engines[i];
     if (engine.actuator < 0 || !std::isfinite(value)) return;
-    const bool hinge = s_->scene->project.engines[i].kind == EngineKind::Hinge;
-    const double unit = engine.control == EngineControl::Power ? 100 : hinge ? kRadToDeg : 1;
+    const bool turns = Turns(s_->scene->project.engines[i]);
+    const double unit = engine.control == EngineControl::Power ? 100 : turns ? kRadToDeg : 1;
     s_->SetControl(i, static_cast<double>(value) / unit);
     const float command = s_->CommandOf(i);
     for (const auto& f : s_->followers[i]) s_->SetControl(f.engine, s_->ControlFor(f.engine, command * f.share));
@@ -551,7 +494,7 @@ EngineState Simulation::Engine(size_t i) const {
     out.control = engine.control;
     if (engine.actuator < 0) return out;
     out.works = true;
-    const double turn = s_->scene->project.engines[i].kind == EngineKind::Hinge ? kRadToDeg : 1;
+    const double turn = Turns(s_->scene->project.engines[i]) ? kRadToDeg : 1;
     const double unit = engine.control == EngineControl::Power ? 100 : turn;
     out.command = static_cast<float>(d->ctrl[engine.actuator] * unit);
     out.lowest = static_cast<float>(m->actuator_ctrlrange[2 * engine.actuator] * unit);
@@ -836,33 +779,14 @@ void Simulation::Observe(std::span<float> out) const {
             case Input::Kind::EnginePosition:
             case Input::Kind::EngineSpeed: {
                 const EngineState e = Engine(i);
-                const bool turns = p.engines[i].kind == EngineKind::Hinge;
+                const bool turns = Turns(p.engines[i]);
                 const float value = (input.kind == Input::Kind::EnginePosition ? e.position : e.speed) * (turns ? kDegToRad : 1.0f);
                 const int joint = compiled.engines[i].joint;
                 const bool endless = turns && input.kind == Input::Kind::EnginePosition && joint >= 0 && !m->jnt_limited[joint];
                 write({endless ? std::remainder(value, static_cast<float>(2 * mjPI)) : value});
                 break;
             }
-            case Input::Kind::Reading: {
-                const SensorMount& spec = p.sensors[i];
-                const SensorReading& reading = readings_[i];
-                const float range = std::max(spec.max_range, 1e-6f);
-                if (spec.kind == SensorKind::RayFan || spec.kind == SensorKind::DopplerRadar) {
-                    const size_t each = spec.kind == SensorKind::DopplerRadar ? 2 : 1;
-                    for (size_t r = 0; r * each < input.size; ++r) {
-                        const bool known = r < reading.rays.size();
-                        out[at + r * each] = known ? reading.rays[r].distance / range : 1.0f;
-                        if (each == 2) out[at + r * each + 1] = known ? reading.rays[r].closing : 0.0f;
-                    }
-                } else if (spec.kind == SensorKind::DepthGrid) {
-                    for (size_t r = 0; r < input.size; ++r) out[at + r] = r < reading.rays.size() ? reading.rays[r].distance / range : 1.0f;
-                } else if (spec.kind == SensorKind::ObjectTracker) {
-                    write({reading.toward[0], reading.toward[1], reading.toward[2], reading.rays.empty() ? 1.0f : reading.nearest / range});
-                } else {
-                    write({reading.nearest / range});
-                }
-                break;
-            }
+            case Input::Kind::Reading: SpecOf(p.sensors[i].kind).write(p.sensors[i], readings_[i], out.subspan(at, input.size)); break;
         }
         at += input.size;
     }
@@ -917,7 +841,7 @@ void Simulation::Read(size_t i) {
     const Rigid body = BodyPose(d, mount.body);
     std::normal_distribution<float> noise(0, 1);
     std::uniform_real_distribution<float> chance(0, 1);
-    if (spec.kind == SensorKind::ObjectTracker) {
+    if (SpecOf(spec.kind).follows) {
         std::optional<Vec3> target;
         if (mount.target && mount.target->kind == EntityKind::Trigger) {
             target = ToVec(d->geom_xpos + 3 * (s_->terrain_geom + 1 + static_cast<int>(mount.target->index)));
@@ -950,6 +874,7 @@ void Simulation::Read(size_t i) {
 
     const Vec3 own_velocity = PointVelocity(m, d, mount.body, out.origin);
     out.nearest = spec.max_range;
+    const bool measures_speed = SpecOf(spec.kind).measures_speed;
     for (size_t r = 0; r < out.rays.size(); ++r) {
         auto& ray = out.rays[r];
         const float distance = static_cast<float>(s_->distances[r]);
@@ -961,7 +886,7 @@ void Simulation::Read(size_t i) {
         if (!ray.hit) continue;
         ray.distance = distance;
         if (spec.noise_std > 0) ray.distance = std::clamp(distance + spec.noise_std * noise(s_->random), spec.min_range, spec.max_range);
-        if (spec.kind == SensorKind::DopplerRadar) {
+        if (measures_speed) {
             const Vec3 at = out.origin + ray.dir * distance;
             ray.closing = Dot(own_velocity - PointVelocity(m, d, m->geom_bodyid[s_->geoms[r]], at), ray.dir);
         }

@@ -1,12 +1,16 @@
 #include "studio/view/viewport.h"
 
+#include "core/components/shapes.h"
 #include "core/graph.h"
 #include "core/placing.h"
 #include "core/text.h"
+#include "studio/components/assets.h"
+#include "studio/components/engine_looks.h"
+#include "studio/components/sensor_looks.h"
+#include "studio/components/trigger_looks.h"
 #include "studio/panels/content_browser.h"
 #include "studio/panels/scene_panels.h"
 #include "studio/ui/icons.h"
-#include "studio/view/particles.h"
 #include "studio/view/shapes.h"
 
 #include <ImGuizmo.h>
@@ -23,14 +27,6 @@ using core::Word;
 
 namespace {
 
-glm::vec4 Rgba(const ImVec4& c, float a = 1.0f) { return {c.x, c.y, c.z, a}; }
-
-glm::mat4 ScaleBy(const glm::mat4& m, const glm::vec3& s) { return glm::scale(m, s); }
-
-ImVec4 TriggerTint(core::TriggerKind k) {
-    return k == core::TriggerKind::SpawnPoint ? tk::NodeInputsPin : k == core::TriggerKind::GoalZone ? tk::Success : tk::Danger;
-}
-
 const glm::vec4 kMissingModel(0.85f, 0.25f, 0.25f, 1.0f);
 
 constexpr float kIconRadius = 11.0f;  // of an engine's or sensor's icon, on screen
@@ -41,9 +37,10 @@ bool IsMount(core::EntityKind kind) { return kind == core::EntityKind::Engine ||
 
 ImVec4 MountTint(core::EntityKind kind) { return kind == core::EntityKind::Engine ? tk::NodeEnginePin : tk::NodeInputsPin; }
 
-// Turns a mesh that points along +Z so that it points along +X.
-glm::mat4 AlongX(const glm::mat4& m) {
-    return m * glm::mat4({0, 1, 0, 0}, {0, 0, 1, 0}, {1, 0, 0, 0}, {0, 0, 0, 1});
+// A housing with a lens, in front of the surface it sits on. The same for every kind; their icons tell them apart.
+void DrawSensor(const Pen& pen, const glm::mat4& at, float size, const glm::vec4& color) {
+    pen.renderer.Mesh(pen.box, ScaleBy(glm::translate(at, {0.35f * size, 0, 0}), glm::vec3(0.35f, 0.6f, 0.45f) * size), color);
+    pen.Tube(at, size, 0.8f, 0.3f, 0.1f, Darker(color));
 }
 
 constexpr float kFocusDistance = 4.0f;  // in radii of what the view focuses on
@@ -192,9 +189,7 @@ void Viewport::DrawScene(const core::ProjectData& p, const ScenePoses& poses, co
         }
         if (part.roll != core::RollKind::None && !core::TurnedByHinge(p, part)) {
             // The axes it rolls around stick out a little. They turn with it, which shows it rolling.
-            const glm::vec3 reach = part.shape == core::ProxyShape::Sphere ? glm::vec3(half[0])
-                                  : part.shape == core::ProxyShape::Box ? ToGlm(half)
-                                  : glm::vec3(half[0], half[0], half[2] + (part.shape == core::ProxyShape::Capsule ? half[0] : 0));
+            const glm::vec3 reach = ToGlm(core::HalfBoxOf(part.shape, half));
             for (int axis = 0; axis < 3; ++axis) {
                 if (part.roll != core::RollKind::Free && static_cast<int>(part.roll) != axis + 1) continue;
                 glm::vec4 end(0, 0, 0, 1);
@@ -208,7 +203,7 @@ void Viewport::DrawScene(const core::ProjectData& p, const ScenePoses& poses, co
     for (size_t i = 0; i < p.triggers.size() && i < poses.triggers.size(); ++i) {
         const auto& t = p.triggers[i];
         const glm::mat4 m = glm::translate(glm::mat4(1.0f), ToGlm(poses.triggers[i]));
-        const ImVec4 tint = TriggerTint(t.kind);
+        const ImVec4 tint = LookOf(t.kind).color;
         renderer_.Translucent(box_, ScaleBy(m, ToGlm(t.half_extents)), Rgba(tint, 0.14f));
         WireBox(m, t.half_extents, selected(t.id) ? highlight : Rgba(tint, 0.9f), selected(t.id));
     }
@@ -225,19 +220,20 @@ void Viewport::DrawScene(const core::ProjectData& p, const ScenePoses& poses, co
     }
     const auto mounts = MountsOf(p, poses.parts);
     const float size = MountSize(p, poses.parts);
+    const Pen pen = OurPen();
     for (const auto& m : mounts) {
         const glm::vec4 color = selected(m.id) ? highlight : Rgba(MountTint(m.kind));
-        DrawMount(p, m, m.size, color);
-        // Its direction, also when the shape is inside the robot.
-        const glm::vec3 a = ToGlm(m.pose.pos), d = ToGlm(m.pose.rot * core::Vec3{1, 0, 0});
-        const bool both = m.kind == core::EntityKind::Engine && p.engines[m.index].kind != core::EngineKind::Thruster;
-        // A selected thruster shows it with its air, and a line the other way would only confuse.
-        const bool thruster = m.kind == core::EntityKind::Engine && !both;
-        if (!thruster || !selected(m.id)) renderer_.Line(both ? a - d * m.size * 2.0f : a, a + d * m.size * 2.0f, color, true);
-        // An arrow for the push of a thruster, 1 m long at full power.
-        if (both || m.kind != core::EntityKind::Engine || m.index >= poses.engine_power.size() || std::abs(poses.engine_power[m.index]) < 0.01f) continue;
-        Arrow(a, a + d * poses.engine_power[m.index], Rgba(tk::Warning));
-        DrawBlow(p, poses.parts, m, size, poses.engine_power[m.index], poses.seconds);
+        const core::EngineMount* engine = m.kind == core::EntityKind::Engine ? &p.engines[m.index] : nullptr;
+        if (engine) LookOf(engine->kind).draw(pen, ToGlm(m.pose), m.size, color);
+        else DrawSensor(pen, ToGlm(m.pose), m.size, color);
+        // Its direction, also when the shape is inside the robot. What moves a part does so both ways.
+        const glm::vec3 a = ToGlm(m.pose.pos), d = ToGlm(m.pose.rot * core::Vec3{1, 0, 0}) * m.size * 2.0f;
+        const bool both = engine && core::Moves(*engine), pushes = engine && !both;
+        // One that pushes shows it with its air while it is selected, and a line the other way would only confuse.
+        if (!pushes || !selected(m.id)) pen.Line(both ? a - d : a, a + d, color);
+        if (engine && LookOf(engine->kind).running && m.index < poses.engine_power.size()) {
+            LookOf(engine->kind).running(pen, {p, poses.parts, m, size}, poses.engine_power[m.index], poses.seconds);
+        }
     }
     if (show_forces) DrawAir(p, poses);
     if (show_rays) {
@@ -247,131 +243,15 @@ void Viewport::DrawScene(const core::ProjectData& p, const ScenePoses& poses, co
     }
 }
 
-void Viewport::DrawMount(const core::ProjectData& p, const Mount& m, float size, const glm::vec4& color) {
-    const glm::mat4 at = ToGlm(m.pose);
-    const glm::vec4 dark = color * glm::vec4(0.55f, 0.55f, 0.55f, 1);
-    // `x` is the middle along its direction. All measures are shares of `size`.
-    const auto tube = [&](float x, float radius, float half_length, const glm::vec4& c) {
-        renderer_.Mesh(cylinder_, ScaleBy(AlongX(glm::translate(at, {x * size, 0, 0})), glm::vec3(radius, radius, half_length) * size), c);
-    };
-    if (m.kind == core::EntityKind::Sensor) {  // a housing with a lens, in front of the surface it sits on
-        renderer_.Mesh(box_, ScaleBy(glm::translate(at, {0.35f * size, 0, 0}), glm::vec3(0.35f, 0.6f, 0.45f) * size), color);
-        tube(0.8f, 0.3f, 0.1f, dark);
-        return;
-    }
-    switch (p.engines[m.index].kind) {
-        case core::EngineKind::Thruster:  // a nozzle that opens to the back: it pushes forward
-            renderer_.Mesh(cone_, ScaleBy(AlongX(glm::translate(at, {-size, 0, 0})), glm::vec3(0.7f, 0.7f, 1.6f) * size), dark);
-            tube(0.1f, 0.42f, 0.5f, color);
-            break;
-        case core::EngineKind::Hinge:
-            tube(0, 0.22f, 1.1f, dark);
-            tube(0, 0.5f, 0.4f, color);
-            break;
-        case core::EngineKind::Piston:
-            tube(-0.5f, 0.4f, 0.6f, color);
-            tube(0.5f, 0.18f, 0.7f, dark);
-            break;
-    }
-}
-
-void Viewport::DrawBlow(const core::ProjectData& p, std::span<const core::Rigid> parts, const Mount& m, float size, float power, double seconds) {
-    const glm::mat4 at = ToGlm(m.pose);
-    const float out = power > 0 ? -1.0f : 1.0f;
-    const Ray ray{glm::vec3(at * glm::vec4(out * size, 0, 0, 1)), glm::vec3(at * glm::vec4(out, 0, 0, 0))};
-    // What it sits on may cover the nozzle itself, which is not in the way.
-    const core::RobotPart* own = core::OwningPart(p, m.id);
-    bool around = false;
-    for (size_t i = 0; i < p.parts.size() && i < parts.size() && !around; ++i) {
-        const float hit = RaycastPart(p, i, parts[i], ray, nullptr).distance;
-        around = hit >= 0 && hit < 6 * size && (&p.parts[i] != own || hit > 0.5f * size);
-    }
-    for (const particles::Particle& ball : particles::BlownAir(power, seconds, around)) {
-        renderer_.Translucent(sphere_, ScaleBy(glm::translate(at, {ball.at * size, 0, 0}), glm::vec3(ball.radius * size)), Rgba(tk::TextPrimary, ball.alpha));
-    }
-}
-
 void Viewport::DrawGuide(const core::ProjectData& p, const ScenePoses& still, const Mount& m, float size, float tried) {
-    const glm::vec4 line = Rgba(tk::Warning), limit = Rgba(tk::Danger), faint = Rgba(tk::Warning, 0.4f);
-    const glm::vec3 at = ToGlm(m.pose.pos), dir = ToGlm(m.pose.rot * core::Vec3{1, 0, 0});
-    if (m.kind == core::EntityKind::Sensor) {
-        const core::SensorReading seen = LookAround(p, still.parts, still.obstacles, still.triggers, m);
-        DrawRays(seen, 1);
-        const auto& s = p.sensors[m.index];
-        const auto edge = [&](const glm::vec3& a, const glm::vec3& b, const glm::vec4& c) { renderer_.Line(a, b, c, true); };
-        const glm::vec4 rim = Rgba(tk::NodeInputsPin, 0.45f), blind = Rgba(tk::Danger, 0.8f);
-        if (s.kind == core::SensorKind::ConeSonar) {
-            const glm::mat4 frame = ToGlm(m.pose);
-            const float half = glm::radians(std::clamp(s.fov_deg, 0.0f, 360.0f)) * 0.5f;
-            for (const float range : {s.min_range, s.max_range}) {
-                for (int i = 0; range > 0 && i < 48; ++i) {
-                    const auto on = [&](int k) {
-                        const float around = glm::two_pi<float>() * static_cast<float>(k) / 48;
-                        return glm::vec3(frame * glm::vec4(range * glm::vec3(std::cos(half), std::sin(half) * std::cos(around), std::sin(half) * std::sin(around)), 1));
-                    };
-                    edge(on(i), on(i + 1), range == s.max_range ? rim : blind);
-                }
-            }
-            return;
-        }
-        if (s.kind == core::SensorKind::ObjectTracker) return;
-        if (s.kind == core::SensorKind::DepthGrid) {  // the frame of its picture
-            const size_t columns = std::min(core::GridOf(s)[0], kEditGridSide), rows = seen.rays.size() / columns;
-            const auto side = [&](size_t from, size_t to) {
-                edge(at + ToGlm(seen.rays[from].dir) * s.max_range, at + ToGlm(seen.rays[to].dir) * s.max_range, rim);
-                if (s.min_range > 0) edge(at + ToGlm(seen.rays[from].dir) * s.min_range, at + ToGlm(seen.rays[to].dir) * s.min_range, blind);
-            };
-            for (const size_t r : {size_t{0}, rows - 1}) for (size_t c = 0; c + 1 < columns; ++c) side(r * columns + c, r * columns + c + 1);
-            for (const size_t c : {size_t{0}, columns - 1}) for (size_t r = 0; r + 1 < rows; ++r) side(r * columns + c, (r + 1) * columns + c);
-            return;
-        }
-        for (size_t i = 0; i + 1 < seen.rays.size(); ++i) {
-            const auto& a = seen.rays[i];
-            const auto& b = seen.rays[i + 1];
-            edge(at + ToGlm(a.dir) * a.distance, at + ToGlm(b.dir) * b.distance, rim);
-            if (s.min_range > 0) edge(at + ToGlm(a.dir) * s.min_range, at + ToGlm(b.dir) * s.min_range, blind);
-        }
+    if (m.kind == core::EntityKind::Engine) {
+        LookOf(p.engines[m.index].kind).guide(OurPen(), {p, still.parts, m, size}, tried);
         return;
     }
-    const auto& e = p.engines[m.index];
-    if (e.kind == core::EngineKind::Thruster) {
-        DrawBlow(p, still.parts, m, size, MostPower(e), ImGui::GetTime());
-        return;
-    }
-    const bool limited = e.range_min < e.range_max;
-    if (e.kind == core::EngineKind::Piston) {
-        // `m` is where it is now, so the line starts from where it is at 0.
-        const float low = limited ? e.range_min : -size * 8, high = limited ? e.range_max : size * 8;
-        const glm::vec3 side = ToGlm(m.pose.rot * core::Vec3{0, 1, 0}) * size * 1.2f, up = ToGlm(m.pose.rot * core::Vec3{0, 0, 1}) * size * 1.2f;
-        renderer_.Line(at + dir * low, at + dir * high, line, true);
-        const auto tick = [&](float x, const glm::vec4& c) {
-            renderer_.Line(at + dir * x - side, at + dir * x + side, c, true);
-            renderer_.Line(at + dir * x - up, at + dir * x + up, c, true);
-        };
-        if (limited) for (const float x : {low, high}) tick(x, limit);
-        else for (const float x : {low, high}) Arrow(at, at + dir * x, line);
-        tick(tried, line);
-        return;
-    }
-    renderer_.Line(at - dir * size * 6.0f, at + dir * size * 6.0f, line, true);
-    // The arc starts where the moved part is, seen from the axis.
-    glm::vec3 zero = ToGlm(m.pose.rot * core::Vec3{0, 1, 0});
-    if (const auto* part = core::OwningPart(p, m.id)) {
-        const glm::vec3 to = glm::vec3(ShapeModel(*part, still.parts[static_cast<size_t>(part - p.parts.data())])[3]) - at;
-        const glm::vec3 across = to - dir * glm::dot(to, dir);
-        if (glm::length(across) > size * 0.2f) zero = glm::normalize(across);
-    }
-    const float radius = size * 6, low = limited ? e.range_min : -180, high = limited ? e.range_max : 180;
-    const auto on = [&](float deg) { return at + radius * glm::vec3(glm::rotate(glm::mat4(1.0f), glm::radians(deg), dir) * glm::vec4(zero, 0)); };
-    const int steps = std::max(8, static_cast<int>((high - low) / 5));
-    for (int i = 0; i < steps; ++i) {
-        const float a = low + (high - low) * static_cast<float>(i) / static_cast<float>(steps), b = low + (high - low) * static_cast<float>(i + 1) / static_cast<float>(steps);
-        renderer_.Line(on(a), on(b), line, true);
-        renderer_.Line(at, on(b), Rgba(tk::Warning, 0.15f), true);
-    }
-    if (limited) for (const float deg : {low, high}) renderer_.Line(at, on(deg), limit, true);
-    renderer_.Line(at, on(0), faint, true);
-    renderer_.Line(at, on(tried), line, true);
+    const core::SensorMount& s = p.sensors[m.index];
+    const core::SensorReading seen = LookAround(p, still.parts, still.obstacles, still.triggers, m);
+    DrawRays(seen, 1);
+    if (const auto guide = LookOf(s.kind).guide) guide(OurPen(), {s, m, seen});
 }
 
 std::optional<ImVec2> Viewport::IconAt(std::string_view id) const {
@@ -448,7 +328,7 @@ void Viewport::DragMount(Editor& ed) {
     const Ray ray = camera.RayAt({2 * (mouse.x - origin_.x) / size_.x - 1, 1 - 2 * (mouse.y - origin_.y) / size_.y}, size_.x / std::max(1.0f, size_.y));
     // A hinge or piston moves the part it is on, so it does not change to another one by accident.
     const auto ref = core::FindEntity(p, dragged_mount_);
-    const bool stays = ref->kind == core::EntityKind::Engine && p.engines[ref->index].kind != core::EngineKind::Thruster;
+    const bool stays = ref->kind == core::EntityKind::Engine && core::Moves(p.engines[ref->index]);
     const PartHit hit = PartUnder(p, ray, [&](const std::string& id) { return stays ? id == part->id : !ed.IsLocked(id); });
     if (hit.id.empty()) return;  // beside the robot it stays where it was
     if (hit.id != part->id) {
@@ -495,27 +375,18 @@ bool Viewport::Hides(const core::Obstacle& o, const core::Rigid& pose, const glm
     return hit > 0 && hit < distance;
 }
 
-void Viewport::Arrow(const glm::vec3& from, const glm::vec3& to, const glm::vec4& color) {
-    const glm::vec3 back = (from - to) * 0.2f, across = glm::cross(to - from, camera.Eye() - from);
-    if (glm::length(back) < 1e-5f) return;
-    renderer_.Line(from, to, color, true);
-    if (glm::length(across) < 1e-9f) return;  // it points at the camera
-    const glm::vec3 side = glm::normalize(across) * glm::length(back) * 0.5f;
-    renderer_.Line(to, to + back + side, color, true);
-    renderer_.Line(to, to + back - side, color, true);
-}
-
 void Viewport::DrawAir(const core::ProjectData& p, const ScenePoses& poses) {
     // 1 m long when it carries the whole robot, so arrows of all robots are easy to compare with their weight.
     float weight = 0;
     for (const auto& part : p.parts) weight += part.mass * 9.81f;
     if (!(weight > 0)) return;
+    const Pen pen = OurPen();
     constexpr float kLongest = 3, kShortest = 0.02f;
     const auto draw = [&](const core::Vec3& at, const core::Vec3& force, const ImVec4& color) {
         const float length = core::Length(force) / weight;
         if (!(length > kShortest)) return;
         const glm::vec3 from = ToGlm(at);
-        Arrow(from, from + ToGlm(core::Normalized(force)) * std::min(length, kLongest), Rgba(color));
+        pen.Arrow(from, from + ToGlm(core::Normalized(force)) * std::min(length, kLongest), Rgba(color));
     };
     for (const auto& air : poses.air) {
         draw(air.at, air.lift, air.stalled ? tk::Danger : tk::ForceVectors);
@@ -525,7 +396,7 @@ void Viewport::DrawAir(const core::ProjectData& p, const ScenePoses& poses) {
     if (const auto box = core::BoundsOf(p, core::kRobotId, poses.parts, poses.obstacles); box && core::Length(poses.wind) > 0.1f) {
         const glm::vec3 lo = ToGlm(box->lo), hi = ToGlm(box->hi);
         const glm::vec3 above((lo.x + hi.x) * 0.5f, (lo.y + hi.y) * 0.5f, hi.z + 0.3f), half = ToGlm(poses.wind) * 0.1f;
-        Arrow(above - half, above + half, Rgba(tk::WindStreak));
+        pen.Arrow(above - half, above + half, Rgba(tk::WindStreak));
     }
 }
 

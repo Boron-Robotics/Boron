@@ -3,6 +3,8 @@
 #include "core/scene_compiler.h"
 #include "core/scene_ops.h"
 #include "core/text.h"
+#include "studio/components/assets.h"
+#include "studio/components/trigger_looks.h"
 #include "studio/panels/content_browser.h"
 #include "studio/package.h"
 #include "studio/panels/scene_panels.h"
@@ -22,18 +24,8 @@ using namespace ui;
 using core::Say;
 using core::Word;
 using core::EntityKind;
-using core::TriggerKind;
 
 namespace {
-
-ImVec4 TriggerColor(TriggerKind kind) {
-    switch (kind) {
-        case TriggerKind::SpawnPoint: return tokens::NodeInputsPin;
-        case TriggerKind::GoalZone: return tokens::Success;
-        case TriggerKind::KillZone: break;
-    }
-    return tokens::Danger;
-}
 
 const std::string& NameOf(const core::ProjectData& p, const std::string& id) { return core::EntityName(p, *core::FindEntity(p, id)); }
 
@@ -259,7 +251,7 @@ HierarchyRow EntityRow(const core::ProjectData& p, const std::string& id) {
     const auto of_shape = [](const auto& e) { return e.glb_relpath.empty() ? EntityIcon(EntityKind::Obstacle, static_cast<int>(e.shape)) : AssetIcon::Mesh; };
     switch (ref.kind) {
         case EntityKind::Container: look(tokens::Warning, AssetIcon::Container); break;
-        case EntityKind::Trigger: look(TriggerColor(p.triggers[ref.index].kind), of_kind(p.triggers[ref.index])); break;
+        case EntityKind::Trigger: look(LookOf(p.triggers[ref.index].kind).color, of_kind(p.triggers[ref.index])); break;
         case EntityKind::Obstacle: look(tokens::TextDisabled, of_shape(p.obstacles[ref.index])); break;
         case EntityKind::Robot: look(tokens::AccentHover, AssetIcon::Robot); break;
         case EntityKind::Part: look(tokens::TextPrimary, of_shape(p.parts[ref.index])); break;

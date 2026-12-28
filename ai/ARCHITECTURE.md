@@ -41,6 +41,11 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   ├── TESTPAD.md                # Tests done by clicking through the real app, before bigger features
 │   └── UI_UX_SPEC.md             # Screen-by-screen UI spec & `studio/ui/` component catalog mapped to docs/design/
 ├── core/                         # Pure C++20 + libmujoco (ZERO graphics/UI dependencies)
+│   ├── components/               # What every kind of component does, one description per kind (see "Components" below)
+│   │   ├── sensor_kinds.h, sensors/   # One file per sensor: where it looks, what the network reads, what a new one starts with
+│   │   ├── engine_kinds.h, engines/   # One file per engine: whether it moves or turns a part, units, limits, what a new one starts with
+│   │   └── trigger_kinds.h, shapes.h  # Triggers, and the shapes of objects with their geometry
+│   ├── engine_control.h          # What an engine is told: power or position, limits, engines that follow others
 │   ├── scene_data.h              # Authoritative 1-scene structs (terrain, props, triggers, parts, aero, engines, sensors, blueprint, sim/train settings)
 │   ├── scene_compiler.h          # Studio Scene -> MuJoCo mjSpec -> mjModel (mjsSite mounts, part CoM/inertia, geomgroup masks)
 │   ├── air.h                     # Air density, gusts, lift and drag of wings, drag of everything else that moves
@@ -86,6 +91,9 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   │   └── components.h/.cpp     # Reusable widgets: UE4 Bevel Buttons, ModePills, FilterPills, Chips, CardBox, PanelHeader, PropertyRows, MaskRow, TreeRow, AssetTile, FolderTreeRow, Breadcrumbs, HorizontalSplitter, VerticalSplitter, Modal, ScrubberTrack, Toast
 │   ├── shaders/                  # Embedded header shaders (MSL for macOS Metal + SPIR-V bytecode for Linux/Win Vulkan)
 │   ├── autosave.h                # Safety copy of unsaved changes, in Boron's own folder: two copies in turn, a lock per open project
+│   ├── components/               # What the studio shows of every kind, one file per sensor and engine: icon, texts, Inspector rows, drawing
+│   │   └── assets.h              # The built-in assets of the Content Browser, made from those
+│   ├── view/pen.h                # What components draw with: lines, arrows, basic meshes
 │   ├── view/renderer.h           # SDL_GPU mesh, heightfield transfer-buffer updates, CoM/lift/thrust HUD, wind, flight trail, sensor rays/cones
 │   ├── view/mounts.h            # Engines and sensors in the 3D view: size, surfaces under the mouse, what a sensor sees in Edit Mode, warnings
 │   ├── view/particles.h         # Simple animations in the 3D view, such as the air a thruster blows out
@@ -161,6 +169,17 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 * **Asset Split (Visual vs. Collision) & Trigger Volumes:**
   * Static props render `.glb` and `.stl` meshes via `SDL_GPU` (Metal / Vulkan) while using lightweight primitive collision proxies (cylinder, capsule, box) in MuJoCo.
   * **Trigger Volumes** (`Spawn Point A` with randomization bounds, `Goal Zone B` emitting local-frame target vectors & `reached_goal`, and `Kill / Fail Zones`) live on a dedicated `geomgroup` invisible to physical collisions and obstacle raycasts.
+
+### Components: one home per kind (`core/components/`, `studio/components/`)
+A kind of sensor, engine, trigger or shape is described once in `core/components/` (what it does) and once in `studio/components/` (how it looks). Everything else asks the description: `SpecOf(kind)` or `LookOf(kind)`. No other file checks for a kind by name; if something needs to know a difference, it becomes a field of the description. What only one scene feature needs, such as "is there a goal zone?", may still name the kind.
+
+To add a sensor or an engine:
+1. Add its kind at the **end** of `SensorKind` or `EngineKind` in `core/scene_data.h`.
+2. Add a file in `core/components/sensors/` (or `engines/`) and one in `studio/components/sensors/` (or `engines/`).
+3. Add a line for each to the lists in `sensor_kinds.cpp` and `sensor_looks.cpp` (or `engine_...`), and to `CMakeLists.txt`.
+4. Add its texts to `assets/text/en.json` and its icon to `assets/icons/`.
+
+`tests/test_component_kinds.cpp` says what is missing. The Content Browser, the menus, saving, the blueprint, training and export then know it. A sensor that measures in a new way may also need code in `Simulation::Read()`, and an engine with a new kind of joint in `core/scene_compiler.cpp`. Never change `saved`, or what `shape` and `write` give the network: old projects and trained brains depend on them.
 
 ### B. Distilled UE4-Style 3D Studio, Precision Rigging & Settings (`view/viewport.h`, `view/renderer.h`, `scene_panels.h`, `content_browser.h`)
 * **App State Machine:** `Launcher` $\rightarrow$ **`Edit Mode`** (MuJoCo off, 60 FPS authoring) | **`Preview Mode`** (1 real-time `mjData` fork at 60 FPS) | **`Train Mode`** ($N$ background worker forks via subprocess + optional **watching** 1 to 8 robots by ID, replayed at normal speed).

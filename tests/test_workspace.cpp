@@ -1,6 +1,7 @@
 #include "core/process.h"
 #include "core/training.h"
 #include "core/graph.h"
+#include "studio/components/assets.h"
 #include "studio/panels/touch_rules_panel.h"
 #include "studio/panels/device_panel.h"
 #include "studio/serializer.h"
@@ -22,6 +23,12 @@
 using namespace boron;
 
 namespace {
+
+// The place of the Robot in the list of assets.
+int RobotTile() {
+    const auto& all = studio::BuiltinAssets();
+    return static_cast<int>(std::find_if(all.begin(), all.end(), [](const auto& a) { return a.entity == core::EntityKind::Robot; }) - all.begin());
+}
 core::ProjectData MakeProject(const std::filesystem::path& dir) {
     core::ProjectData p;
     std::string err;
@@ -107,7 +114,7 @@ TEST_CASE("Every asset can be added, inspected, deleted and undone") {
     const auto dir = TempPath();
     studio::Editor ed(MakeProject(dir));
     core::RemoveEntity(ed.project, core::kRobotId);
-    for (const int kind : {7, 10, 14}) {  // an engine, a sensor, the Robot
+    for (const int kind : {7, 10, RobotTile()}) {  // an engine, a sensor, the Robot
         ed.Select(studio::kSelectEnvironment);
         studio::AddAsset(ed, {kind, {}});
     }
@@ -117,8 +124,8 @@ TEST_CASE("Every asset can be added, inspected, deleted and undone") {
     ed.TickHistory(false);
     ed.Undo();
     REQUIRE(ed.project.engines.size() == 5);
-    for (int kind = 0; kind < 17; ++kind) {
-        if (kind == 14) continue;  // the Robot, which is there already
+    for (int kind = 0; kind < static_cast<int>(studio::BuiltinAssets().size()); ++kind) {
+        if (kind == RobotTile()) continue;  // the Robot, which is there already
         const std::string before = ed.selected;
         ed.Select(studio::kSelectEnvironment);
         studio::AddAsset(ed, {kind, {}});
@@ -339,7 +346,7 @@ TEST_CASE("Double-clicked assets go under the selected row, one after the other"
     }
 
     // A new robot is filled right away. Objects go side by side in it, engines on the object just added.
-    REQUIRE(add(14) == core::kRobotId);
+    REQUIRE(add(RobotTile()) == core::kRobotId);
     const auto body = add(1), wheel = add(0);
     CHECK(core::ChildrenOf(p, core::kRobotId) == Ids{body, wheel});
     const auto hinge = add(8), eye = add(10);

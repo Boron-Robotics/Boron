@@ -1,5 +1,9 @@
 #include "core/scene_json.h"
 
+#include "core/components/engine_kinds.h"
+#include "core/components/sensor_kinds.h"
+#include "core/components/shapes.h"
+#include "core/components/trigger_kinds.h"
 #include "core/graph.h"
 #include "core/scene_ops.h"
 
@@ -11,22 +15,23 @@ namespace boron::core {
 
 using nlohmann::json;
 
-NLOHMANN_JSON_SERIALIZE_ENUM(ProxyShape, {
-    {ProxyShape::Box, "Box"}, {ProxyShape::Sphere, "Sphere"},
-    {ProxyShape::Capsule, "Capsule"}, {ProxyShape::Cylinder, "Cylinder"}})
-NLOHMANN_JSON_SERIALIZE_ENUM(TriggerKind, {
-    {TriggerKind::SpawnPoint, "SpawnPoint"}, {TriggerKind::GoalZone, "GoalZone"},
-    {TriggerKind::KillZone, "KillZone"}})
+// The kinds of components have their saved names in their own descriptions. An unknown name becomes the first kind.
+#define BORON_SAVED_KIND(Kind, all, field)                                                      \
+    void to_json(json& j, const Kind& kind) { j = SpecOf(kind).saved; }                         \
+    void from_json(const json& j, Kind& kind) {                                                 \
+        kind = all().front()->field;                                                            \
+        for (const auto* spec : all()) if (j == spec->saved) kind = spec->field;                \
+    }
+BORON_SAVED_KIND(ProxyShape, AllShapeSpecs, shape)
+BORON_SAVED_KIND(TriggerKind, AllTriggerSpecs, kind)
+BORON_SAVED_KIND(EngineKind, AllEngineSpecs, kind)
+BORON_SAVED_KIND(SensorKind, AllSensorSpecs, kind)
+#undef BORON_SAVED_KIND
+
 NLOHMANN_JSON_SERIALIZE_ENUM(RollKind, {
     {RollKind::None, "None"}, {RollKind::X, "X"}, {RollKind::Y, "Y"}, {RollKind::Z, "Z"}, {RollKind::Free, "Free"}})
 NLOHMANN_JSON_SERIALIZE_ENUM(TouchRule, {
     {TouchRule::Automatic, "Automatic"}, {TouchRule::Allowed, "Allowed"}, {TouchRule::LosePoints, "LosePoints"}, {TouchRule::Crash, "Crash"}})
-NLOHMANN_JSON_SERIALIZE_ENUM(EngineKind, {
-    {EngineKind::Thruster, "Thruster"}, {EngineKind::Hinge, "Hinge"}, {EngineKind::Piston, "Piston"}})
-NLOHMANN_JSON_SERIALIZE_ENUM(SensorKind, {
-    {SensorKind::RayFan, "RayFan"}, {SensorKind::ConeSonar, "ConeSonar"},
-    {SensorKind::DopplerRadar, "DopplerRadar"}, {SensorKind::Altimeter, "Altimeter"},
-    {SensorKind::DepthGrid, "DepthGrid"}, {SensorKind::ObjectTracker, "ObjectTracker"}})
 NLOHMANN_JSON_SERIALIZE_ENUM(NodeType, {
     {NodeType::RobotInput, "RobotInput"}, {NodeType::RunningNorm, "RunningNorm"},
     {NodeType::HistoryStack, "HistoryStack"}, {NodeType::Linear, "Linear"},

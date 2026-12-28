@@ -1,5 +1,6 @@
 #include "core/success_test.h"
 
+#include "core/components/trigger_kinds.h"
 #include "core/device.h"
 #include "core/robot_pool.h"
 #include "core/scene_ops.h"
@@ -43,7 +44,7 @@ std::optional<SuccessResult> Test(const ProjectData& p, const std::filesystem::p
     if (!wait([&] { return brain->Ready(0.05); })) return std::nullopt;
 
     SuccessResult out;
-    out.has_goal = std::any_of(p.triggers.begin(), p.triggers.end(), [](const auto& t) { return t.kind == TriggerKind::GoalZone; });
+    out.has_goal = HasTrigger(p, TriggerKind::GoalZone);
     std::vector<uint32_t> left(robots, each);
     std::vector<double> score(robots, 0.0);
     std::vector<float> fresh(robots, 1.0f);

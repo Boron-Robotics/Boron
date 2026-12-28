@@ -4,11 +4,12 @@
 #include "core/touch_rules.h"
 #include "core/scene_ops.h"
 #include "core/text.h"
+#include "studio/amount.h"
+#include "studio/components/engine_looks.h"
+#include "studio/components/sensor_looks.h"
 
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
-#include <numbers>
 #include <optional>
 #include <vector>
 
@@ -20,13 +21,6 @@ using core::Word;
 using core::EntityKind;
 
 namespace {
-
-std::string Amount(float value, const char* unit, int decimals = 2) {
-    if (std::abs(value) < 0.5f * std::pow(10.0f, static_cast<float>(-decimals))) value = 0;  // never "-0.0"
-    char buf[48];
-    std::snprintf(buf, sizeof(buf), "%.*f %s", decimals, static_cast<double>(value), unit);
-    return buf;
-}
 
 void ProblemsCard(Editor& ed, const PreviewSession& session) {
     if (session.Problems().empty()) return;
@@ -130,9 +124,6 @@ void BodyCard(const core::ProjectData& p, const core::Simulation& sim, std::opti
     AirCard(p, sim, part);
 }
 
-const char* MotionUnit(const core::EngineMount& e) { return e.kind == core::EngineKind::Hinge ? "deg" : "m"; }
-const char* ForceUnit(const core::EngineMount& e) { return e.kind == core::EngineKind::Hinge ? "Nm" : "N"; }
-
 // Drive every engine by hand, or see what the brain does with them.
 void MotorsCard(const core::ProjectData& p, core::Simulation& sim, bool brain) {
     if (p.engines.empty()) return;
@@ -147,7 +138,7 @@ void MotorsCard(const core::ProjectData& p, core::Simulation& sim, bool brain) {
             }
             float command = brain ? std::round(now.command * 10) / 10 : now.command;
             const NumberProps range{.min = now.lowest, .max = now.highest, .slider_min = now.lowest, .slider_max = now.highest,
-                                    .unit = now.control == core::EngineControl::Power ? "%" : MotionUnit(e)};
+                                    .unit = now.control == core::EngineControl::Power ? "%" : core::SpecOf(e.kind).PlaceUnit()};
             const bool follows = core::LeaderOf(p, e) != nullptr;
             if (follows) ImGui::BeginDisabled();
             if (PropertyNumber(e.id.c_str(), e.name, &command, range)) sim.SetCommand(i, command);
@@ -161,13 +152,15 @@ void MotorsCard(const core::ProjectData& p, core::Simulation& sim, bool brain) {
 }
 
 void EngineCard(const core::EngineMount& e, const core::EngineState& now) {
+    const core::EngineSpec& spec = core::SpecOf(e.kind);
+    const EngineLook& look = LookOf(e.kind);
     CardBox("##engine", e.name, [&] {
-        PropertyValue(e.kind == core::EngineKind::Hinge ? Word("live.torque") : Word("live.force"), Amount(now.force, ForceUnit(e)));
-        if (e.kind == core::EngineKind::Thruster) return;
-        const std::string unit = MotionUnit(e);
-        PropertyValue(Word("field.position"), Amount(now.position, unit.c_str(), e.kind == core::EngineKind::Hinge ? 1 : 3));
+        PropertyValue(Word(look.force), Amount(now.force, spec.ForceUnit()));
+        if (!spec.moves) return;
+        const std::string unit = spec.PlaceUnit();
+        PropertyValue(Word("field.position"), Amount(now.position, unit.c_str(), look.decimals));
         if (core::IsWheel(e)) PropertyValue(Word("field.speed"), Amount(now.speed / 6, "rpm", 1));
-        else PropertyValue(Word("field.speed"), Amount(now.speed, (unit + "/s").c_str(), e.kind == core::EngineKind::Hinge ? 1 : 3));
+        else PropertyValue(Word("field.speed"), Amount(now.speed, (unit + "/s").c_str(), look.decimals));
     });
 }
 
@@ -187,43 +180,11 @@ void SensorsCard(const std::vector<core::SensorMount>& sensors, const core::Simu
 }
 
 void SensorCard(const core::SensorMount& s, const core::SensorReading& now) {
-    using core::SensorKind;
-    const auto hits = std::count_if(now.rays.begin(), now.rays.end(), [](const auto& ray) { return ray.hit; });
+    const SensorLook& look = LookOf(s.kind);
+    const auto hits = static_cast<size_t>(std::count_if(now.rays.begin(), now.rays.end(), [](const auto& ray) { return ray.hit; }));
     CardBox("##sensor", s.name, [&] {
-        PropertyValue(s.kind == SensorKind::Altimeter ? Word("field.height") : Word("live.nearest"), hits ? Amount(now.nearest, "m") : Word("live.nothing_in_range"));
-        if (s.kind == SensorKind::Altimeter || s.kind == SensorKind::ConeSonar) return;
-        if (s.kind == SensorKind::ObjectTracker) {
-            if (!hits) return;
-            const auto degrees = [](float radians) { return radians * 180 / std::numbers::pi_v<float>; };
-            const float side = degrees(std::atan2(now.toward[1], now.toward[0])), up = degrees(std::asin(std::clamp(now.toward[2], -1.0f, 1.0f)));
-            PropertyValue(side < 0 ? Word("mount.right") : Word("mount.left"), Amount(std::abs(side), "deg", 1));
-            PropertyValue(up < 0 ? Word("mount.down") : Word("mount.up"), Amount(std::abs(up), "deg", 1));
-            return;
-        }
-        PropertyValue(Word("live.rays_hit"), Say("common.of", {{"now", hits}, {"all", now.rays.size()}}));
-        const bool radar = s.kind == SensorKind::DopplerRadar;
-        if (radar) {
-            float fastest = 0;
-            for (const auto& ray : now.rays) if (std::abs(ray.closing) > std::abs(fastest)) fastest = ray.closing;
-            PropertyValue(fastest < 0 ? Word("live.fastest_away") : Word("live.fastest_closer"), Amount(std::abs(fastest), "m/s"));
-        }
-        if (s.kind == SensorKind::DepthGrid) {
-            std::vector<float> values;
-            for (const auto& ray : now.rays) values.push_back(ray.hit ? ray.distance / s.max_range : 1.0f);
-            Gap(tokens::SpaceXs);
-            DepthImage("##depth", values, core::GridOf(s)[0], Amount(s.max_range, "m", 0));
-            return;
-        }
-        std::vector<ScopePoint> points;
-        const auto dirs = core::SensorRays(s);
-        for (size_t i = 0; i < std::min(dirs.size(), now.rays.size()); ++i) {
-            const auto& ray = now.rays[i];
-            const ImVec4 color = !radar || std::abs(ray.closing) < 0.1f ? tokens::NodeInputsPin : ray.closing > 0 ? tokens::Danger : tokens::AccentHover;
-            points.push_back({std::atan2(dirs[i][1], dirs[i][0]), ray.distance / s.max_range, color, ray.hit});
-        }
-        Gap(tokens::SpaceXs);
-        PolarScope("##scope", points, Amount(s.max_range, "m", 0));
-        if (radar) Text(TextVariant::Label, TextTone::Disabled, Word("live.radar_colors"));
+        PropertyValue(Word(look.nearest), hits ? Amount(now.nearest, "m") : Word("live.nothing_in_range"));
+        if (look.reading) look.reading(s, now, hits);
     });
 }
 
@@ -248,13 +209,13 @@ void RenderPreviewPanel(Editor& ed, PreviewSession& session, const std::function
         const auto& e = p.engines[ref->index];
         session.Watch(e.id);
         EngineCard(e, sim->Engine(ref->index));
-        HistoryCard(session, e.kind == core::EngineKind::Hinge ? Word("live.torque_history") : Word("live.force_history"),
-                    {.lowest = -e.max_force, .highest = e.max_force, .unit = ForceUnit(e), .color = tokens::NodeEnginePin});
+        HistoryCard(session, Word(LookOf(e.kind).force_history),
+                    {.lowest = -e.max_force, .highest = e.max_force, .unit = core::SpecOf(e.kind).ForceUnit(), .color = tokens::NodeEnginePin});
     } else if (ref && ref->kind == EntityKind::Sensor) {
         const auto& s = p.sensors[ref->index];
         session.Watch(s.id);
         SensorCard(s, sim->Sensor(ref->index));
-        HistoryCard(session, s.kind == core::SensorKind::Altimeter ? Word("live.height_history") : Word("live.nearest_history"),
+        HistoryCard(session, Word(LookOf(s.kind).history),
                     {.unit = "m", .color = tokens::NodeInputsPin});
     } else if (!p.parts.empty()) {
         const bool part = ref && ref->kind == EntityKind::Part;

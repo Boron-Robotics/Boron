@@ -1,5 +1,10 @@
 #include "core/scene_ops.h"
 
+#include "core/components/engine_kinds.h"
+#include "core/components/sensor_kinds.h"
+#include "core/components/shapes.h"
+#include "core/components/trigger_kinds.h"
+#include "core/engine_control.h"
 #include "core/graph.h"
 
 #include <algorithm>
@@ -140,7 +145,7 @@ void CopyMirrored(const ProjectData& p, const EngineMount& src, EngineMount& dst
     dst.pos = MirrorPose(p, {{}, src.pos}, src.part_id, dst.part_id, axis).pos;
     const Vec3 dir = Reflect(FrameOf(p, src.part_id, kRobotId).rot * src.axis, axis);
     // Hinge axes are pseudovectors: negate so equal commands move both sides symmetrically.
-    dst.axis = Transposed(FrameOf(p, dst.part_id, kRobotId).rot) * (src.kind == EngineKind::Hinge ? dir * -1.0f : dir);
+    dst.axis = Transposed(FrameOf(p, dst.part_id, kRobotId).rot) * (Turns(src) ? dir * -1.0f : dir);
 }
 
 void CopyMirrored(const ProjectData& p, const SensorMount& src, SensorMount& dst, int axis) {
@@ -479,7 +484,7 @@ Rigid PartInRoot(const ProjectData& p, const RobotPart& part) {
 
 bool TurnedByHinge(const ProjectData& p, const RobotPart& part) {
     return std::any_of(p.engines.begin(), p.engines.end(),
-                       [&](const auto& e) { return e.kind == EngineKind::Hinge && OwningPart(p, e.id) == &part; });
+                       [&](const auto& e) { return Turns(e) && OwningPart(p, e.id) == &part; });
 }
 
 Rigid SpawnPose(const ProjectData& p) {
@@ -783,29 +788,26 @@ std::string AddContainer(ProjectData& p, std::string_view parent_id) {
 }
 
 std::string AddTrigger(ProjectData& p, TriggerKind kind, const Vec3& pos) {
-    static constexpr const char* kNames[] = {"Spawn_Point", "Goal_Zone", "Kill_Zone"};
+    const TriggerSpec& spec = SpecOf(kind);
     TriggerVolume t;
     t.id = MakeUniqueId(p, "trigger");
-    t.name = MakeUniqueName(p, kNames[static_cast<size_t>(kind)]);
+    t.name = MakeUniqueName(p, spec.new_name);
     t.kind = kind;
     t.pos = pos;
-    if (kind != TriggerKind::SpawnPoint) t.half_extents = {2, 2, 2};
+    t.half_extents = spec.half_extents;
     t.order = NextOrder(p);
     p.triggers.push_back(t);
     return t.id;
 }
 
 std::string AddObstacle(ProjectData& p, ProxyShape shape, const Vec3& ground_pos) {
-    static constexpr const char* kNames[] = {"Box", "Sphere", "Capsule", "Tree"};
+    const ShapeSpec& spec = SpecOf(shape);
     Obstacle o;
     o.id = MakeUniqueId(p, "obs");
-    o.name = MakeUniqueName(p, kNames[static_cast<size_t>(shape)]);
+    o.name = MakeUniqueName(p, spec.new_name);
     o.shape = shape;
-    if (shape == ProxyShape::Box) o.half_extents = {1, 1, 1};
-    if (shape == ProxyShape::Sphere) o.half_extents = {1, 1, 1};
-    if (shape == ProxyShape::Capsule) o.half_extents = {0.4f, 0.4f, 1.5f};
-    const float lift = shape == ProxyShape::Capsule ? o.half_extents[2] + o.half_extents[0] : o.half_extents[2];
-    o.transform.pos = {ground_pos[0], ground_pos[1], ground_pos[2] + lift};
+    o.half_extents = spec.half_extents;
+    o.transform.pos = {ground_pos[0], ground_pos[1], ground_pos[2] + HalfBoxOf(shape, o.half_extents)[2]};
     o.order = NextOrder(p);
     p.obstacles.push_back(o);
     return o.id;
@@ -822,67 +824,36 @@ std::string AddRobot(ProjectData& p, const Vec3& pos) {
 }
 
 std::string AddEngine(ProjectData& p, EngineKind kind, std::string_view part_id) {
-    static constexpr const char* kNames[] = {"Thruster", "Hinge", "Piston"};
     if (!OwningPart(p, part_id)) return {};
     EngineMount e;
     e.part_id = part_id;
     e.id = MakeUniqueId(p, "eng");
-    e.name = MakeUniqueName(p, kNames[static_cast<size_t>(kind)]);
+    const EngineSpec& spec = SpecOf(kind);
+    e.name = MakeUniqueName(p, spec.new_name);
     e.kind = kind;
+    e.axis = spec.axis;
+    e.range_min = spec.range[0];
+    e.range_max = spec.range[1];
+    if (spec.moves) e.friction = UsualFriction(e.max_force);
     SetUsualPowerLimits(e);
-    if (kind == EngineKind::Thruster) e.axis = {0, 0, 1};
-    if (kind == EngineKind::Hinge) e.axis = {0, 1, 0};
-    if (kind == EngineKind::Piston) {
-        e.axis = {0, 0, 1};
-        e.range_min = -0.1f;
-        e.range_max = 0.1f;
-    }
-    if (kind != EngineKind::Thruster) e.friction = UsualFriction(e.max_force);
     e.order = NextOrder(p);
     p.engines.push_back(e);
     return e.id;
 }
 
 void SetUsualSensor(const ProjectData& p, SensorMount& s) {
-    if (s.kind == SensorKind::DepthGrid) {
-        s.num_rays = s.rows = 8;
-        s.fov_deg = 60;
-        s.fov_up_deg = 45;
-        s.max_range = 10;
-        s.min_range = std::min(s.min_range, s.max_range);
-        s.update_hz = 30;
-    }
-    if (s.kind == SensorKind::ObjectTracker) {
-        s.num_rays = 1;
-        s.fov_deg = 360;
-        // What the robot can move is the most likely thing to follow.
-        const auto moves = std::find_if(p.obstacles.begin(), p.obstacles.end(), [&](const auto& o) { return o.mass > 0 && !IsHidden(p, o.id); });
-        if (moves != p.obstacles.end()) s.target_id = moves->id;
-    }
+    if (const auto usual = SpecOf(s.kind).usual) usual(p, s);
 }
 
 std::string AddSensor(ProjectData& p, SensorKind kind, std::string_view part_id) {
-    static constexpr const char* kNames[] = {"RayFan", "ConeSonar", "Doppler_Radar", "Altimeter", "Depth_Grid", "Object_Tracker"};
     if (!OwningPart(p, part_id)) return {};
     SensorMount s;
     s.part_id = part_id;
     s.id = MakeUniqueId(p, "sens");
-    s.name = MakeUniqueName(p, kNames[static_cast<size_t>(kind)]);
+    const SensorSpec& spec = SpecOf(kind);
+    s.name = MakeUniqueName(p, spec.new_name);
     s.kind = kind;
-    if (kind == SensorKind::ConeSonar) {
-        s.fov_deg = 30;
-        s.max_range = 10;
-    }
-    if (kind == SensorKind::DopplerRadar) {
-        s.num_rays = 8;
-        s.fov_deg = 60;
-        s.min_range = 0.6f;
-        s.max_range = 35;
-    }
-    if (kind == SensorKind::Altimeter) {
-        s.num_rays = 1;
-        s.rot_deg = {0, 90, 0};  // straight down
-    }
+    if (spec.start) spec.start(s);
     SetUsualSensor(p, s);
     s.order = NextOrder(p);
     p.sensors.push_back(s);

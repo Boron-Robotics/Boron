@@ -1,5 +1,6 @@
 #include "studio/view/mounts.h"
 
+#include "core/components/shapes.h"
 #include "core/graph.h"
 #include "core/placing.h"
 #include "core/text.h"
@@ -67,7 +68,7 @@ std::vector<Mount> MountsOf(const core::ProjectData& p, std::span<const core::Ri
         const size_t i = part ? static_cast<size_t>(part - p.parts.data()) : parts.size();
         if (i >= parts.size()) return;
         float size = usual;
-        if (kind == core::EntityKind::Sensor || p.engines[index].kind != core::EngineKind::Thruster) {
+        if (kind == core::EntityKind::Sensor || core::Moves(p.engines[index])) {
             const core::Vec3 half = ScaledExtents(part->half_extents, part->transform.scale);
             size = std::min(size, 0.5f * std::max({half[0], half[1], half[2]}));
         }
@@ -180,8 +181,8 @@ std::optional<core::Vec3> TargetPlace(const core::ProjectData& p, const core::Se
 core::SensorReading LookAround(const core::ProjectData& p, std::span<const core::Rigid> parts, std::span<const core::Rigid> obstacles,
                                std::span<const core::Vec3> triggers, const Mount& sensor) {
     core::SensorMount s = p.sensors[sensor.index];
-    if (s.kind == core::SensorKind::ObjectTracker) return core::TrackerReading(s, sensor.pose, TargetPlace(p, s, obstacles, triggers, sensor.pose.pos));
-    s.num_rays = std::min(s.num_rays, s.kind == core::SensorKind::DepthGrid ? kEditGridSide : kEditRays);
+    if (core::SpecOf(s.kind).follows) return core::TrackerReading(s, sensor.pose, TargetPlace(p, s, obstacles, triggers, sensor.pose.pos));
+    s.num_rays = std::min(s.num_rays, core::SpecOf(s.kind).is_grid ? kEditGridSide : kEditRays);
     s.rows = std::min(s.rows, kEditGridSide);
     const core::RobotPart* own = core::OwningPart(p, s.part_id);
     const auto sees = [&](int group) { return (s.geomgroup_mask >> group & 1) != 0; };
@@ -226,13 +227,9 @@ std::map<std::string, std::string> MountProblems(const core::ProjectData& p, std
         const core::RobotPart* own = core::OwningPart(p, m.id);
         const size_t at = static_cast<size_t>(own - p.parts.data());
         // The pivot of a hinge or piston may well be beside what it moves.
-        if (sensor || p.engines[m.index].kind == core::EngineKind::Thruster) {
+        if (sensor || !core::Moves(p.engines[m.index])) {
             const glm::vec3 local(glm::inverse(ShapeModel(*own, parts[at])) * glm::vec4(ToGlm(m.pose.pos), 1));
-            const glm::vec3 half = ToGlm(ScaledExtents(own->half_extents, own->transform.scale));
-            // The half extents of round shapes are a radius and a half height.
-            const bool box = own->shape == core::ProxyShape::Box;
-            const glm::vec3 reach = box ? half : own->shape == core::ProxyShape::Sphere ? glm::vec3(half.x)
-                                  : glm::vec3(half.x, half.x, half.z + (own->shape == core::ProxyShape::Capsule ? half.x : 0));
+            const glm::vec3 reach = ToGlm(core::HalfBoxOf(own->shape, ScaledExtents(own->half_extents, own->transform.scale)));
             const float away = glm::length(glm::max(glm::abs(local) - reach, glm::vec3(0)));
             if (away > kFar * robot) {
                 char text[32];
@@ -241,7 +238,7 @@ std::map<std::string, std::string> MountProblems(const core::ProjectData& p, std
                 continue;
             }
         }
-        if (!sensor || p.sensors[m.index].kind == core::SensorKind::ObjectTracker) continue;  // nothing blocks that one
+        if (!sensor || core::SpecOf(p.sensors[m.index].kind).follows) continue;  // nothing blocks that one
         const glm::vec3 dir = ToGlm(m.pose.rot * core::Vec3{1, 0, 0});
         const Ray ray{ToGlm(m.pose.pos) + dir * (1e-3f * robot), dir};
         size_t blocked = parts.size();

@@ -2,6 +2,7 @@
 
 #include "core/scene_ops.h"
 #include "core/text.h"
+#include "studio/components/assets.h"
 #include "studio/model_import.h"
 #include "studio/view/mounts.h"
 
@@ -32,42 +33,8 @@ using core::operator+;
 
 namespace {
 
-constexpr const char* kRoot = "Content";
+constexpr const char* kRoot = kContentRoot;
 constexpr const char* kImported = "Content/Imported";
-
-struct BuiltinAsset {
-    const char* name;
-    const char* type;       // the key of its text
-    const char* folder;
-    AssetIcon icon;
-    ImVec4 color;
-    EntityKind entity;
-    int sub;
-    const char* menu_name;  // the key of its text
-};
-
-template <typename E>
-constexpr int Sub(E e) { return static_cast<int>(e); }
-
-const std::array<BuiltinAsset, 17> kAssets = {{
-    {"Cylinder_Proxy", "entity.environment", "Content/Environment", AssetIcon::Cylinder, tokens::Success, EntityKind::Obstacle, Sub(ProxyShape::Cylinder), "shape.cylinder"},
-    {"Box_Proxy", "entity.environment", "Content/Environment", AssetIcon::Box, tokens::Success, EntityKind::Obstacle, Sub(ProxyShape::Box), "shape.box"},
-    {"Rock_Proxy", "entity.environment", "Content/Environment", AssetIcon::Sphere, tokens::Success, EntityKind::Obstacle, Sub(ProxyShape::Sphere), "asset.rock"},
-    {"Spawn_Point_A", "entity.trigger", "Content/Triggers", AssetIcon::Spawn, tokens::NodeInputsPin, EntityKind::Trigger, Sub(TriggerKind::SpawnPoint), "trigger.spawn"},
-    {"Goal_Zone_B", "entity.trigger", "Content/Triggers", AssetIcon::Goal, tokens::Success, EntityKind::Trigger, Sub(TriggerKind::GoalZone), "trigger.goal"},
-    {"Kill_Zone", "entity.trigger", "Content/Triggers", AssetIcon::Kill, tokens::Danger, EntityKind::Trigger, Sub(TriggerKind::KillZone), "trigger.kill"},
-    {"Container", "entity.container", kRoot, AssetIcon::Container, tokens::TextPrimary, EntityKind::Container, 0, "entity.container"},
-    {"Thruster_Engine", "entity.engine", "Content/Engines", AssetIcon::Thruster, tokens::NodeEnginePin, EntityKind::Engine, Sub(EngineKind::Thruster), "kind.thruster.name"},
-    {"Hinge_Engine", "entity.engine", "Content/Engines", AssetIcon::Hinge, tokens::NodeEnginePin, EntityKind::Engine, Sub(EngineKind::Hinge), "kind.hinge.name"},
-    {"Piston_Engine", "entity.engine", "Content/Engines", AssetIcon::Piston, tokens::NodeEnginePin, EntityKind::Engine, Sub(EngineKind::Piston), "kind.piston.name"},
-    {"RayFan_LiDAR", "entity.sensor", "Content/Sensors", AssetIcon::RayFan, tokens::NodeInputsPin, EntityKind::Sensor, Sub(SensorKind::RayFan), "asset.ray_fan"},
-    {"Cone_Sonar", "entity.sensor", "Content/Sensors", AssetIcon::Sonar, tokens::NodeInputsPin, EntityKind::Sensor, Sub(SensorKind::ConeSonar), "asset.sonar"},
-    {"Doppler_Radar", "entity.sensor", "Content/Sensors", AssetIcon::Radar, tokens::NodeInputsPin, EntityKind::Sensor, Sub(SensorKind::DopplerRadar), "asset.radar"},
-    {"Altimeter", "entity.sensor", "Content/Sensors", AssetIcon::Altimeter, tokens::NodeInputsPin, EntityKind::Sensor, Sub(SensorKind::Altimeter), "kind.altimeter.name"},
-    {"Robot", "entity.robot", kRoot, AssetIcon::Robot, tokens::AccentHover, EntityKind::Robot, 0, "entity.robot"},
-    {"Depth_Grid", "entity.sensor", "Content/Sensors", AssetIcon::DepthGrid, tokens::NodeInputsPin, EntityKind::Sensor, Sub(SensorKind::DepthGrid), "kind.depth_grid.name"},
-    {"Object_Tracker", "entity.sensor", "Content/Sensors", AssetIcon::Tracker, tokens::NodeInputsPin, EntityKind::Sensor, Sub(SensorKind::ObjectTracker), "kind.tracker.name"},
-}};
 
 const std::array<const char*, 10>& Types() {
     static const std::array<const char*, 10> kTypes = {
@@ -177,7 +144,7 @@ const char* OpenHint(ContentItem::Opens opens) {
 // Why a built-in asset cannot be added right now, or nullptr.
 const char* Blocked(const core::ProjectData& p, int builtin) {
     if (builtin < 0) return nullptr;
-    const EntityKind kind = kAssets[static_cast<size_t>(builtin)].entity;
+    const EntityKind kind = BuiltinAssets()[static_cast<size_t>(builtin)].entity;
     if (kind == EntityKind::Robot && p.has_robot) return Word("content.blocked.robot");
     if (kind != EntityKind::Engine && kind != EntityKind::Sensor) return nullptr;
     if (!p.has_robot) return Word("content.blocked.no_robot");
@@ -186,15 +153,9 @@ const char* Blocked(const core::ProjectData& p, int builtin) {
 
 }  // namespace
 
-AssetIcon EntityIcon(EntityKind kind, int sub) {
-    if (kind == EntityKind::Obstacle && sub == Sub(ProxyShape::Capsule)) sub = Sub(ProxyShape::Cylinder);
-    const auto it = std::find_if(kAssets.begin(), kAssets.end(), [&](const auto& a) { return a.entity == kind && a.sub == sub; });
-    return it == kAssets.end() ? AssetIcon::Box : it->icon;
-}
-
 EntityKind AssetKind(const AssetDrop& asset) {
-    const bool builtin = asset.kind >= 0 && asset.kind < static_cast<int>(kAssets.size());
-    return builtin ? kAssets[static_cast<size_t>(asset.kind)].entity : EntityKind::Obstacle;
+    const bool builtin = asset.kind >= 0 && asset.kind < static_cast<int>(BuiltinAssets().size());
+    return builtin ? BuiltinAssets()[static_cast<size_t>(asset.kind)].entity : EntityKind::Obstacle;
 }
 
 // Where a double-click puts it.
@@ -209,8 +170,8 @@ void AddAsset(Editor& ed, const AssetDrop& asset) { PlaceAsset(ed, asset, {Paren
 
 void AddMenuItems(Editor& ed) {
     const auto all = [&](EntityKind kind) {
-        for (int i = 0; i < static_cast<int>(kAssets.size()); ++i) {
-            const BuiltinAsset& a = kAssets[static_cast<size_t>(i)];
+        for (int i = 0; i < static_cast<int>(BuiltinAssets().size()); ++i) {
+            const BuiltinAsset& a = BuiltinAssets()[static_cast<size_t>(i)];
             if (a.entity == kind && MenuItem(Word(a.menu_name), {.disabled = Blocked(ed.project, i) != nullptr})) AddAsset(ed, {i, {}});
         }
     };
@@ -241,8 +202,8 @@ void PlaceAsset(Editor& ed, const AssetDrop& asset, const AssetPlace& place) {
         ed.pending_place = place;
         return;
     }
-    if (asset.kind < 0 || asset.kind >= static_cast<int>(kAssets.size())) return;
-    const BuiltinAsset& a = kAssets[static_cast<size_t>(asset.kind)];
+    if (asset.kind < 0 || asset.kind >= static_cast<int>(BuiltinAssets().size())) return;
+    const BuiltinAsset& a = BuiltinAssets()[static_cast<size_t>(asset.kind)];
     if (const char* why = Blocked(p, asset.kind)) {
         ed.toast.Show(why, 5.0f);
         return;
@@ -287,8 +248,8 @@ ContentBrowser::ContentBrowser() { Refresh({}); }
 void ContentBrowser::Refresh(const core::ProjectData& p) {
     folders_ = FixedFolders();
     items_.clear();
-    for (size_t i = 0; i < kAssets.size(); ++i) {
-        const BuiltinAsset& a = kAssets[i];
+    for (size_t i = 0; i < BuiltinAssets().size(); ++i) {
+        const BuiltinAsset& a = BuiltinAssets()[i];
         ContentItem item{.name = a.name, .type = Word(a.type), .folder = a.folder, .icon = a.icon, .color = a.color};
         item.builtin = static_cast<int>(i);
         items_.push_back(std::move(item));

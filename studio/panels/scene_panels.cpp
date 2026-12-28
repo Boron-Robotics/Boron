@@ -1,10 +1,14 @@
 #include "studio/panels/scene_panels.h"
 
+#include "core/components/shapes.h"
 #include "core/graph.h"
 #include "core/placing.h"
 #include "core/air.h"
 #include "core/scene_ops.h"
 #include "core/text.h"
+#include "studio/components/engine_looks.h"
+#include "studio/components/sensor_looks.h"
+#include "studio/components/trigger_looks.h"
 #include "studio/panels/device_panel.h"
 #include "studio/panels/hierarchy_panel.h"
 #include "studio/panels/settings_help.h"
@@ -26,22 +30,29 @@ namespace boron::studio {
 using namespace ui;
 using core::Say;
 using core::Word;
-using core::EngineKind;
 using core::EntityKind;
 using core::ProxyShape;
-using core::SensorKind;
 using core::TriggerKind;
 using core::operator+;
 
 namespace {
 
-template <typename E, size_t N>
-bool EnumSelect(const char* id, const char* label, E* value, const std::array<const char*, N>& names, float width = 130) {
+template <typename E>
+bool EnumSelect(const char* id, const char* label, E* value, std::span<const char* const> names, float width = 130) {
     int idx = static_cast<int>(*value);
     if (!PropertySelect(id, label, &idx, names, width)) return false;
     *value = static_cast<E>(idx);
     return true;
 }
+
+// The names of all kinds of something, for a list to choose from. `name` is where a description has the key of its text.
+template <typename T>
+std::vector<const char*> NamesOf(std::span<const T* const> all, const char* T::*name) {
+    std::vector<const char*> out;
+    for (const T* one : all) out.push_back(Word(one->*name));
+    return out;
+}
+std::vector<const char*> ShapeNames() { return NamesOf(core::AllShapeSpecs(), &core::ShapeSpec::name); }
 
 // Lists everything in the robot that `id` can move to. The choice goes to `out_parent`.
 void ParentSelect(const char* label, const core::ProjectData& p, const std::string& id, std::string* out_parent) {
@@ -83,8 +94,6 @@ const char* CenterLabel(const core::Transform& t) {
     return t.scale == core::Vec3{1, 1, 1} ? Word("field.shape_center_m") : Word("field.shape_center_scaled");
 }
 
-std::array<const char*, 4> ShapeNames() { return {Word("shape.box"), Word("shape.sphere"), Word("shape.capsule"), Word("shape.cylinder")}; }
-
 bool TransformRows(core::Transform& t, bool with_scale = true) {
     bool c = PropertyVec3("pos", Word("field.position_m"), t.pos.data());
     c |= PropertyVec3("rot", Word("field.rotation_deg"), t.rot_deg.data(), 0.5f, "%.1f");
@@ -117,26 +126,11 @@ bool TriggerDetails(const core::ProjectData& p, core::TriggerVolume& t) {
     bool c = false;
     CardBox("##trig", Word("card.trigger"), [&] {
         c |= PropertyString("name", Word("field.name"), &t.name);
-        c |= EnumSelect("kind", Word("field.kind"), &t.kind, std::array{Word("trigger.spawn"), Word("trigger.goal"), Word("trigger.kill")});
+        c |= EnumSelect("kind", Word("field.kind"), &t.kind, NamesOf(core::AllTriggerSpecs(), &core::TriggerSpec::name));
         InsideRow(p, t.id);
         c |= PropertyVec3("pos", Word("field.position_m"), t.pos.data(), 0.05f);
         c |= ExtentRows(Word("field.half_extents_m"), t.half_extents);
-        if (t.kind == TriggerKind::SpawnPoint) {
-            c |= PropertyNumber("yaw", Word("field.yaw_jitter"), &t.yaw_jitter_deg, {.max = 180, .slider_max = 180, .unit = "deg"});
-            c |= PropertyNumber("spd", Word("field.start_speed"), &t.initial_speed, {.max = 500, .unit = "m/s"});
-            c |= PropertyNumber("fall", Word("field.fall_speed"), &t.fall_speed, {.max = 500, .unit = "m/s"});
-            c |= PropertyNumber("lean", Word("field.tilt_jitter"), &t.tilt_jitter_deg, {.max = 180, .slider_max = 90, .unit = "deg"});
-            const auto spawns = std::count_if(p.triggers.begin(), p.triggers.end(), [](const auto& o) { return o.kind == TriggerKind::SpawnPoint; });
-            if (spawns > 1) Paragraph(TextVariant::Label, TextTone::Disabled, Say("inspector.several_spawns", {{"count", spawns}}));
-        }
-        if (t.kind == TriggerKind::GoalZone) {
-            int who = t.for_objects;
-            if (PropertySelect("who", Word("field.goal_for"), &who, std::array{Word("entity.robot"), Word("goal.objects")}, 130)) t.for_objects = who == 1, c = true;
-            c |= PropertyNumber("gspd", Word("field.max_speed"), &t.max_speed, {.max = 500, .unit = "m/s"});
-            if (!t.for_objects) c |= PropertyNumber("gtilt", Word("field.max_tilt"), &t.max_tilt_deg, {.max = 180, .slider_max = 90, .unit = "deg"});
-            c |= PropertyNumber("ghold", Word("field.hold"), &t.hold_sec, {.max = 60, .unit = "s"});
-            Paragraph(TextVariant::Label, TextTone::Disabled, t.for_objects ? Word("inspector.goal_objects") : Word("inspector.goal_robot"));
-        }
+        if (const auto rows = LookOf(t.kind).rows) c |= rows(p, t);
     });
     return c;
 }
@@ -289,28 +283,30 @@ bool EngineDetails(Editor& ed, core::EngineMount& e, std::string* new_parent, Mo
     bool c = false;
     CardBox("##eng", Word("entity.engine"), [&] {
         c |= PropertyString("name", Word("field.name"), &e.name);
-        if (EnumSelect("kind", Word("field.kind"), &e.kind, std::array{Word("kind.thruster.name"), Word("kind.hinge.name"), Word("kind.piston.name")})) {
+        if (EnumSelect("kind", Word("field.kind"), &e.kind, NamesOf(core::AllEngineSpecs(), &core::EngineSpec::name))) {
             e.hold = 0;  // its unit is different now
             core::SetUsualPowerLimits(e);
             c = true;
         }
-        ParentSelect(e.kind == EngineKind::Thruster ? Word("field.pushes") : Word("field.moves"), p, e.id, new_parent);
-        const bool hinge = e.kind == EngineKind::Hinge;
-        c |= PropertyNumber("fmax", hinge ? Word("field.max_torque") : Word("field.max_force"), &e.max_force, {.min = 0.001, .max = hinge ? 10000.0 : 100000.0, .unit = hinge ? "Nm" : "N"});
+        // After the choice of its kind.
+        const core::EngineSpec& spec = core::SpecOf(e.kind);
+        const EngineLook& look = LookOf(e.kind);
+        ParentSelect(Word(look.part), p, e.id, new_parent);
+        c |= PropertyNumber("fmax", Word(look.max_force), &e.max_force, {.min = 0.001, .max = look.most_force, .unit = spec.ForceUnit()});
         FollowRows(p, e, c);
-        if (e.kind != EngineKind::Thruster && e.range_min < e.range_max) {
+        if (core::HasLimits(e)) {
             int sets = e.to_position;
-            if (PropertySelect("sets", Word("field.brain_sets"), &sets, std::array{Word("engine_sets.power"), hinge ? Word("engine_sets.angle") : Word("engine_sets.position")}, 130)) {
+            if (PropertySelect("sets", Word("field.brain_sets"), &sets, std::array{Word("engine_sets.power"), Word(look.sets)}, 130)) {
                 e.to_position = sets != 0;
                 c = true;
             }
-            if (e.to_position) Paragraph(TextVariant::Label, TextTone::Disabled, hinge ? Word("inspector.goes_to_angle") : Word("inspector.goes_to_position"));
+            if (e.to_position) Paragraph(TextVariant::Label, TextTone::Disabled, Word(look.sets_hint));
         }
         const bool power = !core::GoesToPosition(e);
         const auto [low_power, high_power] = core::PowerLimits(e);
         if (power) c |= PropertyNumber("pmin", Word("field.min_power"), &e.power_min, {.min = -100, .max = high_power - 1, .slider_min = -100, .slider_max = 100, .unit = "%"});
         if (power) c |= PropertyNumber("pmax", Word("field.max_power"), &e.power_max, {.min = low_power + 1, .max = 100, .slider_min = -100, .slider_max = 100, .unit = "%"});
-        if (power && e.kind != EngineKind::Thruster && (e.kind == EngineKind::Piston || e.range_min < e.range_max) && (low_power >= 0 || high_power <= 0)) {
+        if (power && spec.moves && !core::IsWheel(e) && (low_power >= 0 || high_power <= 0)) {
             Paragraph(TextVariant::Label, TextTone::Warning, Word("inspector.one_way"));
         }
         if (core::IsWheel(e)) {
@@ -325,15 +321,14 @@ bool EngineDetails(Editor& ed, core::EngineMount& e, std::string* new_parent, Mo
             }
         }
         c |= PropertyNumber("lag", Word("field.response_lag"), &e.lag_alpha, {.min = 0.001, .max = 5, .slider_min = 0.001, .slider_max = 0.5, .unit = "s"});
-        if (e.kind != EngineKind::Thruster) {
-            const double most = hinge ? 360 : 100, usual = hinge ? 180 : 0;  // a piston has no slider
-            const char* unit = hinge ? "deg" : "m";
-            c |= PropertyNumber("rmin", hinge ? Word("field.lowest_angle") : Word("field.shortest"), &e.range_min, {.min = -most, .max = 0, .slider_min = -usual, .unit = unit});
-            c |= PropertyNumber("rmax", hinge ? Word("field.highest_angle") : Word("field.longest"), &e.range_max, {.max = most, .slider_max = usual, .unit = unit});
+        if (spec.moves) {
+            const char* unit = spec.PlaceUnit();
+            c |= PropertyNumber("rmin", Word(look.lowest), &e.range_min, {.min = -look.farthest, .max = 0, .slider_min = -look.slider, .unit = unit});
+            c |= PropertyNumber("rmax", Word(look.highest), &e.range_max, {.max = look.farthest, .slider_max = look.slider, .unit = unit});
             c |= PropertyNumber("dmp", Word("field.damping"), &e.damping, {.max = 1000, .slider_max = 2});
-            c |= PropertyNumber("fric", Word("field.friction"), &e.friction, {.max = hinge ? 10000.0 : 100000.0, .unit = hinge ? "Nm" : "N"});
+            c |= PropertyNumber("fric", Word("field.friction"), &e.friction, {.max = look.most_force, .unit = spec.ForceUnit()});
             if (e.friction >= e.max_force) Text(TextVariant::Label, TextTone::Warning, Word("inspector.friction_wins"));
-            if (e.range_min >= e.range_max) Text(TextVariant::Label, TextTone::Disabled, Word("inspector.no_limit"));
+            if (!core::HasLimits(e)) Text(TextVariant::Label, TextTone::Disabled, Word("inspector.no_limit"));
             const auto* part = core::OwningPart(p, e.id);
             // What it moves takes along everything below, so something must stay behind.
             const bool alone = part && std::none_of(p.parts.begin(), p.parts.end(), [&](const auto& other) {
@@ -342,43 +337,18 @@ bool EngineDetails(Editor& ed, core::EngineMount& e, std::string* new_parent, Mo
             });
             if (alone) Text(TextVariant::Label, TextTone::Warning, Word("inspector.engine_alone"));
         }
-        if (e.kind != EngineKind::Thruster) {
-            const bool limited = e.range_min < e.range_max;
-            const double low = limited ? e.range_min : hinge ? -180 : -1, high = limited ? e.range_max : hinge ? 180 : 1;
+        if (spec.moves) {
+            const bool limited = core::HasLimits(e);
+            const double low = limited ? e.range_min : -look.try_to, high = limited ? e.range_max : look.try_to;
             float tried = ed.Tried();
-            if (PropertyNumber("try", Word("field.try_it"), &tried, {.min = low, .max = high, .slider_min = low, .slider_max = high, .unit = hinge ? "deg" : "m"})) ed.Try(tried);
+            if (PropertyNumber("try", Word("field.try_it"), &tried, {.min = low, .max = high, .slider_min = low, .slider_max = high, .unit = spec.PlaceUnit()})) ed.Try(tried);
             Paragraph(TextVariant::Label, TextTone::Disabled, Word("mount.try_hint"));
         }
         c |= PropertyVec3("pos", Word("field.mount_position_m"), e.pos.data());
-        c |= PlacingNotes(ed, e.id, e.kind == EngineKind::Thruster, models);
+        c |= PlacingNotes(ed, e.id, !spec.moves, models);
         c |= PointingRows(ed, e.id, [&] { return PropertyVec3("axis", Word("field.axis"), e.axis.data()); });
     });
     return c;
-}
-
-// What an ObjectTracker follows: any object or trigger of the scene.
-void TargetRows(const core::ProjectData& p, core::SensorMount& s, bool& changed) {
-    std::vector<const char*> names = {Word("field.none")};
-    std::vector<std::string> ids = {""};
-    const auto add = [&](const auto& items) {
-        for (const auto& e : items) {
-            names.push_back(e.name.c_str());
-            ids.push_back(e.id);
-        }
-    };
-    if (std::any_of(p.obstacles.begin(), p.obstacles.end(), [](const auto& o) { return o.mass > 0; }) || core::FollowsNext(s)) {
-        names.push_back(Word("sensor.next_object"));
-        ids.emplace_back(core::kNextObject);
-    }
-    add(p.obstacles);
-    add(p.triggers);
-    const auto at = std::find(ids.begin(), ids.end(), s.target_id);
-    int idx = at == ids.end() ? 0 : static_cast<int>(at - ids.begin());
-    if (PropertySelect("target", Word("field.follows"), &idx, names, 150)) {
-        s.target_id = ids[static_cast<size_t>(idx)];
-        changed = true;
-    }
-    if (!core::HasTarget(p, s)) Text(TextVariant::Label, TextTone::Warning, Word("inspector.no_target"));
 }
 
 bool SensorDetails(Editor& ed, core::SensorMount& s, std::string* new_parent, ModelCache* models) {
@@ -386,37 +356,20 @@ bool SensorDetails(Editor& ed, core::SensorMount& s, std::string* new_parent, Mo
     bool c = false;
     CardBox("##sens", Word("entity.sensor"), [&] {
         c |= PropertyString("name", Word("field.name"), &s.name);
-        if (EnumSelect("kind", Word("field.kind"), &s.kind, std::array{Word("sensor_kind.ray_fan"), Word("sensor_kind.sonar"), Word("sensor_kind.radar"), Word("sensor_kind.altimeter"),
-                                                                         Word("sensor_kind.depth_grid"), Word("sensor_kind.tracker")})) {
+        if (EnumSelect("kind", Word("field.kind"), &s.kind, NamesOf(AllSensorLooks(), &SensorLook::choice))) {
             core::SetUsualSensor(p, s);
             c = true;
         }
-        if (s.kind == SensorKind::ObjectTracker) TargetRows(p, s, c);
+        const SensorLook& look = LookOf(s.kind);  // after the choice of its kind
+        if (look.first_rows) c |= look.first_rows(ed, s);
         ParentSelect(Word("field.mounted_on"), p, s.id, new_parent);
         c |= PropertyNumber("rng", Word("field.max_range"), &s.max_range, {.min = std::max(0.01, static_cast<double>(s.min_range)), .max = 2000, .unit = "m"});
         c |= PropertyNumber("bz", Word("field.blind_zone"), &s.min_range, {.max = s.max_range, .unit = "m"});
         c |= PropertyNumber("ns", Word("field.noise_std"), &s.noise_std, {.max = 10, .slider_max = 0.5});
         c |= PropertyNumber("dr", Word("field.dropout"), &s.dropout, {.slider_max = 1});
         c |= PropertyNumber("hz", Word("field.update_rate"), &s.update_hz, {.min = 1, .max = 1000, .unit = "Hz"});
-        if (s.kind == SensorKind::DepthGrid) {
-            const auto [columns, rows] = core::GridOf(s);
-            uint32_t across = columns, down = rows;
-            if (PropertyNumber("cols", Word("field.columns"), &across, {.min = 1, .max = core::kMaxGridSide})) s.num_rays = across, c = true;
-            if (PropertyNumber("rows", Word("field.rows"), &down, {.min = 1, .max = core::kMaxGridSide})) s.rows = down, c = true;
-            if (std::max(columns, rows) > kEditGridSide && ed.mode == StudioMode::Edit) {
-                Paragraph(TextVariant::Label, TextTone::Disabled, Say("mount.fewer_rays", {{"shown", std::min(columns, kEditGridSide) * std::min(rows, kEditGridSide)}, {"count", columns * rows}}));
-            }
-            c |= PropertyNumber("fov", Word("field.field_of_view"), &s.fov_deg, {.min = 1, .max = 360, .slider_min = 1, .slider_max = 180, .unit = "deg"});
-            c |= PropertyNumber("fovup", Word("field.field_of_view_up"), &s.fov_up_deg, {.min = 1, .max = 180, .slider_min = 1, .slider_max = 180, .unit = "deg"});
-        } else if (s.kind == SensorKind::ObjectTracker) {
-            c |= PropertyNumber("fov", Word("field.field_of_view"), &s.fov_deg, {.min = 1, .max = 360, .slider_min = 1, .slider_max = 360, .unit = "deg"});
-            Paragraph(TextVariant::Label, TextTone::Disabled, Word("inspector.tracker"));
-        } else if (s.kind != SensorKind::Altimeter) {
-            c |= PropertyNumber("rays", Word("field.rays"), &s.num_rays, {.min = 1, .max = 1024});
-            if (s.num_rays > kEditRays && ed.mode == StudioMode::Edit) Paragraph(TextVariant::Label, TextTone::Disabled, Say("mount.fewer_rays", {{"shown", kEditRays}, {"count", s.num_rays}}));
-            c |= PropertyNumber("fov", Word("field.field_of_view"), &s.fov_deg, {.min = 1, .max = 360, .slider_min = 1, .slider_max = 360, .unit = "deg"});
-        }
-        if (s.kind != SensorKind::ObjectTracker) {
+        if (look.rows) c |= look.rows(ed, s);
+        if (!core::SpecOf(s.kind).follows) {
             Gap(2);
             Text(TextVariant::Label, TextTone::Secondary, Word("field.group_mask"));
             c |= GeomGroupMaskRow("mask", &s.geomgroup_mask);

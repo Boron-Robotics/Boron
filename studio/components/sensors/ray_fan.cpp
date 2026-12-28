@@ -1,0 +1,38 @@
+#include "studio/components/sensors/looks.h"
+#include "studio/amount.h"
+
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
+namespace boron::studio::sensors {
+
+namespace {
+
+using namespace ui;
+
+void Reading(const core::SensorMount& s, const core::SensorReading& now, size_t hits) {
+    RaysHit(now, hits);
+    std::vector<ScopePoint> points;
+    const auto dirs = core::SensorRays(s);
+    for (size_t i = 0; i < std::min(dirs.size(), now.rays.size()); ++i) {
+        points.push_back({std::atan2(dirs[i][1], dirs[i][0]), now.rays[i].distance / s.max_range, tokens::NodeInputsPin, now.rays[i].hit});
+    }
+    Gap(tokens::SpaceXs);
+    PolarScope("##scope", points, Amount(s.max_range, "m", 0));
+}
+
+}  // namespace
+
+constinit const SensorLook kRayFan = {
+    .kind = core::SensorKind::RayFan,
+    .icon = AssetIcon::RayFan,
+    .asset = "RayFan_LiDAR",
+    .menu = "asset.ray_fan",
+    .choice = "sensor_kind.ray_fan",
+    .rows = RayRows,
+    .reading = Reading,
+    .guide = FanGuide,
+};
+
+}  // namespace boron::studio::sensors

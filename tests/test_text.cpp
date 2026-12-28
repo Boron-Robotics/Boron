@@ -72,7 +72,7 @@ TEST_CASE("Every text is used, and every use has a text and its values") {
     for (const char* folder : {"core", "studio"}) {
         for (const auto& entry : fs::recursive_directory_iterator(fs::path(BORON_SOURCE) / folder)) {
             const auto name = entry.path().filename().string();
-            if (entry.path().extension() != ".cpp" || name == "text.cpp") continue;
+            if ((entry.path().extension() != ".cpp" && entry.path().extension() != ".h") || name == "text.cpp") continue;
             std::string code, err;
             REQUIRE(ReadFile(entry.path(), code, err));
             // Also the keys in a table, which a call reads later.

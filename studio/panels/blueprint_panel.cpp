@@ -3,6 +3,7 @@
 #include "core/graph.h"
 #include "core/scene_ops.h"
 #include "core/text.h"
+#include "studio/components/engine_looks.h"
 
 #include <imgui_node_editor.h>
 
@@ -533,10 +534,11 @@ bool EngineChoice(const core::ProjectData& p, core::EngineMount& e) {
     if (!e.in_network) {
         ImGui::Indent(tokens::SpaceLg);
         const auto [lo, hi] = core::HoldLimits(e);
-        const bool thruster = e.kind == core::EngineKind::Thruster, piston = e.kind == core::EngineKind::Piston;
-        const NumberProps props = {.min = lo, .max = hi, .slider_min = piston ? 0 : lo, .slider_max = piston ? 0 : hi, .unit = thruster ? "%" : piston ? "m" : "deg"};
+        const EngineLook& look = LookOf(e.kind);
+        const bool slider = !core::Moves(e) || look.slider > 0;
+        const NumberProps props = {.min = lo, .max = hi, .slider_min = slider ? lo : 0, .slider_max = slider ? hi : 0, .unit = core::SpecOf(e.kind).HoldUnit()};
         float hold = core::HoldValue(e);
-        if (PropertyNumber("hold", thruster ? Word("blueprint.fixed_power") : Word("blueprint.stays_at"), &hold, props)) {
+        if (PropertyNumber("hold", Word(look.hold), &hold, props)) {
             e.hold = hold;
             changed = true;
         }

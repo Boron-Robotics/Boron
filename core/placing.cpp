@@ -1,5 +1,6 @@
 #include "core/placing.h"
 
+#include "core/components/engine_kinds.h"
 #include "core/scene_ops.h"
 
 #include <algorithm>
@@ -96,10 +97,10 @@ void PlaceOnSurface(ProjectData& p, std::string_view id, const Vec3& point, cons
 void MoveByEngine(const ProjectData& p, std::string_view engine_id, float value, std::vector<Rigid>& parts) {
     const auto ref = FindEntity(p, engine_id);
     const RobotPart* moved = ref && ref->kind == EntityKind::Engine ? OwningPart(p, engine_id) : nullptr;
-    if (!moved || p.engines[ref->index].kind == EngineKind::Thruster) return;
+    if (!moved || !Moves(p.engines[ref->index])) return;
     const Rigid frame = *EntityFrame(p, engine_id);
     Rigid step;
-    if (p.engines[ref->index].kind == EngineKind::Hinge) step.rot = RollBy(value * kDegToRad);
+    if (Turns(p.engines[ref->index])) step.rot = RollBy(value * kDegToRad);
     else step.pos = {value, 0, 0};
     const Rigid motion = frame * step * Inverse(frame);
     for (size_t i = 0; i < p.parts.size() && i < parts.size(); ++i) {

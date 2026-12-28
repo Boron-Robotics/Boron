@@ -323,14 +323,14 @@ int main(int argc, char* argv[]) {
         if (capture_view == "edit" && !state.project.parts.empty()) state.selected = state.project.parts.back().id;
         if (capture_view == "engine" || capture_view == "sensor") {  // placing one
             const auto& p = state.project;
-            const auto hinge = std::find_if(p.engines.begin(), p.engines.end(), [](const auto& e) { return e.kind != boron::core::EngineKind::Thruster; });
+            const auto hinge = std::find_if(p.engines.begin(), p.engines.end(), [](const auto& e) { return boron::core::Moves(e); });
             if (capture_view == "sensor" && !p.sensors.empty()) state.selected = p.sensors.front().id;
             else if (hinge != p.engines.end()) state.selected = hinge->id;
             state.focus_view = true;
             if (capture_view == "engine") state.Try(hinge != p.engines.end() ? 0.7f * hinge->range_max : 0);
         }
         if (capture_view == "thruster" && !state.project.engines.empty()) {
-            for (const auto& e : state.project.engines) if (e.kind == boron::core::EngineKind::Thruster) state.selected = e.id;
+            for (const auto& e : state.project.engines) if (!boron::core::Moves(e)) state.selected = e.id;
             state.focus_view = true;
         }
         if (capture_view == "several") {  // a selection of more than one
@@ -476,7 +476,7 @@ int main(int argc, char* argv[]) {
             if (capture_view == "air" && rendered_frames == 0) {
                 auto& preview = workspace->Preview();
                 for (size_t i = 0; preview.Sim() && i < workspace->State().project.engines.size(); ++i) {
-                    preview.Sim()->SetCommand(i, workspace->State().project.engines[i].kind == boron::core::EngineKind::Thruster ? 40.0f : 0.0f);
+                    preview.Sim()->SetCommand(i, boron::core::Moves(workspace->State().project.engines[i]) ? 0.0f : 40.0f);
                 }
                 for (int i = 0; i < 6; ++i) preview.Advance(0.1);
             }
