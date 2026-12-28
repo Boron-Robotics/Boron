@@ -32,14 +32,24 @@ jobs:
           sudo apt-get install -y --no-install-recommends libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
             libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols \
             libdecor-0-dev libegl1-mesa-dev libgl1-mesa-dev libgles2-mesa-dev libdrm-dev libgbm-dev \
-            libdbus-1-dev libibus-1.0-dev libudev-dev
+            libdbus-1-dev libibus-1.0-dev libudev-dev ninja-build
+
+      - name: Find the Microsoft compiler
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          for %%v in (PATH INCLUDE LIB LIBPATH) do call echo %%v=%%%%v%%>> "%GITHUB_ENV%"
+          echo CC=cl>> "%GITHUB_ENV%"
+          echo CXX=cl>> "%GITHUB_ENV%"
 
       - name: Configure
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 
+      # Goes on after an error, so that one run shows all of them.
       - name: Build
-        run: cmake --build build --config Release --parallel
+        run: cmake --build build -- -k 0
 
       - name: Test
         timeout-minutes: 30
-        run: ctest --test-dir build -C Release -R boron --output-on-failure
+        run: ctest --test-dir build -R boron --output-on-failure

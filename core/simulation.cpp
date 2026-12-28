@@ -383,7 +383,7 @@ void Simulation::ScatterStart() {
 void Simulation::ApplyAir() {
     const mjModel* m = s_->scene->compiled.model.get();
     mjData* d = s_->data.get();
-    mju_zero(d->xfrc_applied, 6 * m->nbody);
+    mju_zero(d->xfrc_applied, static_cast<int>(6 * m->nbody));
     const Vec3 wind = s_->Wind();
     const float step = static_cast<float>(m->opt.timestep);
     for (const auto& a : s_->in_air) {

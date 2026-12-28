@@ -2,6 +2,12 @@
 
 namespace boron::core {
 
-constinit const LandscapeSpec kFlatLand = {.kind = LandscapeKind::Flat, .height = [](const Vec2&, const LandscapeScale&) { return 0.0f; }};
+namespace {
+
+float Height(const Vec2&, const LandscapeScale&) { return 0; }
+
+}  // namespace
+
+constinit const LandscapeSpec kFlatLand = {.kind = LandscapeKind::Flat, .height = Height};
 
 }  // namespace boron::core

@@ -135,7 +135,7 @@ Boron is designed for **macOS, Windows and Linux**. You need CMake 3.24 or newer
 git clone https://github.com/Boron-Robotics/Boron.git
 cd Boron
 cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel
+cmake --build build --config Release --parallel 8
 ```
 
 Then open `build/Boron.app` on macOS, or run `boron_studio` from the build folder on Windows and Linux. The first time you train, Boron helps you set up Python and PyTorch.
