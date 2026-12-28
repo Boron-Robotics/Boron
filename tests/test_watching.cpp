@@ -6,6 +6,7 @@
 #include "studio/panels/welcome_panel.h"
 #include "studio/watch.h"
 #include "studio/workspace.h"
+#include "tests/config_folder.h"
 #include "tests/training_helpers.h"
 #include "tests/ui_test_harness.h"
 
@@ -42,20 +43,6 @@ Training Read(const fs::path& folder) {
     REQUIRE(t);
     return *t;
 }
-
-// The app's settings in a folder of the test.
-struct ConfigFolder {
-    explicit ConfigFolder(const fs::path& path) : old(std::getenv("BORON_CONFIG_DIR") ? std::getenv("BORON_CONFIG_DIR") : "") { Set(path.string()); }
-    ~ConfigFolder() { Set(old); }
-    static void Set(const std::string& value) {
-#if defined(_WIN32)
-        _putenv_s("BORON_CONFIG_DIR", value.c_str());
-#else
-        value.empty() ? unsetenv("BORON_CONFIG_DIR") : setenv("BORON_CONFIG_DIR", value.c_str(), 1);
-#endif
-    }
-    std::string old;
-};
 
 }  // namespace
 
@@ -256,7 +243,7 @@ TEST_CASE("Watching nothing yet leaves no file behind") {
 
 TEST_CASE("Train mode shows the robots, enlarges one, and gives Edit Mode its camera back") {
     const TempFolder dir;
-    const ConfigFolder settings(dir.path / "config");
+    const tests::ConfigFolder settings(dir.path / "config");
     studio::AppConfigManager config;
     ProjectData p = Rover(dir.path / "p", 1.0f);
     tests::HeadlessUiHarness ui({1440, 880});
@@ -358,7 +345,7 @@ TEST_CASE("Train mode shows the robots, enlarges one, and gives Edit Mode its ca
 
 TEST_CASE("The Project Hub shows what trains in the background and opens it") {
     const TempFolder dir;
-    const ConfigFolder settings(dir.path / "config");
+    const tests::ConfigFolder settings(dir.path / "config");
     studio::AppConfigManager config;
     const ProjectData p = Rover(dir.path / "p", 1.0f);
     tests::HeadlessUiHarness ui({1260, 780});

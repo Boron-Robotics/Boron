@@ -1,6 +1,7 @@
 #include "studio/panels/content_browser.h"
 #include "studio/serializer.h"
 #include "studio/workspace.h"
+#include "tests/config_folder.h"
 #include "tests/ui_test_harness.h"
 
 #include <doctest/doctest.h>
@@ -168,14 +169,7 @@ TEST_CASE("Tiles select on click, add on double-click, and keep Delete away from
 
 TEST_CASE("The Content Browser is resized by its top edge and the height is remembered") {
     TempProject t;
-    const std::string config_dir = (t.dir / "config").string();
-    const char* const set = std::getenv("BORON_CONFIG_DIR");
-    const std::string before = set ? set : "";
-#if defined(_WIN32)
-    _putenv_s("BORON_CONFIG_DIR", config_dir.c_str());
-#else
-    setenv("BORON_CONFIG_DIR", config_dir.c_str(), 1);
-#endif
+    const tests::ConfigFolder settings(t.dir / "config");
     using namespace studio::ui;
     tests::HeadlessUiHarness ui(ImVec2(1440, 880));
     studio::AppConfigManager config;
@@ -216,23 +210,11 @@ TEST_CASE("The Content Browser is resized by its top edge and the height is reme
     ui.ClickAtRoot(edge(tokens::ContentBrowserMinHeight), draw);
     ui.ClickAtRoot(edge(tokens::ContentBrowserMinHeight), draw);
     CHECK(config.ContentBrowserHeight() == doctest::Approx(tokens::ContentBrowserHeight));
-#if defined(_WIN32)
-    _putenv_s("BORON_CONFIG_DIR", before.c_str());
-#else
-    setenv("BORON_CONFIG_DIR", before.c_str(), 1);
-#endif
 }
 
 TEST_CASE("The Hierarchy is resized by its right edge, within limits, and the width is remembered") {
     TempProject t;
-    const std::string config_dir = (t.dir / "config").string();
-    const char* const set = std::getenv("BORON_CONFIG_DIR");
-    const std::string before = set ? set : "";
-#if defined(_WIN32)
-    _putenv_s("BORON_CONFIG_DIR", config_dir.c_str());
-#else
-    setenv("BORON_CONFIG_DIR", config_dir.c_str(), 1);
-#endif
+    const tests::ConfigFolder settings(t.dir / "config");
     using namespace studio::ui;
     tests::HeadlessUiHarness ui(ImVec2(1440, 880));
     studio::AppConfigManager config;
@@ -287,9 +269,4 @@ TEST_CASE("The Hierarchy is resized by its right edge, within limits, and the wi
     ui.ClickAtRoot(edge(tokens::HierarchyMinWidth), draw);
     ui.ClickAtRoot(edge(tokens::HierarchyMinWidth), draw);
     CHECK(config.HierarchyWidth() == doctest::Approx(tokens::HierarchyWidth));
-#if defined(_WIN32)
-    _putenv_s("BORON_CONFIG_DIR", before.c_str());
-#else
-    setenv("BORON_CONFIG_DIR", before.c_str(), 1);
-#endif
 }

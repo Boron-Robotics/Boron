@@ -64,4 +64,6 @@ jobs:
 
       - name: Test
         timeout-minutes: 30
+        env:
+          BORON_TEST_DOWNLOAD: '1'  # also sets up Boron's own Python for real, as a user would
         run: ctest --test-dir build -R boron --verbose

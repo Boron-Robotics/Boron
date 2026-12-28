@@ -12,6 +12,7 @@
 #include "studio/app_config.h"
 #include "studio/editor.h"
 #include "studio/panels/train_panel.h"
+#include "tests/config_folder.h"
 #include "tests/robot_helpers.h"
 #include "tests/training_helpers.h"
 #include "tests/ui_test_harness.h"
@@ -595,11 +596,21 @@ TEST_CASE("A learner that ends takes the training with it and says why") {
     CHECK(ReadTraining(folder)->status.error.find("Learn Rate") != std::string::npos);
 }
 
-#if !defined(_WIN32)
 TEST_CASE("A worker answers in any pieces, and its end is noticed") {
     const TempFolder dir;
     std::string err;
-    const auto echo = Worker::Start("/bin/cat", {}, dir.path / "log", err);
+#if defined(_WIN32)
+    if (TorchPython().empty()) return;
+    const fs::path program = TorchPython();
+    const auto script = [](const char* code) { return std::vector<fs::path>{"-c", code}; };
+    const auto cat = script("import os\nwhile b := os.read(0, 65536): os.write(1, b)"), brief_one = script("import os; os.write(1, b'abc'); os.write(2, b'broken\\n')"),
+               sleeper = script("import time; time.sleep(60)");
+    const fs::path cat_program = program, brief_program = program, sleep_program = program;
+#else
+    const std::vector<fs::path> cat, brief_one = {"-c", "printf abc; echo broken >&2"}, sleeper = {"60"};
+    const fs::path cat_program = "/bin/cat", brief_program = "/bin/sh", sleep_program = "/bin/sleep";
+#endif
+    const auto echo = Worker::Start(cat_program, cat, dir.path / "log", err);
     REQUIRE_MESSAGE(echo, err);
     std::vector<int> sent(20000, 7), back(20000);
     char early = 0;
@@ -608,7 +619,7 @@ TEST_CASE("A worker answers in any pieces, and its end is noticed") {
     CHECK(echo->Read(back.data(), back.size() * sizeof(int), 10) == Worker::Got::All);
     writer.join();
     CHECK(back == sent);
-    const auto brief = Worker::Start("/bin/sh", {"-c", "printf abc; echo broken >&2"}, dir.path / "log2", err);
+    const auto brief = Worker::Start(brief_program, brief_one, dir.path / "log2", err);
     char text[4] = {};
     CHECK(brief->Read(text, 3, 10) == Worker::Got::All);
     CHECK(std::string(text) == "abc");
@@ -618,16 +629,14 @@ TEST_CASE("A worker answers in any pieces, and its end is noticed") {
     std::string log;
     REQUIRE(ReadFile(dir.path / "log2", log, err));
     CHECK(log == "broken\n");
-    const auto stuck = Worker::Start("/bin/sleep", {"60"}, dir.path / "log3", err);
+    const auto stuck = Worker::Start(sleep_program, sleeper, dir.path / "log3", err);
     CHECK(stuck != nullptr);  // and the end of this test does not wait for it
 }
 
 TEST_CASE("The Train screen starts, pauses, stops and goes on") {
     if (TorchPython().empty()) return;
     const TempFolder dir;
-    const char* before = std::getenv("BORON_CONFIG_DIR");
-    const std::string old = before ? before : "";
-    setenv("BORON_CONFIG_DIR", dir.path.c_str(), 1);
+    const tests::ConfigFolder settings(dir.path);
     {
         studio::AppConfigManager config;
         studio::Editor ed(Puck(dir.path / "puck"));
@@ -679,7 +688,4 @@ TEST_CASE("The Train screen starts, pauses, stops and goes on") {
         CHECK(panel.GoOn().problem.empty());
         CHECK(panel.GoOn().changes.size() == 2);
     }
-    if (before) setenv("BORON_CONFIG_DIR", old.c_str(), 1);
-    else unsetenv("BORON_CONFIG_DIR");
 }
-#endif
