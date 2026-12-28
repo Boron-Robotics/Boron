@@ -16,6 +16,8 @@ No robot code to write, and no high-end GPU to buy.
 
 **macOS · Windows · Linux**
 
+**Early alpha (v0.1.0).** Works well on macOS. Windows and Linux fixes are on the way.
+
 [AI agents](#work-side-by-side-with-your-ai-agent) · [How it works](#how-it-works) · [Terrains](#give-it-a-world-to-learn-in) · [Motor agnostic](#motor-agnostic-by-design) · [Under the hood](#under-the-hood) · [Build it](#build-it)
 
 <img src="docs/readme/rocket-landing.webp" width="100%" alt="A rocket falls towards a landing pad between sand dunes, brakes and lands upright, driven by a trained neural network">
