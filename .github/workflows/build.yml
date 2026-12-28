@@ -5,6 +5,7 @@ name: Build
 on:
   push:
     branches: [main, ci]
+    paths-ignore: ['**.md', 'docs/**']  # nothing to build
   workflow_dispatch:
 
 permissions:

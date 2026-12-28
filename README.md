@@ -138,7 +138,7 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release --parallel 8
 ```
 
-Then open `build/Boron.app` on macOS, or run `boron_studio` from the build folder on Windows and Linux. The first time you train, Boron helps you set up Python and PyTorch.
+Then open `build/Boron.app` on macOS, `build\Release\boron_studio.exe` on Windows or `build/boron_studio` on Linux. On Linux, first install the packages listed in [build.yml](.github/workflows/build.yml). The first time you train, Boron helps you set up Python and PyTorch.
 
 **Your first landing:** create a project, pick **Rocket Landing**, open **Train** and press **Start Training**.
 

@@ -146,7 +146,7 @@ Real flight/robot controllers run inner physics continuously while neural polici
 * **The studio** shows the scene from the training's folder, not the open project, which may have changed. One `SceneRenderer` draws all views, so meshes are on the graphics card once.
 * `RobotPool` runs the robots: one shared scene, one `Simulation` each, IDs from 1. Results are the same on any number of threads.
 * Engines wander at random until the network drives them.
-* What differs between the systems is only in `core/process.cpp` and `core/device.cpp`. The Windows and Linux parts have not been built or run yet.
+* What differs between the systems is only in `core/process.cpp` and `core/device.cpp`. GitHub builds Boron and runs its tests on all three systems (`.github/workflows/build.yml`), without a window: how the app looks and feels on Windows and Linux has not been seen yet.
 
 ### Learning (`trainer/learner.py`, `core/learner.h`)
 * PPO with the blueprint as the policy. A second, fixed network (the critic) guesses the points still to come; it is only needed while learning and is not part of the brain.
