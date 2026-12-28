@@ -1,0 +1,136 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/boron-logo-pack/svg/boron-mark-white-transparent.svg">
+  <img src="assets/brand/boron-logo-pack/svg/boron-mark-black-transparent.svg" width="96" alt="Boron logo">
+</picture>
+
+# Boron
+
+### Bring your 3D model. Train its brain. On the computer you already have.
+
+Boron is a desktop studio for engineers who build machines that move.<br>
+Import a 3D model with no motors, snap on virtual ones, draw its neural network and train it.<br>
+Do it yourself or together with your AI agent, and see every step it takes.<br>
+No robot code to write, and no high-end GPU to buy.
+
+**macOS · Windows · Linux**
+
+[AI agents](#work-side-by-side-with-your-ai-agent) · [How it works](#how-it-works) · [Motor agnostic](#motor-agnostic-by-design) · [Under the hood](#under-the-hood) · [Build it](#build-it)
+
+<img src="docs/readme/rocket-landing.webp" width="100%" alt="A rocket falls beside its landing pad, tilts, brakes and lands upright, driven by a trained neural network">
+
+</div>
+
+**This flight is real, not scripted.** A neural network trained in Boron is driving all seven motors, and you can watch it move them in the panel on the right.
+
+| **4 minutes** | **96 of 100** | **319×** |
+| :---: | :---: | :---: |
+| of training on a MacBook Pro (M2 Pro) | test flights landed upright on the pad | faster than real time while training, 10 rockets together |
+
+## Work side by side with your AI agent
+
+Connect the AI agent you already use to Boron. It works on the same project as you: it can place parts, wire the network, tune the rewards and start a training.
+
+What makes the difference is that **you can see what it did**. Every change is a part in the 3D view, a block in the blueprint or a line on a chart, not a wall of generated code. You stay the engineer: look, correct, carry on.
+
+## From a 3D model to a trained brain
+
+<table>
+<tr>
+<td width="50%"><img src="docs/readme/editor.webp" alt="The rocket in the 3D editor with its motors and sensor"></td>
+<td width="50%"><img src="docs/readme/blueprint.webp" alt="The rocket's neural network as connected blocks"></td>
+</tr>
+<tr>
+<td align="center"><b>Build the body.</b> Put motors and sensors right on your model.</td>
+<td align="center"><b>Draw the brain.</b> This is the whole network that lands the rocket.</td>
+</tr>
+</table>
+
+### How it works
+
+1. **Import** your model: `.glb`, `.gltf`, `.obj` or `.stl`.
+2. **Add motors and sensors.** Thrusters, hinges and pistons, with ray fans, sonar, radar, altimeters, depth grids and object trackers.
+3. **Draw the network.** Connect what the robot senses to what its motors do, block by block. Boron turns the drawing into PyTorch code you can read.
+4. **Choose what counts as success.** Reward progress, a soft landing or a steady walk with simple numbers, without writing reward code.
+5. **Train.** Many copies practice at once, in the background. Close the studio and the training keeps going.
+6. **Export the brain** as PyTorch and ONNX files that run without Boron.
+
+<img src="docs/readme/training.webp" width="100%" alt="Four rockets landing side by side, with the score and success rate climbing during training">
+
+<div align="center"><i>Watch up to 8 robots side by side while the curves show whether they are really learning.</i></div>
+
+## Motor agnostic by design
+
+Boron does not ask which motor you will buy. It simulates what a motor **does** (force, turning, limits, delay) and what a sensor **reports**. The brain learns the machine, not a part number.
+
+```mermaid
+flowchart LR
+    A[Your 3D model] --> B[Virtual motors<br>and sensors]
+    B --> C[Trained brain]
+    C --> D[Mid-layer]
+    D --> E[Your real motors<br>and sensors]
+```
+
+An exported brain speaks in plain numbers. Each motor gets a power from -1 to 1 or a position in degrees or metres, and a manifest lists every input and output by name, unit and order. The mid-layer translates those numbers for your hardware, so choosing another motor means changing the connection, not redrawing the brain.
+
+> [!IMPORTANT]
+> A brain that works in simulation still has to be tested on the real machine. Start with low power, hold the robot down and keep an emergency stop within reach.
+
+## Under the hood
+
+| | | Why it matters |
+| :--- | :--- | :--- |
+| **Physics** | [MuJoCo](https://mujoco.org) 4.2 | The engine robotics researchers trust for joints, contacts and friction. Boron adds wind, gusts, lift and drag |
+| **Core** | Native C++20 | Every robot is simulated in compiled code, spread over your CPU cores, with no Python in the physics loop |
+| **Learning** | [PyTorch](https://pytorch.org), PPO | Standard tools and standard files. Boron can set up its own Python, or use yours |
+| **3D view** | SDL3 GPU: Metal on macOS, Vulkan on Windows and Linux | Uses the graphics your computer already has |
+| **Interface** | [Dear ImGui](https://github.com/ocornut/imgui) | Drawn on the GPU, with no browser inside. It ran at 120 frames per second in the pictures above |
+
+Training runs as a separate program. If the studio closes or crashes, hours of learning are not lost.
+
+## Five robots to start from
+
+The rocket above and these four come ready to train, with body, motors, sensors, network and rewards already set up.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/readme/starter-plane.webp" alt="RC plane in flight"></td>
+<td width="50%"><img src="docs/readme/starter-rover.webp" alt="Rover scanning the walls of a maze"></td>
+</tr>
+<tr>
+<td align="center"><b>RC Plane:</b> fly between trees, in the wind</td>
+<td align="center"><b>Rover:</b> find the way through a maze</td>
+</tr>
+<tr>
+<td><img src="docs/readme/starter-duck.webp" alt="Two-legged duck robot scanning the ground"></td>
+<td><img src="docs/readme/starter-arm.webp" alt="Robot arm above a table with balls and a basket"></td>
+</tr>
+<tr>
+<td align="center"><b>Walking Duck:</b> two legs, four kinds of ground</td>
+<td align="center"><b>Robot Arm:</b> pick up balls and put them in a basket</td>
+</tr>
+</table>
+
+## Build it
+
+Boron is designed for **macOS, Windows and Linux**. You need CMake 3.24 or newer, a C++20 compiler and an internet connection for the first build, which downloads the libraries.
+
+```bash
+git clone https://github.com/Boron-Robotics/Boron.git
+cd Boron
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+```
+
+Then open `build/Boron.app` on macOS, or run `boron_studio` from the build folder on Windows and Linux. The first time you train, Boron helps you set up Python and PyTorch.
+
+**Your first landing:** create a project, pick **Rocket Landing**, open **Train** and press **Start Training**.
+
+## License
+
+Boron is free software under the [GNU GPL, version 3 or later](LICENSE). **What you make with it is yours:** the license covers Boron, not your models, projects or trained brains.
+
+Boron has a single maintainer and does not take pull requests. Bug reports and ideas are welcome as issues.
+
+The starter models build on open designs: the arm on the KUKA LBR iiwa 14 from Drake and the Robotiq 2F-85 from ROS-Industrial (BSD), and the duck on Microduck from Pollen Robotics (Apache 2.0). Their license texts ship with Boron.
