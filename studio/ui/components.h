@@ -313,8 +313,8 @@ bool TextField(const char* id, const char* placeholder, char* buffer, size_t buf
 // The same for a password or key: it shows dots, and what is in it cannot be copied.
 bool SecretField(const char* id, const char* placeholder, char* buffer, size_t buffer_size, float width);
 
-// Text to read and copy, such as code. Scrolls in both directions.
-void CodeView(const char* id, const std::string& text, float height);
+// Text to read and copy, such as code. Scrolls in both directions. Without a height it is as tall as its text.
+void CodeView(const char* id, const std::string& text, float height = 0);
 
 // One of several things to choose from, with a radio dot: title and value on the first line, `detail` below,
 // a chip on the right. Returns true when it is clicked.

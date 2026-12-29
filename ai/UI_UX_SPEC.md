@@ -179,7 +179,7 @@ All Studio views assemble exclusively from these tested building blocks:
    * `ui::ChoiceRow(id, props)` — `.choice-row`: one of several things to choose from, with a radio dot, a second line and a chip. Ones that cannot be chosen are greyed out, with the reason as tooltip.
    * `ui::ActionRow(id, props, actions)` — `.action-row`: title, chip and a second line, with buttons on the right.
    * `ui::Paragraph(variant, tone, text)` — text that wraps at the panel's edge.
-   * `ui::CodeView(id, text, height)` — text to read and copy, such as code.
+   * `ui::CodeView(id, text, height)` — text to read and copy, such as code. Without a height it is as tall as its text.
 6. **Navigation, Hierarchy, Assets, Blueprint & Scrubber Primitives:**
    * `ui::HubNavItem(label, active)` — `.hub-nav` with `3px` left accent bar.
    * `ui::HierarchyTreeRow(id, props)` — `.tree-row` with a `14px` type icon, tree lines (`tokens::TreeLine`), a warning icon and the eye and lock buttons, which show while the mouse is over the row or when they are on. It returns what was clicked: row, arrow, eye or lock. Several rows can be selected. Faded: it is hidden, was cut, or only leads to what a search found.

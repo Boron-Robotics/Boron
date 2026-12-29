@@ -1628,6 +1628,7 @@ bool SecretField(const char* id, const char* placeholder, char* buffer, size_t b
 void CodeView(const char* id, const std::string& text, float height) {
     ImFont* mono = ResolveFont(TextVariant::MonoValue);
     if (mono) ImGui::PushFont(mono);
+    if (height <= 0) height = ImGui::CalcTextSize(text.c_str()).y + ImGui::GetStyle().FramePadding.y * 2;
     // Read-only, so the text is never written to.
     ImGui::InputTextMultiline(id, const_cast<char*>(text.c_str()), text.size() + 1, ImVec2(-FLT_MIN, height), ImGuiInputTextFlags_ReadOnly);
     if (mono) ImGui::PopFont();

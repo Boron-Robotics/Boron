@@ -6,8 +6,6 @@
 
 #include <nlohmann/json.hpp>
 
-#include <algorithm>
-
 namespace boron::studio {
 
 using namespace ui;
@@ -21,8 +19,7 @@ void ToCopy(const char* id, const char* about, const std::string& text) {
     ImGui::PushID(id);
     Paragraph(TextVariant::Body, TextTone::Secondary, about);
     Gap(tokens::SpaceSm);
-    const float lines = 1 + static_cast<float>(std::count(text.begin(), text.end(), '\n'));
-    CodeView("##text", text, lines * MeasureText(TextVariant::MonoValue, "Ag").y + ImGui::GetStyle().FramePadding.y * 2 + ImGui::GetStyle().ScrollbarSize);
+    CodeView("##text", text);
     ControlRow("##copy_row", {[&] { Text(TextVariant::Label, TextTone::Secondary, Word("ai.apps.copy")); }, [&] { CopyButton("##copy", text); }});
     ImGui::PopID();
 }
