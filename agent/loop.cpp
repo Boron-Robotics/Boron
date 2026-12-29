@@ -15,7 +15,7 @@ void Loop::Ask(const std::string& question, const std::string& around) {
     Send();
 }
 
-void Loop::Send() { asking_ = connector_.Ask(turns_, tools_, Instructions()); }
+void Loop::Send() { asking_ = connector_.Ask(turns_, tools_, Instructions(Where::Chat)); }
 
 Loop::Done Loop::End(Problem problem, std::string text) {
     if (problem) turns_.resize(before_);

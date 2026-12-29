@@ -532,9 +532,24 @@ endif()
 # ------------------------------------------------------------------------------
 # What an AI can do in Boron. It sees the core and nothing of the studio, which connects it to the chat in studio/agent.
 # ------------------------------------------------------------------------------
-add_library(boron_agent STATIC
+add_library(boron_tools STATIC
     agent/command.cpp
     agent/instructions.cpp
+    agent/tool.cpp
+    agent/tool_list.cpp
+    agent/tool_runner.cpp
+    agent/tool_schema.cpp
+    agent/tools/things.cpp
+    agent/tools/scene_tools.cpp
+    agent/tools/world_tools.cpp
+    agent/tools/settings_tools.cpp
+    agent/tools/network_tools.cpp
+    agent/tools/training_tools.cpp
+)
+target_link_libraries(boron_tools PUBLIC boron_core)
+
+# The way to an AI with a key of its provider.
+add_library(boron_agent STATIC
     agent/loop.cpp
     agent/connector/connector.cpp
     agent/connector/format_helpers.cpp
@@ -543,22 +558,21 @@ add_library(boron_agent STATIC
     agent/connector/formats/claude_format.cpp
     agent/connector/formats/gemini_format.cpp
     agent/connector/formats/responses_format.cpp
-    agent/tool.cpp
-    agent/tool_list.cpp
-    agent/tool_runner.cpp
-    agent/tools/things.cpp
-    agent/tools/scene_tools.cpp
-    agent/tools/world_tools.cpp
-    agent/tools/settings_tools.cpp
-    agent/tools/network_tools.cpp
-    agent/tools/training_tools.cpp
 )
-target_link_libraries(boron_agent PUBLIC boron_core boron_internet boron_security)
-if(MSVC)
-    target_compile_options(boron_agent PRIVATE /W4)
-else()
-    target_compile_options(boron_agent PRIVATE -Wall -Wextra -Wpedantic)
-endif()
+target_link_libraries(boron_agent PUBLIC boron_tools boron_internet boron_security)
+
+# The way to an app such as Claude or Antigravity, which starts boron_mcp to reach the open Boron.
+add_library(boron_mcp_parts STATIC mcp/door.cpp mcp/server.cpp)
+target_link_libraries(boron_mcp_parts PUBLIC boron_tools boron_local_link)
+add_executable(boron_mcp mcp/main.cpp)
+target_link_libraries(boron_mcp PRIVATE boron_mcp_parts)
+foreach(part boron_tools boron_agent boron_mcp_parts boron_mcp)
+    if(MSVC)
+        target_compile_options(${part} PRIVATE /W4)
+    else()
+        target_compile_options(${part} PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+endforeach()
 
 # ------------------------------------------------------------------------------
 # Target 2: studio_ui (Design Tokens, Typography & Reusable Component Library)
@@ -727,6 +741,7 @@ target_include_directories(boron_studio
 target_link_libraries(boron_studio
     PRIVATE
         boron_agent
+        boron_mcp_parts
         boron_core
         studio_ui
         miniz_lib
@@ -753,7 +768,7 @@ if(MSVC)
 else()
     target_compile_options(boron_trainer PRIVATE -Wall -Wextra -Wpedantic)
 endif()
-add_dependencies(boron_studio boron_trainer)
+add_dependencies(boron_studio boron_trainer boron_mcp)
 
 if(APPLE)
     boron_ship_starter_models(boron_studio $<TARGET_BUNDLE_CONTENT_DIR:boron_studio>/Resources/starter_models)
@@ -763,7 +778,7 @@ endif()
 
 # The app icon (assets/brand/app).
 if(APPLE)
-    # Boron.app, with the trainer beside the studio in it.
+    # Boron.app, with the other programs beside the studio in it.
     set(app_icon ${CMAKE_CURRENT_SOURCE_DIR}/assets/brand/app/boron.icns)
     target_sources(boron_studio PRIVATE ${app_icon})
     set_source_files_properties(${app_icon} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
@@ -776,7 +791,7 @@ if(APPLE)
         MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION}
         MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
         MACOSX_BUNDLE_COPYRIGHT "Copyright (C) 2026 Ozan Honamlioglu. GPL-3.0-or-later.")
-    set_target_properties(boron_trainer PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/Boron.app/Contents/MacOS)
+    set_target_properties(boron_trainer boron_mcp PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/Boron.app/Contents/MacOS)
     # So that ./boron_studio works in a terminal, as on the other systems. Not a link: started through one, the
     # app would not find its own folder.
     set(starter ${CMAKE_CURRENT_BINARY_DIR}/generated/boron_studio)
@@ -855,6 +870,7 @@ if(BUILD_TESTING)
         tests/test_connect_ai.cpp
         tests/test_world_tools.cpp
         tests/test_local_link.cpp
+        tests/test_mcp.cpp
         tests/test_chat.cpp
         tests/test_rich_text.cpp
         tests/test_starters.cpp
@@ -919,7 +935,7 @@ if(BUILD_TESTING)
     target_link_libraries(boron_tests
         PRIVATE
             boron_agent
-            boron_local_link
+            boron_mcp_parts
             boron_core
             studio_ui
             miniz_lib
@@ -939,9 +955,9 @@ if(BUILD_TESTING)
         target_compile_options(boron_tests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
 
-    add_dependencies(boron_tests boron_trainer)
+    add_dependencies(boron_tests boron_trainer boron_mcp)
     boron_ship_starter_models(boron_tests $<TARGET_FILE_DIR:boron_tests>/starter_models)
-    target_compile_definitions(boron_tests PRIVATE BORON_TRAINER="$<TARGET_FILE:boron_trainer>" BORON_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}" BORON_UV="${uv_SOURCE_DIR}/uv${CMAKE_EXECUTABLE_SUFFIX}")
+    target_compile_definitions(boron_tests PRIVATE BORON_TRAINER="$<TARGET_FILE:boron_trainer>" BORON_MCP="$<TARGET_FILE:boron_mcp>" BORON_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}" BORON_UV="${uv_SOURCE_DIR}/uv${CMAKE_EXECUTABLE_SUFFIX}")
 
     if(own_python AND APPLE)
         # The installer is inside Boron.app, and the tests look next to themselves.
@@ -954,7 +970,7 @@ endif()
 
 # Windows looks for DLLs next to the program, and uses UTF-8 only for programs that say so.
 if(WIN32)
-    foreach(program boron_studio boron_trainer boron_tests)
+    foreach(program boron_studio boron_trainer boron_mcp boron_tests)
         if(TARGET ${program})
             target_sources(${program} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/assets/windows/boron.manifest)
             add_custom_command(TARGET ${program} POST_BUILD

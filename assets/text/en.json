@@ -263,6 +263,13 @@
     "capsule": "Capsule",
     "cylinder": "Cylinder"
   },
+  "mcp": {
+    "not_running": "Boron cannot be reached. Ask the user to open Boron, and to turn on \"Let other apps control Boron\" in Connect Apps at the top of its AI Chat.",
+    "several": "Boron is open more than once, so it is not clear which one is meant. Ask the user to close all but one.",
+    "lost": "Boron was closed, or the user turned off \"Let other apps control Boron\", before it answered.",
+    "no_answer": "Boron does not answer. It may be busy, or a window in it waits for the user. Nothing was done.",
+    "not_understood": "This Boron does not understand the request. The app may have to be restarted after an update of Boron."
+  },
   "ai_tool": {
     "help": {
       "start": "Type a tool with what it needs, such as `/scene.add kind=piston on=Body`. Put names with spaces in quotes.",
