@@ -13,6 +13,7 @@
 namespace boron::studio {
 
 using namespace ui;
+using core::Say;
 using core::Word;
 
 namespace {
@@ -70,6 +71,11 @@ bool ChangeRows(const AgentChanges& changes) {
 }  // namespace
 
 void ChatPanel::Send(const std::string& question, const AgentView& view) {
+    if (!talk_.Who().CanAnswer(question)) {  // what was typed stays there until someone can
+        if (question.find_first_not_of(" \n\t") == std::string::npos) return;
+        prompt_.SetText(question);
+        return connect_();
+    }
     if (!talk_.Ask(question, view)) return;
     prompt_.SetText("");
     prompt_.Focus();
@@ -107,7 +113,13 @@ void ChatPanel::Render(const AgentView& view) {
 }
 
 void ChatPanel::RenderEmpty(const AgentView& view) {
-    Paragraph(TextVariant::Body, TextTone::Secondary, Word("ai.welcome"));
+    const auto who = talk_.Who().Who();
+    Paragraph(TextVariant::Body, TextTone::Secondary, who.name.empty() ? Word("ai.welcome_alone") : Word("ai.welcome"));
+    if (who.name.empty()) {
+        if (Button(Word("ai.connect.title"), {.variant = ButtonVariant::Primary})) connect_();
+        return;
+    }
+    Paragraph(TextVariant::Label, TextTone::Secondary, Say("ai.goes_to", {{"company", who.company}}));
     WrapLayout ideas(tokens::SpaceSm);
     for (const char* idea : IdeasFor(view.screen)) {
         ideas.Next(ButtonWidth(idea));
@@ -139,7 +151,10 @@ void ChatPanel::RenderMessages() {
         ImGui::PopID();
     }
     if (toggled) talk_.Toggle(*toggled);
-    if (talk_.Thinking()) Text(TextVariant::Body, TextTone::Secondary, Word("ai.thinking"));
+    if (talk_.Thinking()) {
+        const std::string doing = talk_.Who().Doing();
+        Text(TextVariant::Body, TextTone::Secondary, doing.empty() ? Word("ai.thinking") : doing.c_str());
+    }
 }
 
 void ChatPanel::RenderPrompt(const AgentView& view, float width) {
@@ -150,11 +165,14 @@ void ChatPanel::RenderPrompt(const AgentView& view, float width) {
     Text(TextVariant::Label, TextTone::Secondary, sees);
     float x = at.x + MeasureText(TextVariant::Label, sees).x + tokens::SpaceSm;
     float end = at.x + width;
-    if (talk_.Who().IsSample()) {
-        end -= ChipSize(Word("ai.sample.chip")).x;
+    // Who answers, which is also the way to change that.
+    const auto who = talk_.Who().Who();
+    if (!who.name.empty() || !talk_.Messages().empty()) {  // before the first message there is a button for it
+        const std::string shown = who.name.empty() ? Word("ai.connect.title") : FitBothEnds(TextVariant::MonoChip, who.model, width * 0.4f);
+        end -= ChipSize(shown).x;
         ImGui::SetCursorScreenPos(ImVec2(end, at.y));
-        Chip(Word("ai.sample.chip"), ChipTone::Amber);
-        if (ImGui::IsItemHovered()) Tooltip(Word("ai.sample.tip"));
+        if (Chip(shown, who.name.empty() ? ChipTone::Amber : ChipTone::Blue, true)) connect_();
+        if (ImGui::IsItemHovered()) Tooltip(who.name.empty() ? Word("ai.connect.tip") : Say("ai.connect.answers_tip", {{"name", who.name}}).c_str());
         end -= tokens::SpaceSm;
     }
     for (const auto& name : view.sees) {

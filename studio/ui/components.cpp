@@ -1603,13 +1603,26 @@ bool PropertyToggle(const char* id, std::string_view label, bool* value, const c
     return changed;
 }
 
-bool TextField(const char* id, const char* placeholder, char* buffer, size_t buffer_size, float width) {
+namespace {
+
+bool FieldWithHint(const char* id, const char* placeholder, char* buffer, size_t buffer_size, float width, ImGuiInputTextFlags flags) {
     ImFont* mono = ResolveFont(TextVariant::MonoValue);
     if (mono) ImGui::PushFont(mono);
     if (width != 0.0f) ImGui::SetNextItemWidth(width);
-    const bool changed = ImGui::InputTextWithHint(id, placeholder ? placeholder : "", buffer, buffer_size);
+    const bool changed = ImGui::InputTextWithHint(id, placeholder ? placeholder : "", buffer, buffer_size, flags);
     if (mono) ImGui::PopFont();
     return changed;
+}
+
+}  // namespace
+
+bool TextField(const char* id, const char* placeholder, char* buffer, size_t buffer_size, float width) {
+    return FieldWithHint(id, placeholder, buffer, buffer_size, width, ImGuiInputTextFlags_None);
+}
+
+bool SecretField(const char* id, const char* placeholder, char* buffer, size_t buffer_size, float width) {
+    // While it is empty the hint is shown, which would be dots too.
+    return FieldWithHint(id, placeholder, buffer, buffer_size, width, buffer[0] ? ImGuiInputTextFlags_Password : ImGuiInputTextFlags_None);
 }
 
 void CodeView(const char* id, const std::string& text, float height) {

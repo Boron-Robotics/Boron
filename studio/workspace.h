@@ -9,6 +9,7 @@
 #include "studio/panels/brain_panel.h"
 #include "studio/agent/editor_access.h"
 #include "studio/panels/chat_panel.h"
+#include "studio/panels/connect_ai_panel.h"
 #include "studio/panels/compile_panel.h"
 #include "studio/panels/export_brain_panel.h"
 #include "studio/panels/train_panel.h"
@@ -55,6 +56,7 @@ public:
 
     ContentBrowser& Browser() noexcept { return browser_; }
     ChatPanel& Chat() noexcept { return chat_; }
+    ConnectAiPanel& ConnectAi() noexcept { return connect_ai_; }
     PanelDock& Panels() noexcept { return dock_; }
     // Opens the AI chat and starts typing in it, or closes it.
     void ToggleChat();
@@ -131,6 +133,7 @@ private:
     int right_tab_ = 0;  // 0 = Details, 1 = Settings
     ContentBrowser browser_;
     EditorAccess access_;
+    ConnectAiPanel connect_ai_;
     ChatPanel chat_;
     PanelDock dock_;
     SDL_Window* window_ = nullptr;  // of the frame that is drawn, for the windows of the system

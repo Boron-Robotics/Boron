@@ -1,6 +1,7 @@
 #include "studio/app_config.h"
 
 #include "core/text.h"
+#include "studio/agent/ai_connection.h"
 
 #include <cmath>
 #include <SDL3/SDL.h>
@@ -77,13 +78,38 @@ std::optional<ProjectView> ViewFromJson(const nlohmann::json& j) {
     }
 }
 
+nlohmann::json AccountsToJson(const agent::Accounts& a) {
+    nlohmann::json connected = nlohmann::json::object();
+    for (const auto& [id, account] : a.connected) {
+        if (account.until_closed) continue;  // its key is gone the next time
+        connected[id] = {{"model", account.model}, {"model_name", account.model_name}, {"key_end", account.key_end}};
+    }
+    return {{"provider", a.provider}, {"connected", std::move(connected)}};
+}
+
+agent::Accounts AccountsFromJson(const nlohmann::json& j) {
+    agent::Accounts out;
+    try {
+        out.provider = j.at("provider").get<std::string>();
+        for (const auto& [id, account] : j.at("connected").items()) {
+            out.connected[id] = {.model = account.at("model").get<std::string>(), .model_name = account.at("model_name").get<std::string>(), .key_end = account.at("key_end").get<std::string>()};
+        }
+    } catch (const nlohmann::json::exception&) {
+        return {};  // damaged: the user connects again
+    }
+    return out;
+}
+
 }  // namespace
 
 AppConfigManager::AppConfigManager()
     : config_dir_(ResolveConfigDir()),
       config_file_path_(config_dir_ / "recent_projects.json"),
       default_projects_dir_(ResolveDefaultProjectsDir().string()),
-      python_(config_dir_ / "temp", OwnPythonDir()) {}
+      python_(config_dir_ / "temp", OwnPythonDir()),
+      ai_(MakeConnector()) {
+    ai_->OnChange([this] { Save(); });
+}
 
 std::filesystem::path AppConfigManager::OwnPythonDir() const {
 #if defined(BORON_PLATFORM_WINDOWS)
@@ -209,6 +235,8 @@ bool AppConfigManager::Load() {
         if (count == 1 || count == 2 || count == 4 || count == 8) train_views_ = count;
     }
 
+    if (const auto it = j.find("ai"); it != j.end()) ai_->Remember(AccountsFromJson(*it));
+
     recent_projects_.clear();
     if (j.contains("recent_projects") && j["recent_projects"].is_array()) {
         for (const auto& item : j["recent_projects"]) {
@@ -251,6 +279,7 @@ bool AppConfigManager::Save() const {
     for (const auto& [id, panel] : panels_) j["panels"][id] = {{"place", static_cast<unsigned>(panel.place)}, {"open", panel.open}};
     j["train_views"] = train_views_;
     j["autosave_seconds"] = autosave_seconds_;
+    j["ai"] = AccountsToJson(ai_->Known());
 
     nlohmann::json arr = nlohmann::json::array();
     for (const auto& item : recent_projects_) {

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "agent/connector/connector.h"
 #include "studio/dock/panel_place.h"
 #include "studio/python_setup.h"
 
@@ -7,6 +8,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -47,6 +49,8 @@ struct RecentProjectEntry {
 class AppConfigManager {
 public:
     AppConfigManager();
+    AppConfigManager(const AppConfigManager&) = delete;
+    AppConfigManager& operator=(const AppConfigManager&) = delete;
 
     bool Load();
     bool Save() const;
@@ -81,6 +85,9 @@ public:
     void ChoosePython(const std::string& path);
     // Remembers a place the search does not know, and uses it when asked to.
     void AddPython(const std::string& path, bool choose);
+
+    // The connection to the AI that answers in the chat, the same one for every project. Its keys are never in the settings.
+    agent::Connector& Ai() noexcept { return *ai_; }
 
     float ContentBrowserHeight() const noexcept { return content_browser_height_; }
     void SetContentBrowserHeight(float height);
@@ -120,6 +127,7 @@ private:
     int autosave_seconds_ = 60;
     std::vector<RecentProjectEntry> recent_projects_;
     PythonSetup python_;
+    std::unique_ptr<agent::Connector> ai_;
 };
 
 }  // namespace boron::studio

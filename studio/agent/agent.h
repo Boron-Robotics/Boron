@@ -36,7 +36,12 @@ struct AgentAnswer {
     AgentChanges changes = {};
 };
 
-// Who answers in the chat. The chat knows only this, so connecting a real AI means writing one more of these.
+// Who answers. All empty while nobody is connected.
+struct AgentIdentity {
+    std::string name, company, model;
+};
+
+// Who answers in the chat. The chat knows only this.
 class Agent {
 public:
     virtual ~Agent() = default;
@@ -50,8 +55,11 @@ public:
     virtual void Look(AgentChanges&) const {}
     // The conversation is gone, so none of its changes will be asked for again.
     virtual void Forget() {}
-    // True when the answers are made up, which the chat then says.
-    virtual bool IsSample() const { return false; }
+    // What it is busy with, in a few words, or nothing.
+    virtual std::string Doing() const { return {}; }
+    virtual AgentIdentity Who() const { return {}; }
+    // Otherwise an AI has to be connected first.
+    virtual bool CanAnswer(const std::string&) const { return true; }
 };
 
 }  // namespace boron::studio

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "agent/connector/connector.h"
+#include "agent/tool_runner.h"
 #include "tests/fake_server.h"
 
 #include <chrono>

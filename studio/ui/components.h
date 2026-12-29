@@ -310,6 +310,9 @@ bool PropertyToggle(const char* id, std::string_view label, bool* value, const c
 // Text field without a label, for names and paths. A negative width leaves that much room on the right.
 bool TextField(const char* id, const char* placeholder, char* buffer, size_t buffer_size, float width);
 
+// The same for a password or key: it shows dots, and what is in it cannot be copied.
+bool SecretField(const char* id, const char* placeholder, char* buffer, size_t buffer_size, float width);
+
 // Text to read and copy, such as code. Scrolls in both directions.
 void CodeView(const char* id, const std::string& text, float height);
 

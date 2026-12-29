@@ -168,6 +168,8 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    if (play && !std::getenv("BORON_AI_TEST_ADDRESS")) SDL_setenv_unsafe("BORON_AI_TEST_ADDRESS", "http://127.0.0.1:1", 1);  // nor use your keys
+
     const auto info = boron::core::GetBuildInfo();
 
     SDL_SetAppMetadata("Boron", std::string(info.version).c_str(), "boron");

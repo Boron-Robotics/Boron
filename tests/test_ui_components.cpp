@@ -1067,3 +1067,19 @@ TEST_CASE("A splitter resizes the panel at its left or at its right") {
         CHECK(width == doctest::Approx(side == PanelSide::Left ? 230 : 170));
     }
 }
+
+TEST_CASE("SecretField shows dots, and its hint while it is empty") {
+    boron::tests::HeadlessUiHarness ui;
+    char text[32] = "";
+    const auto draw = [&] { ui.RunFrame([&] { SecretField("##secret", "Paste it", text, sizeof(text), 200); }); };
+    draw();
+    auto& io = ImGui::GetIO();
+    ui.RunFrame([&] { ImGui::SetKeyboardFocusHere(); SecretField("##secret", "Paste it", text, sizeof(text), 200); });
+    draw();
+    io.AddInputCharactersUTF8("abc");
+    draw();
+    io.AddInputCharactersUTF8("def");  // goes on when the dots begin
+    draw();
+    draw();
+    CHECK(std::string(text) == "abcdef");
+}

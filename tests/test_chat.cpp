@@ -1,13 +1,9 @@
 #include "core/text.h"
 #include "studio/agent/agent_view.h"
-#include "studio/agent/sample_agent.h"
 #include "studio/agent/tool_agent.h"
 #include "studio/panels/chat_panel.h"
-#include "studio/serializer.h"
 #include "studio/ui/prompt_field.h"
-#include "studio/workspace.h"
-#include "tests/config_folder.h"
-#include "tests/ui_test_harness.h"
+#include "tests/chat_workspace.h"
 
 #include <doctest/doctest.h>
 
@@ -24,33 +20,22 @@ using studio::ui::WrapPrompt;
 
 namespace {
 
-struct Workspace {
-    std::filesystem::path dir = std::filesystem::temp_directory_path() / ("boron_chat_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
-    tests::ConfigFolder settings{dir / "config"};
-    tests::HeadlessUiHarness ui{ImVec2(1440, 880)};
-    AppConfigManager config;
-    std::unique_ptr<StudioWorkspace> ws;
+using Workspace = tests::ChatWorkspace;
 
-    Workspace() {
-        ImGui::GetIO().ConfigMacOSXBehaviors = false;  // the same keys on every system
-        core::ProjectData p;
-        std::string err;
-        REQUIRE(CreateNewProjectOnDisk(dir / "p", "Test", core::ProjectTemplateKind::RocketLanding, 2, p, err));
-        ws = std::make_unique<StudioWorkspace>(std::move(p), config, core::GetBuildInfo());
-        Frames(2);
+// Says yes after a while, with a suggestion.
+class SlowAgent : public Agent {
+public:
+    static constexpr float kThinks = 1;
+    void Ask(const std::string&, const AgentView&) override { left_ = kThinks; }
+    std::optional<AgentAnswer> Poll(float seconds) override {
+        if (left_ <= 0 || (left_ -= seconds) > 0) return std::nullopt;
+        return AgentAnswer{"Yes", {.texts = {"More of it"}, .state = AgentChanges::State::Suggested}};
     }
-    ~Workspace() { std::error_code ec; std::filesystem::remove_all(dir, ec); }
-    void Frames(int n) { while (n-- > 0) ui.RunRootFrame([&] { ws->Render(nullptr, "headless"); }); }
-    void Press(ImGuiKey key, ImGuiKey mod = ImGuiKey_None) {
-        auto& io = ImGui::GetIO();
-        if (mod) io.AddKeyEvent(mod, true);
-        io.AddKeyEvent(key, true);
-        Frames(1);
-        io.AddKeyEvent(key, false);
-        if (mod) io.AddKeyEvent(mod, false);
-        Frames(1);
-    }
-    void Type(const char* text) { ImGui::GetIO().AddInputCharactersUTF8(text); Frames(2); }
+    void Stop() override { left_ = 0; }
+    std::string Set(const AgentChanges&, bool) override { return {}; }
+
+private:
+    float left_ = 0;
 };
 
 // Every character is 1 wide.
@@ -92,15 +77,15 @@ TEST_CASE("Deleting at a break that was made deletes the character beside it") {
 }
 
 TEST_CASE("The conversation waits for its answer, and changes can be undone") {
-    Conversation talk(std::make_unique<SampleAgent>());
+    Conversation talk(std::make_unique<SlowAgent>());
     CHECK_FALSE(talk.Ask("  \n ", {}));
     CHECK(talk.Ask("  Is it good?\n", {.screen = AgentScreen::Train, .sees = {}}));
     CHECK(talk.Messages().front().text == "Is it good?");
     CHECK(talk.Thinking());
     CHECK_FALSE(talk.Ask("And this?", {}));
-    talk.Update(SampleAgent::kThinks / 2);
+    talk.Update(SlowAgent::kThinks / 2);
     CHECK(talk.Thinking());
-    talk.Update(SampleAgent::kThinks);
+    talk.Update(SlowAgent::kThinks);
     REQUIRE(talk.Messages().size() == 2);
     CHECK_FALSE(talk.Thinking());
     auto& answer = talk.Messages().back();
@@ -188,7 +173,7 @@ TEST_CASE("While a training runs, changes are only suggested") {
     Editor ed(w.ws->State().project);
     std::optional<core::Training> training = core::Training{};
     EditorAccess access(ed, [&]() -> const std::optional<core::Training>& { return training; }, [] { return std::vector<core::CheckNote>(); });
-    Conversation talk(std::make_unique<ToolAgent>(access, std::make_unique<SampleAgent>()));
+    Conversation talk(std::make_unique<ToolAgent>(access, std::make_shared<ChangeBook>(access), std::make_unique<SlowAgent>()));
     CHECK(talk.Ask("/settings.set item=project name=Alive value=1", {}));
     talk.Update(0);
     auto& answer = talk.Messages().back();
@@ -239,7 +224,7 @@ TEST_CASE("The chat opens with a key, sends with Enter and keeps its draft") {
     CHECK(chat.Prompt().Text().empty());
     w.Frames(2);
     CHECK(chat.Prompt().Typing());  // ready for the next one
-    w.Frames(90);
+    CHECK(w.UntilAnswered());
     CHECK(chat.Talk().Messages().size() == 2);
 
     // Longer than one line: broken on the screen, whole when it is sent.
@@ -294,8 +279,7 @@ TEST_CASE("The chat is on every screen, in every place, and knows what is open")
             w.Frames(3);
             CHECK(w.ws->Panels().Showing(kChatPanel));
             CHECK(chat.Talk().Ask("Explain this", view));
-            w.Frames(90);
-            CHECK_FALSE(chat.Talk().Thinking());
+            CHECK(w.UntilAnswered());
         }
         CHECK(chat.Talk().Messages().size() == 6);
         w.ws->Panels().Hide(kChatPanel);

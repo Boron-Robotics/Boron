@@ -580,10 +580,13 @@ set(BORON_CHAT_AND_DOCK
     studio/dock/panel_dock.cpp
     studio/agent/agent_view.cpp
     studio/agent/conversation.cpp
-    studio/agent/sample_agent.cpp
+    studio/agent/ai_agent.cpp
+    studio/agent/ai_connection.cpp
+    studio/agent/change_book.cpp
     studio/agent/editor_access.cpp
     studio/agent/tool_agent.cpp
     studio/panels/chat_panel.cpp
+    studio/panels/connect_ai_panel.cpp
 )
 
 # What the studio shows of every sensor, engine, trigger and shape. What they do is in core/components.
@@ -829,6 +832,7 @@ if(BUILD_TESTING)
         tests/test_internet.cpp
         tests/test_security.cpp
         tests/test_connector.cpp
+        tests/test_connect_ai.cpp
         tests/test_chat.cpp
         tests/test_rich_text.cpp
         tests/test_starters.cpp

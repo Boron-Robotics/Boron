@@ -6,7 +6,7 @@
 #include "core/text.h"
 #include "core/training_changes.h"
 #include "studio/agent/agent_view.h"
-#include "studio/agent/sample_agent.h"
+#include "studio/agent/ai_agent.h"
 #include "studio/agent/tool_agent.h"
 #include "studio/view/tools.h"
 #include "studio/model_import.h"
@@ -18,6 +18,7 @@
 #include "studio/panels/scene_panels.h"
 
 #include <ImGuizmo.h>
+#include <SDL3/SDL_misc.h>
 
 #include <algorithm>
 #include <array>
@@ -37,13 +38,19 @@ namespace {
 
 constexpr float kMinCenterWidth = 480.0f;
 
+// Typed tools first, and the AI for everything else.
+std::unique_ptr<Agent> MakeChatAgent(EditorAccess& project, agent::Connector& ai) {
+    const auto book = std::make_shared<ChangeBook>(project);
+    return std::make_unique<ToolAgent>(project, book, std::make_unique<AiAgent>(project, book, ai));
+}
+
 }  // namespace
 
 StudioWorkspace::StudioWorkspace(
     core::ProjectData project, AppConfigManager& config, const core::BuildInfo& info, SDL_GPUDevice* device)
     : editor_(std::move(project)), config_(config), autosave_(config.RecoveryDir(), editor_.project), info_(info), viewport_(device),
       access_(editor_, [this]() -> const std::optional<core::Training>& { return train_.Current(); }, [this] { return device_.Check(editor_); }),
-      chat_(std::make_unique<ToolAgent>(access_, std::make_unique<SampleAgent>())), dock_(config), train_(config.TrainingsDir()), device_(config.TrainingsDir()), hierarchy_width_(config.HierarchyWidth()) {
+      chat_(MakeChatAgent(access_, config.Ai()), [this] { connect_ai_.Open(config_.Ai()); }), dock_(config), train_(config.TrainingsDir()), device_(config.TrainingsDir()), hierarchy_width_(config.HierarchyWidth()) {
     dock_.Add(ContentPanel(browser_, editor_, [this] { BrowseForModel(window_); }));
     dock_.Add(AiChatPanel(chat_, [this] { return LookAtScreen(editor_, train_.Current()); }, [this] { OpenChat(); }));
     browser_.Refresh(editor_.project);
@@ -102,6 +109,7 @@ void StudioWorkspace::RequestExit(Exit target) {
 
 void StudioWorkspace::Render(SDL_Window* window, std::string_view gpu_driver) {
     window_ = window;
+    config_.Ai().Update();
     chat_.Update(ImGui::GetIO().DeltaTime);
     ImGuizmo::BeginFrame();
     HandleDialogs();
@@ -166,6 +174,7 @@ void StudioWorkspace::Render(SDL_Window* window, std::string_view gpu_driver) {
     RenderExportModal(editor_, &export_open_, trained_,
                       {[&] { ExportBrn(window); }, [&] { BrowseForMjz(window); }, [&] { export_brain_.Open(editor_); }, browse(kImportEnvironment), browse(kImportRobot)});
     export_brain_.Render(editor_, config_);
+    connect_ai_.Render(config_.Ai(), [](const char* url) { SDL_OpenURL(url); });
     RenderAbout(&about_open_, info_);
     model_dialog_.Render(editor_);
     RenderMovePrompt(editor_);
