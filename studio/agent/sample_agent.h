@@ -12,7 +12,7 @@ public:
     void Ask(const std::string& question, const AgentView& view) override;
     std::optional<AgentAnswer> Poll(float seconds) override;
     void Stop() override { waiting_.reset(); }
-    bool Set(const AgentChange&, bool) override { return true; }
+    std::string Set(const AgentChanges&, bool) override { return {}; }
     bool IsSample() const override { return true; }
 
 private:

@@ -353,6 +353,7 @@ add_library(boron_core STATIC
     core/placing.cpp
     core/graph.cpp
     core/engine_control.cpp
+    core/training_text.cpp
     core/settings/names.cpp
     core/settings/setting.cpp
     core/settings/scene_settings.cpp
@@ -441,6 +442,22 @@ else()
 endif()
 
 # ------------------------------------------------------------------------------
+# What an AI can do in Boron. It sees the core and nothing of the studio, which connects it to the chat in studio/agent.
+# ------------------------------------------------------------------------------
+add_library(boron_agent STATIC
+    agent/command.cpp
+    agent/tool.cpp
+    agent/tool_list.cpp
+    agent/tool_runner.cpp
+)
+target_link_libraries(boron_agent PUBLIC boron_core)
+if(MSVC)
+    target_compile_options(boron_agent PRIVATE /W4)
+else()
+    target_compile_options(boron_agent PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# ------------------------------------------------------------------------------
 # Target 2: studio_ui (Design Tokens, Typography & Reusable Component Library)
 # Pure Dear ImGui — compiles & tests headlessly with zero GPU/Window dependency
 # ------------------------------------------------------------------------------
@@ -481,6 +498,8 @@ set(BORON_CHAT_AND_DOCK
     studio/agent/agent_view.cpp
     studio/agent/conversation.cpp
     studio/agent/sample_agent.cpp
+    studio/agent/editor_access.cpp
+    studio/agent/tool_agent.cpp
     studio/panels/chat_panel.cpp
 )
 
@@ -601,6 +620,7 @@ target_include_directories(boron_studio
 
 target_link_libraries(boron_studio
     PRIVATE
+        boron_agent
         boron_core
         studio_ui
         miniz_lib
@@ -720,6 +740,7 @@ if(BUILD_TESTING)
         tests/test_terrain.cpp
         tests/test_content_browser.cpp
         tests/test_dock.cpp
+        tests/test_agent.cpp
         tests/test_chat.cpp
         tests/test_rich_text.cpp
         tests/test_starters.cpp
@@ -783,6 +804,7 @@ if(BUILD_TESTING)
 
     target_link_libraries(boron_tests
         PRIVATE
+            boron_agent
             boron_core
             studio_ui
             miniz_lib

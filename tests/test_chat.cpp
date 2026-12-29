@@ -102,12 +102,14 @@ TEST_CASE("The conversation waits for its answer, and changes can be undone") {
     talk.Update(SampleAgent::kThinks);
     REQUIRE(talk.Messages().size() == 2);
     CHECK_FALSE(talk.Thinking());
-    auto& change = talk.Messages().back().changes.at(0);
-    CHECK(change.state == AgentChange::State::Suggested);  // a training is only advised
-    talk.Toggle(change);
-    CHECK(change.state == AgentChange::State::Applied);
-    talk.Toggle(change);
-    CHECK(change.state == AgentChange::State::Suggested);
+    auto& answer = talk.Messages().back();
+    REQUIRE(answer.changes.texts.size() == 1);
+    using State = AgentChanges::State;
+    CHECK(answer.changes.state == State::Suggested);  // a training is only advised
+    talk.Toggle(answer);
+    CHECK(answer.changes.state == State::Applied);
+    talk.Toggle(answer);
+    CHECK(answer.changes.state == State::Suggested);
 
     CHECK(talk.Ask("Stop", {}));
     talk.Stop();

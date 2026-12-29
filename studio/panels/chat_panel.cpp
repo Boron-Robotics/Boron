@@ -40,16 +40,31 @@ std::array<const char*, 3> IdeasFor(AgentScreen screen) {
 struct ChangeLook {
     const char* status;
     ChipTone tone;
-    const char* action;
+    const char *action, *action_all;
 };
-ChangeLook LookOf(AgentChange::State state) {
+ChangeLook LookOf(AgentChanges::State state) {
     switch (state) {
-        case AgentChange::State::Done: return {Word("ai.change.done"), ChipTone::Green, Word("menu.undo")};
-        case AgentChange::State::Undone: return {Word("ai.change.undone"), ChipTone::Neutral, Word("menu.redo")};
-        case AgentChange::State::Suggested: return {Word("ai.change.suggested"), ChipTone::Amber, Word("ai.change.apply")};
-        case AgentChange::State::Applied: break;
+        case AgentChanges::State::Done: return {Word("ai.change.done"), ChipTone::Green, Word("menu.undo"), Word("ai.change.undo_all")};
+        case AgentChanges::State::Undone: return {Word("ai.change.undone"), ChipTone::Neutral, Word("menu.redo"), Word("ai.change.redo_all")};
+        case AgentChanges::State::Suggested: return {Word("ai.change.suggested"), ChipTone::Amber, Word("ai.change.apply"), Word("ai.change.apply_all")};
+        case AgentChanges::State::Applied: break;
     }
-    return {Word("ai.change.applied"), ChipTone::Green, Word("menu.undo")};
+    return {Word("ai.change.applied"), ChipTone::Green, Word("menu.undo"), Word("ai.change.undo_all")};
+}
+
+// One row for each, and one button for all of them, on the last. Returns true when it is clicked.
+bool ChangeRows(const AgentChanges& changes) {
+    const ChangeLook look = LookOf(changes.state);
+    bool clicked = false;
+    for (size_t i = 0; i < changes.texts.size(); ++i) {
+        const bool last = i + 1 == changes.texts.size();
+        ImGui::PushID(static_cast<int>(i));
+        clicked |= ChangeRow("##change", {.text = changes.texts[i], .status = look.status, .tone = look.tone,
+                                          .action = !last ? nullptr : changes.texts.size() > 1 ? look.action_all : look.action,
+                                          .disabled = changes.can_set ? nullptr : Word("ai.change.too_late")});
+        ImGui::PopID();
+    }
+    return clicked;
 }
 
 }  // namespace
@@ -107,6 +122,7 @@ void ChatPanel::RenderMessages() {
             if (MenuItem(Word("menu.copy"))) ImGui::SetClipboardText(m.text.c_str());
         });
     };
+    ChatMessage* toggled = nullptr;  // after drawing, as that can add an answer
     for (auto& m : talk_.Messages()) {
         ImGui::PushID(i++);
         if (m.mine) {
@@ -114,17 +130,15 @@ void ChatPanel::RenderMessages() {
             UserBubble("##mine", m.text);
             menu(m);
         } else {
-            RichText(m.text);
-            menu(m);
-            for (size_t c = 0; c < m.changes.size(); ++c) {
-                const ChangeLook look = LookOf(m.changes[c].state);
-                ImGui::PushID(static_cast<int>(c));
-                if (ChangeRow("##change", {.text = m.changes[c].text, .status = look.status, .tone = look.tone, .action = look.action})) talk_.Toggle(m.changes[c]);
-                ImGui::PopID();
+            if (!m.text.empty()) {
+                RichText(m.text);
+                menu(m);
             }
+            if (ChangeRows(m.changes)) toggled = &m;
         }
         ImGui::PopID();
     }
+    if (toggled) talk_.Toggle(*toggled);
     if (talk_.Thinking()) Text(TextVariant::Body, TextTone::Secondary, Word("ai.thinking"));
 }
 

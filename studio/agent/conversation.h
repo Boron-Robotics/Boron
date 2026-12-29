@@ -11,7 +11,7 @@ namespace boron::studio {
 struct ChatMessage {
     bool mine = false;  // from the user
     std::string text;
-    std::vector<AgentChange> changes;
+    AgentChanges changes = {};
 };
 
 // What was said in the chat. Knows nothing about how it is drawn.
@@ -24,8 +24,8 @@ public:
     void Update(float seconds);  // every frame
     void Stop();
     void StartOver();
-    // Takes a change back, or puts it into the project.
-    void Toggle(AgentChange& change);
+    // Takes the changes of an answer back, or puts them into the project.
+    void Toggle(ChatMessage& message);
 
     bool Thinking() const noexcept { return thinking_; }
     std::vector<ChatMessage>& Messages() noexcept { return messages_; }

@@ -7,6 +7,7 @@
 #include "core/training_changes.h"
 #include "studio/agent/agent_view.h"
 #include "studio/agent/sample_agent.h"
+#include "studio/agent/tool_agent.h"
 #include "studio/view/tools.h"
 #include "studio/model_import.h"
 #include "studio/package.h"
@@ -41,7 +42,8 @@ constexpr float kMinCenterWidth = 480.0f;
 StudioWorkspace::StudioWorkspace(
     core::ProjectData project, AppConfigManager& config, const core::BuildInfo& info, SDL_GPUDevice* device)
     : editor_(std::move(project)), config_(config), autosave_(config.RecoveryDir(), editor_.project), info_(info), viewport_(device),
-      chat_(std::make_unique<SampleAgent>()), dock_(config), train_(config.TrainingsDir()), device_(config.TrainingsDir()), hierarchy_width_(config.HierarchyWidth()) {
+      access_(editor_, [this]() -> const std::optional<core::Training>& { return train_.Current(); }, [this] { return device_.Check(editor_); }),
+      chat_(std::make_unique<ToolAgent>(access_, std::make_unique<SampleAgent>())), dock_(config), train_(config.TrainingsDir()), device_(config.TrainingsDir()), hierarchy_width_(config.HierarchyWidth()) {
     dock_.Add(ContentPanel(browser_, editor_, [this] { BrowseForModel(window_); }));
     dock_.Add(AiChatPanel(chat_, [this] { return LookAtScreen(editor_, train_.Current()); }, [this] { OpenChat(); }));
     browser_.Refresh(editor_.project);
@@ -654,7 +656,7 @@ void StudioWorkspace::RenderRecovery() {
             const auto answer = [&](bool restore) {
                 const std::string time = autosave_.Found()->time;
                 if (auto copy = autosave_.Answer(restore, editor_.Revision() + 1)) {
-                    editor_.Recover(std::move(*copy));
+                    editor_.Replace(std::move(*copy));
                     browser_.Refresh(editor_.project);
                     editor_.toast.Show(Say("recovery.restored", {{"time", time}}), 6.0f);
                 }

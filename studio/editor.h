@@ -120,13 +120,16 @@ public:
     void Place(const std::string& id, const AssetPlace& place);
 
     // Call after every edit to `project`.
-    void Changed() { ++revision_; }
+    void Changed() {
+        ++revision_;
+        version_ = ++last_version_;
+    }
     uint64_t Revision() const noexcept { return revision_; }
     bool Dirty() const noexcept { return revision_ != saved_revision_; }
 
     bool Save();
-    // Takes over unsaved changes from an earlier run, as one step that Undo takes back.
-    void Recover(core::ProjectData recovered);
+    // Takes over a whole project, such as unsaved changes from an earlier run, as one step that Undo takes back.
+    void Replace(core::ProjectData changed);
 
     // Call once per frame. While `interacting` (a slider or gizmo is held) edits are merged into
     // one undo step.
@@ -135,9 +138,17 @@ public:
     bool CanRedo() const noexcept { return !redo_.empty(); }
     void Undo();
     void Redo();
+    // Unlike Revision(), the number belongs to what the project is like: Undo brings the earlier one back. 0 = no such step.
+    uint64_t Version() const noexcept { return version_; }
+    uint64_t UndoVersion() const noexcept { return undo_.empty() ? 0 : undo_.back().version; }
+    uint64_t RedoVersion() const noexcept { return redo_.empty() ? 0 : redo_.back().version; }
 
 private:
-    void Restore(std::vector<core::ProjectData>& from, std::vector<core::ProjectData>& to);
+    struct Step {
+        core::ProjectData project;
+        uint64_t version = 0;
+    };
+    void Restore(std::vector<Step>& from, std::vector<Step>& to);
 
     std::vector<std::string> several_;  // counts only while `selected` is the last of them
     std::string range_start_;
@@ -151,9 +162,9 @@ private:
     uint64_t revision_ = 1;
     uint64_t saved_revision_ = 1;
     uint64_t snapshot_revision_ = 1;
-    core::ProjectData snapshot_;
-    std::vector<core::ProjectData> undo_;
-    std::vector<core::ProjectData> redo_;
+    uint64_t version_ = 1, last_version_ = 1;
+    Step snapshot_;
+    std::vector<Step> undo_, redo_;
 };
 
 }  // namespace boron::studio

@@ -100,7 +100,7 @@
     "title": "AI Chat",
     "ask": "Ask AI",
     "ask_tip": "Open or close the AI chat (Cmd/Ctrl+L)",
-    "welcome": "Ask about what you see, or say what you want to change. You can also start with one of these:",
+    "welcome": "Ask about what you see, or say what you want to change. Type /help to see everything that can be done here. You can also start with one of these:",
     "sees": "AI sees",
     "selected": {"one": "{count} selected", "other": "{count} selected"},
     "score": "Score {score}",
@@ -130,10 +130,11 @@
       "train_better": "How can it learn faster?",
       "train_long": "How long will it take?"
     },
-    "change": {"done": "Done", "undone": "Undone", "suggested": "Suggested", "applied": "Applied", "apply": "Apply"},
+    "change": {"done": "Done", "undone": "Undone", "suggested": "Suggested", "applied": "Applied", "apply": "Apply",
+      "undo_all": "Undo All", "redo_all": "Redo All", "apply_all": "Apply All", "too_late": "The project has changed since then. Use Cmd/Ctrl+Z to go back step by step."},
     "sample": {
       "chip": "Sample answers",
-      "tip": "No AI is connected yet. The answers are made up and change nothing, so you can try the chat.",
+      "tip": "No AI is connected yet. The answers are made up and change nothing. What you type with a / really works: /help lists it.",
       "scene": "**This is a sample answer.** A real one would look at the part you selected and tell you what may be wrong with it. For example:\n\n- `Engine_1` sits far in front of the **center of mass**, so the robot tips over as soon as it pushes.\n- Moving it back makes it easier to control.\n- A second one on the other side keeps it straight.",
       "scene_change": "Moved Engine 1 back by 0.4 m",
       "scene_second": "Added Engine 2 on the other side",
@@ -205,6 +206,29 @@
     "sphere": "Sphere",
     "capsule": "Capsule",
     "cylinder": "Cylinder"
+  },
+  "ai_tool": {
+    "help": {
+      "start": "Type a tool with what it needs, such as `/scene.add kind=piston on=Body`. Put names with spaces in quotes.",
+      "end": "`/help scene.add` tells more about one of them.",
+      "optional": "(optional)",
+      "one_of": "One of: {choices}."
+    },
+    "wrong": {
+      "unknown": "There is no tool called {tool}. `/help` lists them all.",
+      "inputs": "The inputs have to be names with values.",
+      "no_inputs": "`{tool}` needs no inputs.",
+      "unknown_input": "`{tool}` has no input called {input}. It takes: {inputs}.",
+      "missing": "`{tool}` also needs `{input}`: {about}",
+      "text": "`{input}` has to be a text.",
+      "number": "`{input}` has to be a number.",
+      "point": "`{input}` has to be three numbers, such as \"1, 0, 2.5\".",
+      "choice": "`{input}` cannot be {value}. Choose one of: {choices}.",
+      "quote": "A quote is not closed.",
+      "command": "\"{word}\" is not clear. Write inputs as name=value, and put values with spaces in quotes.",
+      "twice": "`{input}` is there twice.",
+      "error": "`{tool}` did not work: {error}"
+    }
   },
   "setting_value": {
     "at_least": "at least {min}",

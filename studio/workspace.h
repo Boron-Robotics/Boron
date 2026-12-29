@@ -7,6 +7,7 @@
 #include "studio/file_dialogs.h"
 #include "studio/panels/blueprint_panel.h"
 #include "studio/panels/brain_panel.h"
+#include "studio/agent/editor_access.h"
 #include "studio/panels/chat_panel.h"
 #include "studio/panels/compile_panel.h"
 #include "studio/panels/export_brain_panel.h"
@@ -129,6 +130,7 @@ private:
     bool about_open_ = false;
     int right_tab_ = 0;  // 0 = Details, 1 = Settings
     ContentBrowser browser_;
+    EditorAccess access_;
     ChatPanel chat_;
     PanelDock dock_;
     SDL_Window* window_ = nullptr;  // of the frame that is drawn, for the windows of the system

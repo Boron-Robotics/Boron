@@ -15,6 +15,7 @@ bool Conversation::Ask(std::string question, const AgentView& view) {
 }
 
 void Conversation::Update(float seconds) {
+    for (auto& m : messages_) if (!m.changes.texts.empty()) agent_->Look(m.changes);
     if (!thinking_) return;
     if (auto answer = agent_->Poll(seconds)) {
         messages_.push_back({.mine = false, .text = std::move(answer->text), .changes = std::move(answer->changes)});
@@ -30,17 +31,16 @@ void Conversation::Stop() {
 void Conversation::StartOver() {
     Stop();
     messages_.clear();
+    agent_->Forget();
 }
 
-void Conversation::Toggle(AgentChange& change) {
-    using State = AgentChange::State;
-    if (!agent_->Set(change, change.Waiting())) return;
-    switch (change.state) {
-        case State::Done: change.state = State::Undone; break;
-        case State::Undone: change.state = State::Done; break;
-        case State::Suggested: change.state = State::Applied; break;
-        case State::Applied: change.state = State::Suggested; break;
+void Conversation::Toggle(ChatMessage& message) {
+    const bool in_project = message.changes.Waiting();
+    if (std::string why = agent_->Set(message.changes, in_project); !why.empty()) {
+        messages_.push_back({.mine = false, .text = std::move(why)});
+        return;
     }
+    message.changes.Move(in_project);
 }
 
 }  // namespace boron::studio

@@ -44,7 +44,7 @@ bool ChangeRow(const char* id, const ChangeRowProps& props) {
     if (props.action) {
         const float button_h = MeasureText(TextVariant::Control, "A").y + 6;
         ImGui::SetCursorScreenPos(ImVec2(at.x + w - button_w, center(button_h)));
-        clicked = Button(props.action, {.size = ButtonSize::Sm});
+        clicked = Button(props.action, {.size = ButtonSize::Sm, .disabled = props.disabled != nullptr, .tooltip = props.disabled});
     }
     ImGui::SetCursorScreenPos(at);
     ImGui::Dummy(ImVec2(w, h));

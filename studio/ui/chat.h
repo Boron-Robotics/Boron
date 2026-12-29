@@ -16,6 +16,7 @@ struct ChangeRowProps {
     std::string_view status;
     ChipTone tone = ChipTone::Neutral;
     const char* action = nullptr;
+    const char* disabled = nullptr;  // why the button does nothing now
 };
 bool ChangeRow(const char* id, const ChangeRowProps& props);
 

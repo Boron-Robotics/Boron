@@ -15,18 +15,25 @@ struct AgentView {
     std::vector<std::string> sees;  // in words: what is selected, the state of the training
 };
 
-// Something the AI did to the project, or thinks the user should do.
-struct AgentChange {
+// What one answer did to the project, or suggests. All of it is taken back or applied together.
+struct AgentChanges {
     enum class State : uint8_t { Done, Undone, Suggested, Applied };
-    std::string text;
+    std::vector<std::string> texts;  // one for each change
     State state = State::Done;
+    bool can_set = true;             // whether it can be taken back or applied now
+    uint32_t id = 0;                 // for the agent
 
     bool Waiting() const noexcept { return state == State::Suggested || state == State::Undone; }  // it is not in the project
+    // It was suggested before, and is one again without being in the project.
+    void Move(bool in_project) noexcept {
+        const bool suggested = state == State::Suggested || state == State::Applied;
+        state = in_project ? (suggested ? State::Applied : State::Done) : suggested ? State::Suggested : State::Undone;
+    }
 };
 
 struct AgentAnswer {
     std::string text;
-    std::vector<AgentChange> changes;
+    AgentChanges changes = {};
 };
 
 // Who answers in the chat. The chat knows only this, so connecting a real AI means writing one more of these.
@@ -37,8 +44,12 @@ public:
     // The answer, once it is there. Call it every frame with the time since the last one, in seconds.
     virtual std::optional<AgentAnswer> Poll(float seconds) = 0;
     virtual void Stop() = 0;
-    // Puts a change into the project or takes it back. Returns whether that worked.
-    virtual bool Set(const AgentChange& change, bool in_project) = 0;
+    // Puts changes into the project or takes them back. Returns why that is not possible, or nothing.
+    virtual std::string Set(const AgentChanges& changes, bool in_project) = 0;
+    // Brings them up to date with the project, which the user may have changed. Called every frame.
+    virtual void Look(AgentChanges&) const {}
+    // The conversation is gone, so none of its changes will be asked for again.
+    virtual void Forget() {}
     // True when the answers are made up, which the chat then says.
     virtual bool IsSample() const { return false; }
 };
