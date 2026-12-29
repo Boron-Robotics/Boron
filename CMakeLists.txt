@@ -515,6 +515,15 @@ endif()
 # ------------------------------------------------------------------------------
 add_library(boron_agent STATIC
     agent/command.cpp
+    agent/instructions.cpp
+    agent/loop.cpp
+    agent/connector/connector.cpp
+    agent/connector/format_helpers.cpp
+    agent/connector/key_ring.cpp
+    agent/connector/providers.cpp
+    agent/connector/formats/claude_format.cpp
+    agent/connector/formats/gemini_format.cpp
+    agent/connector/formats/responses_format.cpp
     agent/tool.cpp
     agent/tool_list.cpp
     agent/tool_runner.cpp
@@ -524,7 +533,7 @@ add_library(boron_agent STATIC
     agent/tools/network_tools.cpp
     agent/tools/training_tools.cpp
 )
-target_link_libraries(boron_agent PUBLIC boron_core)
+target_link_libraries(boron_agent PUBLIC boron_core boron_internet boron_security)
 if(MSVC)
     target_compile_options(boron_agent PRIVATE /W4)
 else()
@@ -819,6 +828,7 @@ if(BUILD_TESTING)
         tests/fake_server.cpp
         tests/test_internet.cpp
         tests/test_security.cpp
+        tests/test_connector.cpp
         tests/test_chat.cpp
         tests/test_rich_text.cpp
         tests/test_starters.cpp
@@ -883,8 +893,6 @@ if(BUILD_TESTING)
     target_link_libraries(boron_tests
         PRIVATE
             boron_agent
-            boron_internet
-            boron_security
             boron_core
             studio_ui
             miniz_lib

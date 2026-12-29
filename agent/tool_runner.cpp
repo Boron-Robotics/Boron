@@ -15,15 +15,15 @@ ToolResult ToolRunner::RunOn(const ToolCall& call, core::ProjectData& p) const {
     nlohmann::json inputs = call.inputs;
     if (std::string why = CheckInputs(*tool, inputs); !why.empty()) return Failed(std::move(why));
     try {
-        return tool->run({p, project_}, Inputs(std::move(inputs)));
+        return tool->run({p, *project_}, Inputs(std::move(inputs)));
     } catch (const std::exception& e) {  // an AI can send anything, and must not be able to end the program
         return Failed(Say("ai_tool.wrong.error", {{"tool", call.tool}, {"error", e.what()}}));
     }
 }
 
 ToolResult ToolRunner::Run(ToolCall call) {
-    if (!draft_) made_from_ = project_.Version();
-    core::ProjectData p = draft_ ? *draft_ : project_.Project();
+    if (!draft_) made_from_ = project_->Version();
+    core::ProjectData p = draft_ ? *draft_ : project_->Project();
     ToolResult result = RunOn(call, p);
     if (!result.ok || result.change.empty()) return result;
     draft_ = std::move(p);
@@ -34,8 +34,8 @@ ToolResult ToolRunner::Run(ToolCall call) {
 
 std::string ToolRunner::Apply() {
     if (done_.empty()) return {};
-    core::ProjectData p = project_.Project();
-    if (draft_ && made_from_ == project_.Version()) {
+    core::ProjectData p = project_->Project();
+    if (draft_ && made_from_ == project_->Version()) {
         p = std::move(*draft_);
     } else {
         for (const auto& call : done_) {
@@ -43,7 +43,7 @@ std::string ToolRunner::Apply() {
         }
     }
     draft_.reset();  // next time it starts from the project as it is then
-    project_.Replace(std::move(p));
+    project_->Replace(std::move(p));
     return {};
 }
 

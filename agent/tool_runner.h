@@ -17,7 +17,7 @@ struct ToolCall {
 // Apply(). That is also what makes a suggestion: a request that waits for the user.
 class ToolRunner {
 public:
-    explicit ToolRunner(ProjectAccess& project, std::span<const Tool> tools = AllTools()) : project_(project), tools_(tools) {}
+    explicit ToolRunner(ProjectAccess& project, std::span<const Tool> tools = AllTools()) : project_(&project), tools_(tools) {}
 
     // Each sees what the ones before it changed. One that fails changes nothing.
     ToolResult Run(ToolCall call);
@@ -30,7 +30,7 @@ public:
 private:
     ToolResult RunOn(const ToolCall& call, core::ProjectData& p) const;
 
-    ProjectAccess& project_;
+    ProjectAccess* project_;
     std::span<const Tool> tools_;
     std::optional<core::ProjectData> draft_;
     uint64_t made_from_ = 0;  // the version that the draft was copied from
