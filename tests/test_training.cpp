@@ -499,7 +499,7 @@ TEST_CASE("Changes since a training are found and named") {
 }
 
 TEST_CASE("The network learns, is saved, and goes on where it stopped") {
-    if (TorchPython().empty()) return;
+    if (!tests::MayTrain()) return;
     const TempFolder dir;
     ProjectData p = Puck(dir.path / u8"puck \u00e4");
     p.trainer.checkpoint_every = 1;
@@ -615,7 +615,7 @@ TEST_CASE("A learner that ends takes the training with it and says why") {
     REQUIRE_MESSAGE(StartTraining(dir.Trainings(), BORON_TRAINER, p, options, err), err);
     REQUIRE(WaitFor([&] { return State(folder) == TrainingState::Failed; }));
     CHECK(ReadTraining(folder)->status.error.find("no python") != std::string::npos);
-    if (TorchPython().empty()) return;
+    if (!tests::MayTrain()) return;
     options.python = TorchPython();
     p.trainer.learning_rate = 1e30f;  // ruins the network with the first update
     REQUIRE_MESSAGE(StartTraining(dir.Trainings(), BORON_TRAINER, p, options, err), err);
@@ -661,7 +661,7 @@ TEST_CASE("A worker answers in any pieces, and its end is noticed") {
 }
 
 TEST_CASE("The Train screen starts, pauses, stops and goes on") {
-    if (TorchPython().empty()) return;
+    if (!tests::MayTrain()) return;
     const TempFolder dir;
     const tests::ConfigFolder settings(dir.path);
     {

@@ -45,7 +45,7 @@ struct Trained {
 };
 const Trained* TrainedPuck() {
     static const std::unique_ptr<Trained> trained = [] {
-        if (TorchPython().empty()) return std::unique_ptr<Trained>();
+        if (!tests::MayTrain()) return std::unique_ptr<Trained>();
         auto t = std::make_unique<Trained>();
         t->p.trainer.checkpoint_every = 5;
         const TrainingOptions options{.project_name = "Puck", .project_dir = t->p.project_dir, .python = TorchPython(), .robots = 8, .seed = 1};

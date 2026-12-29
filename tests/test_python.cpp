@@ -1,3 +1,4 @@
+#include "switches.h"
 #include "core/file_io.h"
 #include "core/graph.h"
 #include "core/own_python.h"
@@ -393,7 +394,7 @@ TEST_CASE("Boron's own Python is set up completely or not at all, and never remo
 
 // Downloads about 200 MB, so only when asked: BORON_TEST_DOWNLOAD=1.
 TEST_CASE("The real setup works from the app, and removes itself again") {
-    if (!std::getenv("BORON_TEST_DOWNLOAD") || !OwnPythonProblem().empty()) return;
+    if (!tests::Asked("BORON_TEST_DOWNLOAD") || !OwnPythonProblem().empty()) return;
     TempFolder t;
     const tests::ConfigFolder settings(t.path);
     {
