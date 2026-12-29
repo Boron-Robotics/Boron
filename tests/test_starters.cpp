@@ -5,6 +5,7 @@
 #include "studio/glb_model.h"
 #include "studio/package.h"
 #include "studio/view/mounts.h"
+#include "tests/agent_helpers.h"
 #include "tests/training_helpers.h"
 
 #include <doctest/doctest.h>
@@ -54,6 +55,10 @@ TEST_CASE("A starter can be trained as it comes") {
         for (const auto& problem : CheckPhysics(p)) FAIL_CHECK(problem.text);
         CHECK(NetworkEngines(p).size() == engines);
         if (kind != ProjectTemplateKind::RobotArm) for (const char* key : {"goal_dir", "goal_dist"}) CHECK(FindSignalPin(p, kRobotId, key) != 0);
+        tests::PlainProject alone;
+        alone.p = p;
+        const std::string stands = alone.Read("world.check");
+        CHECK_MESSAGE(stands.find("Nothing floats") == 0, stands);
         for (const auto& s : p.sensors) CHECK(FindSignalPin(p, s.id, "reading") != 0);
         // Built at one end of its way, a servo would not react to half of what the network says.
         for (const auto* e : NetworkEngines(p)) if (GoesToPosition(*e)) CHECK_MESSAGE((e->range_min < 0 && e->range_max > 0), e->name);

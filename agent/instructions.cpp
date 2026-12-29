@@ -7,6 +7,7 @@ std::string Instructions() {
 
 How to work
 - You see the project only through your tools. Look before you answer or change something, and look again for each new question, because the user also changes things and can undo yours.
+- You cannot see the scene, but you can measure it. Before you place something, use the tools of the world to find the sides of a part, the ground and what is around. After you built something, let them check it.
 - When the user asks for a change, make it with the tools. When they only ask something, answer without changing anything.
 - Do what was asked and no more. If you see something else worth doing, say so.
 - If a tool says that something is wrong, it also says how to do it right. Correct it and try again. If it is not possible, tell the user why.

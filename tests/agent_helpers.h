@@ -18,6 +18,7 @@ public:
     uint64_t version = 1;
     int steps = 0;
     std::set<std::string> locked;
+    std::vector<std::string> selected;
     std::optional<core::Training> training;
     std::vector<core::CheckNote> notes;
 
@@ -25,6 +26,7 @@ public:
     uint64_t Version() const override { return version; }
     void Replace(core::ProjectData changed) override { p = std::move(changed), ++version, ++steps; }
     const std::set<std::string>& Locked() const override { return locked; }
+    std::vector<std::string> Selected() const override { return selected; }
     int MirrorAxis() const override { return 1; }
     void PutOnSurface(core::ProjectData&, const std::string&) const override {}
     const core::Training* LastTraining() const override { return training ? &*training : nullptr; }

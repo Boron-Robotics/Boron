@@ -28,6 +28,7 @@ std::string AiAgent::Doing() const {
     if (!tool) return {};
     const std::string_view area = tool->area;
     if (area == "scene") return tool->changes ? Word("ai.doing.scene_change") : Word("ai.doing.scene_read");
+    if (area == "world") return Word("ai.doing.world_read");
     if (area == "settings") return tool->changes ? Word("ai.doing.settings_change") : Word("ai.doing.settings_read");
     if (area == "network") return tool->changes ? Word("ai.doing.network_change") : Word("ai.doing.network_read");
     if (area == "training") return Word("ai.doing.training_read");

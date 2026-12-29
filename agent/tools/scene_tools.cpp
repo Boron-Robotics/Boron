@@ -140,6 +140,14 @@ ToolResult List(const Workplace& at, const Inputs&) {
     return Answer(out);
 }
 
+ToolResult Selected(const Workplace& at, const Inputs&) {
+    std::string out;
+    for (const auto& id : at.around.Selected()) {
+        if (core::FindEntity(at.project, id)) out += "\n- **" + NameOf(at.project, id) + "** " + KindOf(at.project, id) + ", id `" + id + "`";
+    }
+    return Answer(out.empty() ? Word("ai_tool.scene.nothing_selected") : Word("ai_tool.scene.selected") + out);
+}
+
 ToolResult Read(const Workplace& at, const Inputs& in) {
     auto& p = at.project;
     const Found item = FindThing(p, in.Text("item"));
@@ -303,6 +311,7 @@ constexpr ToolInput kRename[] = {kItem, {"name", "ai_tool.input.new_name"}};
 
 constexpr Tool kTools[] = {
     {"scene", "list", "ai_tool.about.scene_list", {}, false, List},
+    {"scene", "selected", "ai_tool.about.scene_selected", {}, false, Selected},
     {"scene", "read", "ai_tool.about.scene_read", kOne, false, Read},
     {"scene", "add", "ai_tool.about.scene_add", kAdd, true, Add},
     {"scene", "remove", "ai_tool.about.scene_remove", kOne, true, Remove},

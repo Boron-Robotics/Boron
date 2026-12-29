@@ -425,6 +425,7 @@ add_library(boron_core STATIC
     core/components/sensors/tracker.cpp
     core/scene_compiler.cpp
     core/simulation.cpp
+    core/surroundings.cpp
     core/air.cpp
     core/file_io.cpp
     core/project_files.cpp
@@ -529,6 +530,7 @@ add_library(boron_agent STATIC
     agent/tool_runner.cpp
     agent/tools/things.cpp
     agent/tools/scene_tools.cpp
+    agent/tools/world_tools.cpp
     agent/tools/settings_tools.cpp
     agent/tools/network_tools.cpp
     agent/tools/training_tools.cpp
@@ -833,6 +835,7 @@ if(BUILD_TESTING)
         tests/test_security.cpp
         tests/test_connector.cpp
         tests/test_connect_ai.cpp
+        tests/test_world_tools.cpp
         tests/test_chat.cpp
         tests/test_rich_text.cpp
         tests/test_starters.cpp

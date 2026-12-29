@@ -8,6 +8,7 @@
 namespace boron::agent {
 
 std::span<const Tool> SceneTools();
+std::span<const Tool> WorldTools();
 std::span<const Tool> SettingsTools();
 std::span<const Tool> NetworkTools();
 std::span<const Tool> TrainingTools();

@@ -18,6 +18,7 @@ public:
     uint64_t Version() const override { return editor_.Version(); }
     void Replace(core::ProjectData changed) override { editor_.Replace(std::move(changed)); }
     const std::set<std::string>& Locked() const override { return editor_.locked; }
+    std::vector<std::string> Selected() const override { return editor_.Selection(); }
     int MirrorAxis() const override { return editor_.mirror_axis < 0 ? 1 : editor_.mirror_axis; }
     void PutOnSurface(core::ProjectData& p, const std::string& sensor_id) const override;
     const core::Training* LastTraining() const override;
