@@ -51,7 +51,7 @@ struct ToolResult {
     std::string change;  // what is different in the project now, in a few words
 
     // Both, for an AI.
-    std::string Said() const { return change.empty() ? text : text.empty() ? change : change + ". " + text; }
+    std::string Said() const { return change.empty() ? text : text.empty() ? change : change + (text.starts_with("- ") ? "\n" : ". ") + text; }
 };
 inline ToolResult Answer(std::string text) { return {.text = std::move(text)}; }
 inline ToolResult Changed(std::string change, std::string text = {}) { return {.text = std::move(text), .change = std::move(change)}; }
