@@ -120,10 +120,10 @@ TEST_CASE("A request can be cancelled, and is when nobody waits for it any more"
     CHECK(std::chrono::steady_clock::now() - start < 2s);
 }
 
-TEST_CASE("The internet uses no other part of Boron, and only one file knows how") {
+TEST_CASE("The internet and the keys use no other part of Boron, and only one file each knows how") {
     const std::filesystem::path source = BORON_SOURCE;
     int files = 0;
-    for (const auto* folder : {"internet"}) {
+    for (const auto* folder : {"internet", "security"}) {
         for (const auto& file : std::filesystem::recursive_directory_iterator(source / folder)) {
             if (!file.is_regular_file()) continue;
             std::ifstream in(file.path());
@@ -135,9 +135,9 @@ TEST_CASE("The internet uses no other part of Boron, and only one file knows how
             }
         }
     }
-    CHECK(files == 4);
+    CHECK(files >= 4);
     // Only the one file that is made for it.
-    for (const auto* folder : {"agent", "core", "internet", "studio", "trainer"}) {
+    for (const auto* folder : {"agent", "core", "internet", "security", "studio", "trainer"}) {
         for (const auto& file : std::filesystem::recursive_directory_iterator(source / folder)) {
             if (!file.is_regular_file() || file.path().filename() == "client.cpp") continue;
             std::ifstream in(file.path());

@@ -490,6 +490,27 @@ else()
 endif()
 
 # ------------------------------------------------------------------------------
+# Secrets such as keys, kept by the system. Uses no other part either. One file for each system.
+# ------------------------------------------------------------------------------
+add_library(boron_security STATIC security/memory_store.cpp)
+target_include_directories(boron_security PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+if(APPLE)
+    target_sources(boron_security PRIVATE security/mac_keychain.cpp)
+    target_link_libraries(boron_security PRIVATE "-framework Security" "-framework CoreFoundation")
+elseif(WIN32)
+    target_sources(boron_security PRIVATE security/windows_credentials.cpp)
+    target_link_libraries(boron_security PRIVATE advapi32)
+else()
+    target_sources(boron_security PRIVATE security/linux_secret_service.cpp)
+    target_link_libraries(boron_security PRIVATE ${CMAKE_DL_LIBS})
+endif()
+if(MSVC)
+    target_compile_options(boron_security PRIVATE /W4)
+else()
+    target_compile_options(boron_security PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# ------------------------------------------------------------------------------
 # What an AI can do in Boron. It sees the core and nothing of the studio, which connects it to the chat in studio/agent.
 # ------------------------------------------------------------------------------
 add_library(boron_agent STATIC
@@ -797,6 +818,7 @@ if(BUILD_TESTING)
         tests/test_agent_tools.cpp
         tests/fake_server.cpp
         tests/test_internet.cpp
+        tests/test_security.cpp
         tests/test_chat.cpp
         tests/test_rich_text.cpp
         tests/test_starters.cpp
@@ -862,6 +884,7 @@ if(BUILD_TESTING)
         PRIVATE
             boron_agent
             boron_internet
+            boron_security
             boron_core
             studio_ui
             miniz_lib
