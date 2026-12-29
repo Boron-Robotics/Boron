@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/components/sensor_kinds.h"
+#include "studio/components/setting_rows.h"
 #include "studio/editor.h"
 #include "studio/ui/components.h"
 #include "studio/view/mounts.h"
@@ -31,8 +32,8 @@ struct SensorLook {
 
     // Its own rows in the Inspector, right below its kind and after those that every sensor has. They return whether
     // the user changed something. May be null.
-    bool (*first_rows)(const Editor& ed, core::SensorMount& s) = nullptr;
-    bool (*rows)(const Editor& ed, core::SensorMount& s) = nullptr;
+    bool (*first_rows)(const Editor& ed, SettingRows& rows, const core::SensorMount& s) = nullptr;
+    bool (*rows)(const Editor& ed, SettingRows& rows, const core::SensorMount& s) = nullptr;
     // Preview: what it sees now, below the nearest distance. `hits` is how many of its rays do. May be null.
     void (*reading)(const core::SensorMount& s, const core::SensorReading& now, size_t hits) = nullptr;
     // Edit Mode: lines around what it can see, while it is selected. Its rays are drawn already. May be null.

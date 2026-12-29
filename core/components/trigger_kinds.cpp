@@ -1,13 +1,31 @@
 #include "core/components/trigger_kinds.h"
 
+#include "core/text.h"
+
 #include <algorithm>
 
 namespace boron::core {
 
 namespace {
 
-constexpr TriggerSpec kSpawn = {.kind = TriggerKind::SpawnPoint, .saved = "SpawnPoint", .new_name = "Spawn_Point", .name = "trigger.spawn", .half_extents = {1, 1, 1}};
-constexpr TriggerSpec kGoal = {.kind = TriggerKind::GoalZone, .saved = "GoalZone", .new_name = "Goal_Zone", .name = "trigger.goal", .half_extents = {2, 2, 2}};
+std::vector<Setting> SpawnSettings(TriggerVolume& t) {
+    return {{.name = "field.yaw_jitter", .value = &t.yaw_jitter_deg, .limits = {.max = 180, .slider_max = 180, .unit = "deg"}},
+            {.name = "field.start_speed", .value = &t.initial_speed, .limits = {.max = 500, .unit = "m/s"}},
+            {.name = "field.fall_speed", .value = &t.fall_speed, .limits = {.max = 500, .unit = "m/s"}},
+            {.name = "field.tilt_jitter", .value = &t.tilt_jitter_deg, .limits = {.max = 180, .slider_max = 90, .unit = "deg"}}};
+}
+
+std::vector<Setting> GoalSettings(TriggerVolume& t) {
+    std::vector<Setting> out = {
+        {.name = "field.goal_for", .value = Choice{{Word("entity.robot"), Word("goal.objects")}, t.for_objects, [&t](int who) { t.for_objects = who == 1; }}},
+        {.name = "field.max_speed", .value = &t.max_speed, .limits = {.max = 500, .unit = "m/s"}}};
+    if (!t.for_objects) out.push_back({.name = "field.max_tilt", .value = &t.max_tilt_deg, .limits = {.max = 180, .slider_max = 90, .unit = "deg"}});
+    out.push_back({.name = "field.hold", .value = &t.hold_sec, .limits = {.max = 60, .unit = "s"}});
+    return out;
+}
+
+constexpr TriggerSpec kSpawn = {.kind = TriggerKind::SpawnPoint, .saved = "SpawnPoint", .new_name = "Spawn_Point", .name = "trigger.spawn", .half_extents = {1, 1, 1}, .settings = SpawnSettings};
+constexpr TriggerSpec kGoal = {.kind = TriggerKind::GoalZone, .saved = "GoalZone", .new_name = "Goal_Zone", .name = "trigger.goal", .half_extents = {2, 2, 2}, .settings = GoalSettings};
 constexpr TriggerSpec kKill = {.kind = TriggerKind::KillZone, .saved = "KillZone", .new_name = "Kill_Zone", .name = "trigger.kill", .half_extents = {2, 2, 2}};
 
 constexpr const TriggerSpec* kAll[] = {&kSpawn, &kGoal, &kKill};

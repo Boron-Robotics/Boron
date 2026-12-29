@@ -2,6 +2,7 @@
 
 #include "core/math3d.h"
 #include "core/scene_ops.h"
+#include "core/settings/setting.h"
 
 #include <array>
 #include <optional>
@@ -46,6 +47,8 @@ struct SensorSpec {
     void (*start)(SensorMount&) = nullptr;
     // What it needs in any case, so also when another sensor becomes one. May be null.
     void (*usual)(const ProjectData&, SensorMount&) = nullptr;
+    // Its own settings, besides those that every sensor has. May be null.
+    std::vector<Setting> (*settings)(const ProjectData&, SensorMount&) = nullptr;
     // Where it looks, in its own frame, where ahead is +X.
     std::vector<Vec3> (*rays)(const SensorMount&);
     // What the network reads: the shape of its values, the values, and what they mean, for an exported brain.

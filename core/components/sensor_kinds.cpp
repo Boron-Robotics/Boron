@@ -33,6 +33,14 @@ std::vector<Vec3> FanRays(const SensorMount& s) {
     return out;
 }
 
+Setting ViewSetting(SensorMount& s, double slider_max) {
+    return {.name = "field.field_of_view", .value = &s.fov_deg, .limits = {.min = 1, .max = 360, .slider_min = 1, .slider_max = slider_max, .unit = "deg"}};
+}
+
+std::vector<Setting> RaySettings(const ProjectData&, SensorMount& s) {
+    return {{.name = "field.rays", .value = &s.num_rays, .limits = {.min = 1, .max = kMaxRays}}, ViewSetting(s, 360)};
+}
+
 int RayCount(const SensorMount& s) { return static_cast<int>(std::clamp<uint32_t>(s.num_rays, 1, kMaxSignalValues)); }
 
 void WriteDistances(const SensorMount& s, const SensorReading& reading, std::span<float> out) {

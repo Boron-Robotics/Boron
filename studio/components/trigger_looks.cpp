@@ -3,7 +3,6 @@
 #include "core/text.h"
 
 #include <algorithm>
-#include <array>
 
 namespace boron::studio {
 
@@ -14,23 +13,17 @@ using core::Say;
 using core::TriggerKind;
 using core::Word;
 
-bool SpawnRows(const core::ProjectData& p, core::TriggerVolume& t) {
-    bool c = PropertyNumber("yaw", Word("field.yaw_jitter"), &t.yaw_jitter_deg, {.max = 180, .slider_max = 180, .unit = "deg"});
-    c |= PropertyNumber("spd", Word("field.start_speed"), &t.initial_speed, {.max = 500, .unit = "m/s"});
-    c |= PropertyNumber("fall", Word("field.fall_speed"), &t.fall_speed, {.max = 500, .unit = "m/s"});
-    c |= PropertyNumber("lean", Word("field.tilt_jitter"), &t.tilt_jitter_deg, {.max = 180, .slider_max = 90, .unit = "deg"});
+bool SpawnRows(const core::ProjectData& p, SettingRows& rows, const core::TriggerVolume&) {
+    bool c = false;
+    for (const char* name : {"field.yaw_jitter", "field.start_speed", "field.fall_speed", "field.tilt_jitter"}) c |= rows.Row(name);
     const auto spawns = std::count_if(p.triggers.begin(), p.triggers.end(), [](const auto& o) { return o.kind == TriggerKind::SpawnPoint; });
     if (spawns > 1) Paragraph(TextVariant::Label, TextTone::Disabled, Say("inspector.several_spawns", {{"count", spawns}}));
     return c;
 }
 
-bool GoalRows(const core::ProjectData&, core::TriggerVolume& t) {
+bool GoalRows(const core::ProjectData&, SettingRows& rows, const core::TriggerVolume& t) {
     bool c = false;
-    int who = t.for_objects;
-    if (PropertySelect("who", Word("field.goal_for"), &who, std::array{Word("entity.robot"), Word("goal.objects")}, 130)) t.for_objects = who == 1, c = true;
-    c |= PropertyNumber("gspd", Word("field.max_speed"), &t.max_speed, {.max = 500, .unit = "m/s"});
-    if (!t.for_objects) c |= PropertyNumber("gtilt", Word("field.max_tilt"), &t.max_tilt_deg, {.max = 180, .slider_max = 90, .unit = "deg"});
-    c |= PropertyNumber("ghold", Word("field.hold"), &t.hold_sec, {.max = 60, .unit = "s"});
+    for (const char* name : {"field.goal_for", "field.max_speed", "field.max_tilt", "field.hold"}) c |= rows.Row(name);
     Paragraph(TextVariant::Label, TextTone::Disabled, t.for_objects ? Word("inspector.goal_objects") : Word("inspector.goal_robot"));
     return c;
 }

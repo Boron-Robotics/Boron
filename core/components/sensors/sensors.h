@@ -17,6 +17,9 @@ int RayCount(const SensorMount& s);
 void WriteDistances(const SensorMount& s, const SensorReading& reading, std::span<float> out);
 // Only the nearest one.
 void WriteNearest(const SensorMount& s, const SensorReading& reading, std::span<float> out);
+// How many rays, and over which angle.
+std::vector<Setting> RaySettings(const ProjectData& p, SensorMount& s);
+Setting ViewSetting(SensorMount& s, double slider_max);
 inline float RangeOf(const SensorMount& s) { return s.max_range > 1e-6f ? s.max_range : 1e-6f; }
 
 inline constexpr const char* kDistanceMeaning = "Distance divided by max_range. 1 = nothing in range";

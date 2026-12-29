@@ -8,8 +8,7 @@ namespace boron::studio::sensors {
 extern const SensorLook kRayFan, kSonar, kRadar, kAltimeter, kDepthGrid, kTracker;
 
 // How many rays, and over which angle.
-bool RayRows(const Editor& ed, core::SensorMount& s);
-bool ViewRow(core::SensorMount& s, double slider_max = 360);
+bool RayRows(const Editor& ed, SettingRows& rows, const core::SensorMount& s);
 void RaysHit(const core::SensorReading& now, size_t hits);
 // Joins the ends of the rays, and where the blind zone ends.
 void FanGuide(const Pen& pen, const SensorScene& scene);

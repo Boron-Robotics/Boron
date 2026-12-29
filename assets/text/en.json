@@ -206,6 +206,14 @@
     "capsule": "Capsule",
     "cylinder": "Cylinder"
   },
+  "setting_value": {
+    "at_least": "at least {min}",
+    "any_number": "any number",
+    "on_or_off": "on or off",
+    "three": "three numbers, each {range}",
+    "wrong": "{setting} can be set to: {allowed}.",
+    "several": "There are {count} things called {name}. Use the id instead."
+  },
   "surface": {
     "rubber": "Rubber",
     "wood": "Wood",
@@ -338,6 +346,9 @@
     "in_network": "Controlled by the Network",
     "group": "Group",
     "sees": "Sees",
+    "sees_terrain": "Sees Terrain",
+    "sees_objects": "Sees Objects",
+    "sees_robot": "Sees the Robot",
     "terrain_width": "Terrain Width",
     "terrain_height": "Terrain Height",
     "terrain_cell": "Terrain Cell Size",

@@ -15,6 +15,14 @@ constinit const EngineSpec kHinge = {
     .range = {-30, 30},
     .farthest = 180,
     .gives_all_at = 5,
+    .max_force = "field.max_torque",
+    .hold = "blueprint.stays_at",
+    .sets = "engine_sets.angle",
+    .lowest = "field.lowest_angle",
+    .highest = "field.highest_angle",
+    .most_force = 10000,
+    .longest_range = 360,
+    .range_slider = 180,
 };
 
 }  // namespace boron::core::engines

@@ -3,7 +3,7 @@
 #include "core/graph.h"
 #include "core/scene_ops.h"
 #include "core/text.h"
-#include "studio/components/engine_looks.h"
+#include "studio/components/setting_rows.h"
 
 #include <imgui_node_editor.h>
 
@@ -533,15 +533,8 @@ bool EngineChoice(const core::ProjectData& p, core::EngineMount& e) {
     bool changed = PropertyToggle("on", e.name, &e.in_network);
     if (!e.in_network) {
         ImGui::Indent(tokens::SpaceLg);
-        const auto [lo, hi] = core::HoldLimits(e);
-        const EngineLook& look = LookOf(e.kind);
-        const bool slider = !core::Moves(e) || look.slider > 0;
-        const NumberProps props = {.min = lo, .max = hi, .slider_min = slider ? lo : 0, .slider_max = slider ? hi : 0, .unit = core::SpecOf(e.kind).HoldUnit()};
-        float hold = core::HoldValue(e);
-        if (PropertyNumber("hold", Word(look.hold), &hold, props)) {
-            e.hold = hold;
-            changed = true;
-        }
+        SettingRows rows([&] { return core::EngineSettings(p, e); });
+        changed |= rows.Row(core::SpecOf(e.kind).hold);
         ImGui::Unindent(tokens::SpaceLg);
     }
     ImGui::PopID();

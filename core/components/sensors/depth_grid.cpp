@@ -37,6 +37,14 @@ void Usual(const ProjectData&, SensorMount& s) {
     s.update_hz = 30;
 }
 
+std::vector<Setting> Settings(const ProjectData&, SensorMount& s) {
+    const auto [columns, rows] = GridOf(s);
+    return {{.name = "field.columns", .value = &s.num_rays, .limits = {.min = 1, .max = kMaxGridSide}, .counts_as = columns},
+            {.name = "field.rows", .value = &s.rows, .limits = {.min = 1, .max = kMaxGridSide}, .counts_as = rows},
+            ViewSetting(s, 180),
+            {.name = "field.field_of_view_up", .value = &s.fov_up_deg, .limits = {.min = 1, .max = 180, .slider_min = 1, .slider_max = 180, .unit = "deg"}}};
+}
+
 }  // namespace
 
 constinit const SensorSpec kDepthGrid = {
@@ -47,6 +55,7 @@ constinit const SensorSpec kDepthGrid = {
     .a = "kind.depth_grid.a",
     .is_grid = true,
     .usual = Usual,
+    .settings = Settings,
     .rays = GridRays,
     .shape = [](const SensorMount& s) -> std::vector<int> { return {static_cast<int>(GridOf(s)[1]), static_cast<int>(GridOf(s)[0])}; },
     .write = WriteDistances,

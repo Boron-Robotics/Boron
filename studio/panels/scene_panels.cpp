@@ -10,6 +10,7 @@
 #include "core/text.h"
 #include "studio/components/engine_looks.h"
 #include "studio/components/sensor_looks.h"
+#include "studio/components/setting_rows.h"
 #include "studio/components/trigger_looks.h"
 #include "studio/panels/device_panel.h"
 #include "studio/panels/hierarchy_panel.h"
@@ -25,7 +26,6 @@
 #include <functional>
 #include <optional>
 #include <span>
-#include <thread>
 
 namespace boron::studio {
 
@@ -39,22 +39,11 @@ using core::operator+;
 
 namespace {
 
-template <typename E>
-bool EnumSelect(const char* id, const char* label, E* value, std::span<const char* const> names, float width = 130) {
-    int idx = static_cast<int>(*value);
-    if (!PropertySelect(id, label, &idx, names, width)) return false;
-    *value = static_cast<E>(idx);
-    return true;
-}
-
-// The names of all kinds of something, for a list to choose from. `name` is where a description has the key of its text.
-template <typename T>
-std::vector<const char*> NamesOf(std::span<const T* const> all, const char* T::*name) {
+std::vector<const char*> SensorKindNames() {
     std::vector<const char*> out;
-    for (const T* one : all) out.push_back(Word(one->*name));
+    for (const auto* look : AllSensorLooks()) out.push_back(Word(look->choice));
     return out;
 }
-std::vector<const char*> ShapeNames() { return NamesOf(core::AllShapeSpecs(), &core::ShapeSpec::name); }
 
 // Lists everything in the robot that `id` can move to. The choice goes to `out_parent`.
 void ParentSelect(const char* label, const core::ProjectData& p, const std::string& id, std::string* out_parent) {
@@ -88,28 +77,17 @@ void InsideRow(const core::ProjectData& p, const std::string& id) {
     if (const auto parent = core::FindEntity(p, core::ParentOf(p, id))) PropertyValue(Word("field.inside"), core::EntityName(p, *parent));
 }
 
-const char* ExtentsLabel(const core::Transform& t) {
-    return t.scale == core::Vec3{1, 1, 1} ? Word("field.half_extents_m") : Word("field.half_extents_scaled");
-}
-
-const char* CenterLabel(const core::Transform& t) {
-    return t.scale == core::Vec3{1, 1, 1} ? Word("field.shape_center_m") : Word("field.shape_center_scaled");
-}
-
-bool TransformRows(core::Transform& t, bool with_scale = true) {
+bool PlaceRows(core::Transform& t) {
     bool c = PropertyVec3("pos", Word("field.position_m"), t.pos.data());
     c |= PropertyVec3("rot", Word("field.rotation_deg"), t.rot_deg.data(), 0.5f, "%.1f");
-    if (with_scale && PropertyVec3("scl", Word("field.scale"), t.scale.data())) {
-        for (float& s : t.scale) s = std::copysign(std::max(std::abs(s), 0.001f), s);  // negative = mirrored
-        c = true;
-    }
     return c;
 }
 
-bool ExtentRows(const char* label, core::Vec3& half) {
-    if (!PropertyVec3("ext", label, half.data())) return false;
-    for (float& h : half) h = std::max(h, 0.001f);
-    return true;
+// The shape that collides. Its sizes are called differently once it is scaled.
+bool ShapeRows(SettingRows& rows) {
+    bool c = false;
+    for (const char* name : {"field.shape", "field.half_extents_m", "field.half_extents_scaled", "field.shape_center_m", "field.shape_center_scaled"}) c |= rows.Row(name);
+    return c;
 }
 
 bool ContainerDetails(const core::ProjectData& p, core::Container& box) {
@@ -117,7 +95,7 @@ bool ContainerDetails(const core::ProjectData& p, core::Container& box) {
     CardBox("##container", Word("entity.container"), [&] {
         c |= PropertyString("name", Word("field.name"), &box.name);
         InsideRow(p, box.id);
-        c |= TransformRows(box.transform, false);
+        c |= PlaceRows(box.transform);
         PropertyValue(Word("field.items"), std::to_string(core::ChildrenOf(p, box.id).size()));
         Text(TextVariant::Label, TextTone::Disabled, Word("inspector.container_moves"));
     });
@@ -125,98 +103,68 @@ bool ContainerDetails(const core::ProjectData& p, core::Container& box) {
 }
 
 bool TriggerDetails(const core::ProjectData& p, core::TriggerVolume& t) {
+    SettingRows rows([&] { return core::TriggerSettings(t); });
     bool c = false;
     CardBox("##trig", Word("card.trigger"), [&] {
         c |= PropertyString("name", Word("field.name"), &t.name);
-        c |= EnumSelect("kind", Word("field.kind"), &t.kind, NamesOf(core::AllTriggerSpecs(), &core::TriggerSpec::name));
+        c |= rows.Row("field.kind");
         InsideRow(p, t.id);
         c |= PropertyVec3("pos", Word("field.position_m"), t.pos.data(), 0.05f);
-        c |= ExtentRows(Word("field.half_extents_m"), t.half_extents);
-        if (const auto rows = LookOf(t.kind).rows) c |= rows(p, t);
+        c |= rows.Row("field.half_extents_m");
+        if (const auto own = LookOf(t.kind).rows) c |= own(p, rows, t);
     });
-    return c;
-}
-
-// A material to start from, and the exact number.
-bool GripRows(float& grip) {
-    const std::array<const char*, 6> kNames = {Word("surface.rubber"), Word("surface.wood"), Word("surface.metal"), Word("surface.plastic"), Word("surface.ice"), Word("surface.custom")};
-    static constexpr std::array<float, 5> kGrips = {core::kRubberGrip, 0.5f, 0.4f, 0.3f, core::kIceGrip};
-    const auto at = std::find(kGrips.begin(), kGrips.end(), grip);
-    int surface = static_cast<int>(at - kGrips.begin());
-    // "Custom" is only listed while the number is not one of the materials.
-    bool c = PropertySelect("surf", Word("field.surface"), &surface, std::span(kNames).first(at == kGrips.end() ? kNames.size() : kGrips.size()), 130);
-    if (c && surface < static_cast<int>(kGrips.size())) grip = kGrips[static_cast<size_t>(surface)];
-    c |= PropertyNumber("grip", Word("field.grip"), &grip, {.max = core::kMaxGrip, .slider_max = 1.5});
     return c;
 }
 
 bool ObstacleDetails(const core::ProjectData& p, core::Obstacle& o) {
+    SettingRows rows([&] { return core::ObstacleSettings(o); });
     bool c = false;
     CardBox("##obs", Word("entity.object"), [&] {
         c |= PropertyString("name", Word("field.name"), &o.name);
         InsideRow(p, o.id);
-        c |= TransformRows(o.transform);
+        c |= PlaceRows(o.transform);
+        c |= rows.Row("field.scale");
         if (!o.glb_relpath.empty()) PropertyValue(Word("field.mesh"), std::filesystem::path(o.glb_relpath).filename().string());
     });
     CardBox("##obsphys", Word("card.collision"), [&] {
-        c |= EnumSelect("shape", Word("field.shape"), &o.shape, ShapeNames());
-        c |= ExtentRows(ExtentsLabel(o.transform), o.half_extents);
-        c |= PropertyVec3("pc", CenterLabel(o.transform), o.proxy_center.data());
-        c |= PropertyNumber("mass", Word("field.mass"), &o.mass, {.max = 100000, .unit = "kg"});
-        if (o.mass > 0) c |= PropertyVec3("sj", Word("field.start_jitter_m"), o.start_jitter.data());
-        c |= GripRows(o.grip);
+        c |= ShapeRows(rows);
+        for (const char* name : {"field.mass", "field.start_jitter_m", "field.surface", "field.grip"}) c |= rows.Row(name);
         Text(TextVariant::Label, TextTone::Disabled, o.mass > 0 ? Word("inspector.object_moves") : Word("inspector.object_fixed"));
     });
     return c;
 }
 
 bool PartDetails(const core::ProjectData& p, core::RobotPart& part, std::string* new_parent) {
+    SettingRows rows([&] { return core::PartSettings(part); });
     bool c = false;
     CardBox("##part", Word("entity.part"), [&] {
         c |= PropertyString("name", Word("field.name"), &part.name);
         ParentSelect(Word("field.parent"), p, part.id, new_parent);
-        c |= TransformRows(part.transform);
+        c |= PlaceRows(part.transform);
+        c |= rows.Row("field.scale");
         if (!part.glb_relpath.empty()) PropertyValue(Word("field.mesh"), std::filesystem::path(part.glb_relpath).filename().string());
     });
     CardBox("##partphys", Word("card.mass"), [&] {
-        c |= PropertyNumber("mass", Word("field.mass"), &part.mass, {.min = 0.0001, .max = 10000, .unit = "kg"});
-        c |= GripRows(part.grip);
-        c |= EnumSelect("roll", Word("field.rolls"), &part.roll, std::array{Word("common.no"), Word("roll.x"), Word("roll.y"), Word("roll.z"), Word("roll.free")}, 150);
+        for (const char* name : {"field.mass", "field.surface", "field.grip"}) c |= rows.Row(name);
+        c |= rows.Row("field.rolls", 150);
         if (part.roll != core::RollKind::None) {
-            c |= PropertyNumber("rfr", Word("field.bearing_friction"), &part.roll_friction, {.max = 1000, .unit = "Nm"});
+            c |= rows.Row("field.bearing_friction");
             const bool round = part.shape == ProxyShape::Cylinder || part.shape == ProxyShape::Capsule;
             if (core::TurnedByHinge(p, part)) Text(TextVariant::Label, TextTone::Warning, Word("inspector.hinge_turns"));
             else if (round && part.roll != core::RollKind::Z) Text(TextVariant::Label, TextTone::Warning, Word("inspector.wheel_axis"));
         }
-        c |= EnumSelect("shape", Word("field.shape"), &part.shape, ShapeNames());
-        c |= ExtentRows(ExtentsLabel(part.transform), part.half_extents);
-        c |= PropertyVec3("pc", CenterLabel(part.transform), part.proxy_center.data());
+        c |= ShapeRows(rows);
     });
     c |= TouchRulesCard(p, part);
     CardBox("##aero", Word("card.aero"), [&] {
-        auto& a = part.aero;
-        if (PropertyToggle("on", Word("field.lift_on"), &a.enabled)) {
-            c = true;
-            // Turned on for the first time: the size and directions of its shape are a good start.
-            if (a.enabled && a == core::AeroSurface{.enabled = true}) {
-                a = core::WingOfShape(part);
-                a.enabled = true;
-            }
-        }
-        if (!a.enabled) {
-            c |= PropertyNumber("adrag", Word("field.air_drag"), &part.air_drag, {.max = 3});
+        c |= rows.Row("field.lift_on");
+        if (!part.aero.enabled) {
+            c |= rows.Row("field.air_drag");
             Text(TextVariant::Label, TextTone::Disabled, Word("inspector.air_drag"));
             return;
         }
-        c |= PropertyNumber("area", Word("field.area"), &a.area, {.min = 0.0001, .max = 1000, .unit = "m2"});
-        c |= PropertyNumber("cl0", Word("field.lift_at_0"), &a.cl0, {.min = -3, .max = 3, .slider_min = -1, .slider_max = 1});
-        c |= PropertyNumber("cla", Word("field.lift_slope"), &a.cl_alpha, {.max = 20, .slider_max = 7, .unit = "/rad"});
-        c |= PropertyNumber("cd0", Word("field.drag_base"), &a.cd0, {.max = 3, .slider_max = 0.3});
-        c |= PropertyNumber("st", Word("field.stall_angle"), &a.stall_deg, {.min = 1, .max = 90, .slider_min = 5, .slider_max = 30, .unit = "deg"});
-        c |= PropertyVec3("ctr", Word("field.aero_center_m"), a.center.data());
-        c |= PropertyVec3("chd", Word("field.chord_direction"), a.chord_dir.data());
-        c |= PropertyVec3("nrm", Word("field.lift_direction"), a.normal_dir.data());
-        if (!core::HasWingDirections(a)) Text(TextVariant::Label, TextTone::Warning, Word("inspector.wing_directions"));
+        for (const char* name : {"field.area", "field.lift_at_0", "field.lift_slope", "field.drag_base", "field.stall_angle", "field.aero_center_m", "field.chord_direction", "field.lift_direction"}) c |= rows.Row(name);
+        if (!core::HasWingDirections(part.aero)) Text(TextVariant::Label, TextTone::Warning, Word("inspector.wing_directions"));
     });
     return c;
 }
@@ -257,62 +205,32 @@ bool PlacingNotes(Editor& ed, const std::string& id, bool surface, ModelCache* m
     return c;
 }
 
-// Lets an engine copy the command of another one, like the two fingers of a gripper.
-void FollowRows(const core::ProjectData& p, core::EngineMount& e, bool& changed) {
-    // One that others follow cannot follow itself.
-    if (std::any_of(p.engines.begin(), p.engines.end(), [&](const auto& o) { return o.follows_id == e.id && o.id != e.id; })) return;
-    std::vector<const char*> names = {Word("field.none")};
-    std::vector<std::string> ids = {""};
-    for (const auto& o : p.engines) {
-        if (o.id == e.id || !o.follows_id.empty()) continue;
-        names.push_back(o.name.c_str());
-        ids.push_back(o.id);
-    }
-    if (ids.size() == 1 && e.follows_id.empty()) return;
-    const auto at = std::find(ids.begin(), ids.end(), e.follows_id);
-    int idx = at == ids.end() ? 0 : static_cast<int>(at - ids.begin());
-    if (PropertySelect("follows", Word("field.follows"), &idx, names, 150)) {
-        e.follows_id = ids[static_cast<size_t>(idx)];
-        changed = true;
-    }
-    if (e.follows_id.empty()) return;
-    changed |= PropertyNumber("share", Word("field.follow_share"), &e.follow_share, {.min = -100, .max = 100, .slider_min = -100, .slider_max = 100, .unit = "%"});
-    Paragraph(TextVariant::Label, TextTone::Disabled, Word("inspector.follows"));
-}
-
 bool EngineDetails(Editor& ed, core::EngineMount& e, std::string* new_parent, ModelCache* models) {
     const auto& p = ed.project;
+    SettingRows rows([&] { return core::EngineSettings(p, e); });
     bool c = false;
     CardBox("##eng", Word("entity.engine"), [&] {
         c |= PropertyString("name", Word("field.name"), &e.name);
-        if (EnumSelect("kind", Word("field.kind"), &e.kind, NamesOf(core::AllEngineSpecs(), &core::EngineSpec::name))) {
-            e.hold = 0;  // its unit is different now
-            core::SetUsualPowerLimits(e);
-            c = true;
-        }
+        c |= rows.Row("field.kind");
         // After the choice of its kind.
         const core::EngineSpec& spec = core::SpecOf(e.kind);
         const EngineLook& look = LookOf(e.kind);
         ParentSelect(Word(look.part), p, e.id, new_parent);
-        c |= PropertyNumber("fmax", Word(look.max_force), &e.max_force, {.min = 0.001, .max = look.most_force, .unit = spec.ForceUnit()});
-        FollowRows(p, e, c);
-        if (core::HasLimits(e)) {
-            int sets = e.to_position;
-            if (PropertySelect("sets", Word("field.brain_sets"), &sets, std::array{Word("engine_sets.power"), Word(look.sets)}, 130)) {
-                e.to_position = sets != 0;
-                c = true;
-            }
-            if (e.to_position) Paragraph(TextVariant::Label, TextTone::Disabled, Word(look.sets_hint));
-        }
+        c |= rows.Row(spec.max_force);
+        c |= rows.Row("field.follows", 150);
+        c |= rows.Row("field.follow_share");
+        if (!e.follows_id.empty()) Paragraph(TextVariant::Label, TextTone::Disabled, Word("inspector.follows"));
+        c |= rows.Row("field.brain_sets");
+        if (core::GoesToPosition(e)) Paragraph(TextVariant::Label, TextTone::Disabled, Word(look.sets_hint));
         const bool power = !core::GoesToPosition(e);
         const auto [low_power, high_power] = core::PowerLimits(e);
-        if (power) c |= PropertyNumber("pmin", Word("field.min_power"), &e.power_min, {.min = -100, .max = high_power - 1, .slider_min = -100, .slider_max = 100, .unit = "%"});
-        if (power) c |= PropertyNumber("pmax", Word("field.max_power"), &e.power_max, {.min = low_power + 1, .max = 100, .slider_min = -100, .slider_max = 100, .unit = "%"});
+        c |= rows.Row("field.min_power");
+        c |= rows.Row("field.max_power");
         if (power && spec.moves && !core::IsWheel(e) && (low_power >= 0 || high_power <= 0)) {
             Paragraph(TextVariant::Label, TextTone::Warning, Word("inspector.one_way"));
         }
         if (core::IsWheel(e)) {
-            c |= PropertyNumber("vmax", Word("field.max_speed"), &e.max_speed, {.min = 0, .max = 100000, .unit = "rpm"});
+            c |= rows.Row("field.max_speed");
             const auto* wheel = core::OwningPart(p, e.id);
             const bool round = wheel && (wheel->shape == core::ProxyShape::Cylinder || wheel->shape == core::ProxyShape::Sphere);
             if (e.max_speed <= 0) Text(TextVariant::Label, TextTone::Disabled, Word("inspector.speed_none"));
@@ -322,13 +240,9 @@ bool EngineDetails(Editor& ed, core::EngineMount& e, std::string* new_parent, Mo
                 Text(TextVariant::Label, TextTone::Disabled, Say("inspector.speed_on_ground", {{"speed", speed}}));
             }
         }
-        c |= PropertyNumber("lag", Word("field.response_lag"), &e.lag_alpha, {.min = 0.001, .max = 5, .slider_min = 0.001, .slider_max = 0.5, .unit = "s"});
+        c |= rows.Row("field.response_lag");
         if (spec.moves) {
-            const char* unit = spec.PlaceUnit();
-            c |= PropertyNumber("rmin", Word(look.lowest), &e.range_min, {.min = -look.farthest, .max = 0, .slider_min = -look.slider, .unit = unit});
-            c |= PropertyNumber("rmax", Word(look.highest), &e.range_max, {.max = look.farthest, .slider_max = look.slider, .unit = unit});
-            c |= PropertyNumber("dmp", Word("field.damping"), &e.damping, {.max = 1000, .slider_max = 2});
-            c |= PropertyNumber("fric", Word("field.friction"), &e.friction, {.max = look.most_force, .unit = spec.ForceUnit()});
+            for (const char* name : {spec.lowest, spec.highest, "field.damping", "field.friction"}) c |= rows.Row(name);
             if (e.friction >= e.max_force) Text(TextVariant::Label, TextTone::Warning, Word("inspector.friction_wins"));
             if (!core::HasLimits(e)) Text(TextVariant::Label, TextTone::Disabled, Word("inspector.no_limit"));
             const auto* part = core::OwningPart(p, e.id);
@@ -355,22 +269,16 @@ bool EngineDetails(Editor& ed, core::EngineMount& e, std::string* new_parent, Mo
 
 bool SensorDetails(Editor& ed, core::SensorMount& s, std::string* new_parent, ModelCache* models) {
     const auto& p = ed.project;
+    SettingRows rows([&] { return core::SensorSettings(p, s); });
     bool c = false;
     CardBox("##sens", Word("entity.sensor"), [&] {
         c |= PropertyString("name", Word("field.name"), &s.name);
-        if (EnumSelect("kind", Word("field.kind"), &s.kind, NamesOf(AllSensorLooks(), &SensorLook::choice))) {
-            core::SetUsualSensor(p, s);
-            c = true;
-        }
+        c |= rows.Row("field.kind", 130, SensorKindNames());
         const SensorLook& look = LookOf(s.kind);  // after the choice of its kind
-        if (look.first_rows) c |= look.first_rows(ed, s);
+        if (look.first_rows) c |= look.first_rows(ed, rows, s);
         ParentSelect(Word("field.mounted_on"), p, s.id, new_parent);
-        c |= PropertyNumber("rng", Word("field.max_range"), &s.max_range, {.min = std::max(0.01, static_cast<double>(s.min_range)), .max = 2000, .unit = "m"});
-        c |= PropertyNumber("bz", Word("field.blind_zone"), &s.min_range, {.max = s.max_range, .unit = "m"});
-        c |= PropertyNumber("ns", Word("field.noise_std"), &s.noise_std, {.max = 10, .slider_max = 0.5});
-        c |= PropertyNumber("dr", Word("field.dropout"), &s.dropout, {.slider_max = 1});
-        c |= PropertyNumber("hz", Word("field.update_rate"), &s.update_hz, {.min = 1, .max = 1000, .unit = "Hz"});
-        if (look.rows) c |= look.rows(ed, s);
+        for (const char* name : {"field.max_range", "field.blind_zone", "field.noise_std", "field.dropout", "field.update_rate"}) c |= rows.Row(name);
+        if (look.rows) c |= look.rows(ed, rows, s);
         if (!core::SpecOf(s.kind).follows) {
             Gap(2);
             Text(TextVariant::Label, TextTone::Secondary, Word("field.group_mask"));
@@ -386,11 +294,9 @@ bool SensorDetails(Editor& ed, core::SensorMount& s, std::string* new_parent, Mo
 
 void EnvironmentCard(Editor& ed) {
     CardBox("##env", Word("card.environment"), [&] {
-        auto& s = ed.project.sim;
-        bool c = PropertyNumber("grav", Word("field.gravity"), &s.gravity[2], {.min = -100, .max = 0, .slider_min = -25, .unit = "m/s2"});
-        c |= PropertyVec3("wind", Word("field.wind_ms"), s.base_wind.data(), 0.1f, "%.1f");
-        c |= PropertyNumber("gust", Word("field.gusts"), &s.wind_gust_amplitude, {.max = 60, .slider_max = 15, .unit = "m/s"});
-        c |= PropertyNumber("temp", Word("field.temperature"), &s.ambient_temp_celsius, {.min = -100, .max = 100, .slider_min = -15, .slider_max = 45, .unit = "C"});
+        SettingRows rows([&] { return core::EnvironmentSettings(ed.project.sim); });
+        bool c = false;
+        for (const char* name : {"field.gravity", "field.wind_ms", "field.gusts", "field.temperature"}) c |= rows.Row(name);
         if (c) ed.Changed();
     });
 }
@@ -399,8 +305,8 @@ bool RobotDetails(core::ProjectData& p) {
     bool c = false;
     CardBox("##robot", Word("entity.robot"), [&] {
         c |= PropertyString("name", Word("field.name"), &p.robot_name);
-        c |= TransformRows(p.robot_pose, false);
-        c |= PropertyToggle("fixed", Word("field.fixed_in_place"), &p.robot_fixed);
+        c |= PlaceRows(p.robot_pose);
+        if (SettingRows rows([&] { return core::RobotSettings(p); }); rows.Row("field.fixed_in_place")) c = true;
         const core::RobotTotals totals = core::TotalsOf(p);
         char buf[32];
         std::snprintf(buf, sizeof(buf), "%.3f kg", totals.mass);
@@ -485,56 +391,21 @@ void RenderSettingsPanel(Editor& ed, DevicePanel& device) {
     auto& p = ed.project;
     bool c = false;
     CardBox("##compute", Word("card.compute"), [&] {
-        const int cores = static_cast<int>(std::max(1u, std::thread::hardware_concurrency()));
-        c |= PropertyNumber("n", Word("setting.instances"), &p.sim.parallel_instances, {.min = 1, .max = 256, .slider_min = 1, .slider_max = std::min(256.0, cores * 4.0)});
-        c |= PropertyToggle("prio", Word("setting.keep_smooth"), &p.sim.ui_friendly_priority);
-        // Each of the two limits the other, so typing one never changes the other.
-        c |= PropertyNumber("phz", Word("setting.physics_rate"), &p.sim.physics_hz, {.min = std::max(50.0, static_cast<double>(p.sim.brain_hz)), .max = 10000, .unit = "Hz"});
-        c |= PropertyNumber("bhz", Word("setting.brain_rate"), &p.sim.brain_hz, {.min = 1, .max = static_cast<double>(p.sim.physics_hz), .unit = "Hz"});
+        SettingRows rows([&] { return core::ComputeSettings(p.sim); });
+        for (const char* name : {"setting.instances", "setting.keep_smooth", "setting.physics_rate", "setting.brain_rate"}) c |= rows.Row(name);
         PropertyValue(Word("setting.steps_per_action"), std::to_string(p.sim.physics_hz / std::max(1u, p.sim.brain_hz)));
-        c |= PropertyNumber("ep", Word("setting.max_episode"), &p.sim.max_episode_sec, {.min = 1, .max = 3600, .unit = "s"});
+        c |= rows.Row("setting.max_episode");
     });
     device.Render(ed);
     CardBox("##ppo", Word("card.trainer"), [&] {
-        auto& t = p.trainer;
-        int algo = t.algo == "SAC";
-        if (PropertySelect("algo", Word("setting.algorithm"), &algo, std::array{"PPO", "SAC"}, 90)) {
-            t.algo = algo ? "SAC" : "PPO";
-            c = true;
-        }
-        int opt = t.optimizer == "AdamW";
-        if (PropertySelect("opt", Word("setting.optimizer"), &opt, std::array{"Adam", "AdamW"}, 90)) {
-            t.optimizer = opt ? "AdamW" : "Adam";
-            c = true;
-        }
-        c |= PropertyNumber("bs", Word("setting.batch_size"), &t.batch_size, {.min = std::max(32.0, static_cast<double>(t.mini_batch)), .max = 1000000});
-        c |= PropertyNumber("mb", Word("setting.mini_batch"), &t.mini_batch, {.min = 16, .max = static_cast<double>(t.batch_size)});
-        c |= PropertyNumber("epc", Word("setting.epochs"), &t.epochs, {.min = 1, .max = 100, .slider_min = 1, .slider_max = 10});
-        c |= PropertyNumber("lr", Word("setting.learn_rate"), &t.learning_rate, {.min = 1e-7, .max = 1, .scientific = true});
-        c |= PropertyNumber("gam", Word("setting.gamma"), &t.gamma, {.max = 0.9999, .slider_min = 0.8, .slider_max = 0.999});
-        c |= PropertyNumber("ent", Word("setting.entropy"), &t.entropy_coef, {.max = 1, .scientific = true});
+        SettingRows rows([&] { return core::TrainerSettingsList(p.trainer); });
+        for (const char* name : {"setting.algorithm", "setting.optimizer"}) c |= rows.Row(name, 90);
+        for (const char* name : {"setting.batch_size", "setting.mini_batch", "setting.epochs", "setting.learn_rate", "setting.gamma", "setting.entropy"}) c |= rows.Row(name);
     });
     CardBox("##rew", Word("card.rewards"), [&] {
-        auto& r = p.rewards;
-        c |= PropertyNumber("prog", Word("setting.progress"), &r.progress, {.max = 500, .slider_max = 5});
-        c |= PropertyToggle("around", Word("setting.progress_around"), &r.progress_around);
-        c |= PropertyNumber("goal", Word("setting.goal_bonus"), &r.goal_bonus, {.max = 20000, .slider_max = 200});
-        if (std::any_of(p.triggers.begin(), p.triggers.end(), [](const auto& t) { return t.kind == TriggerKind::GoalZone && t.for_objects; })) {
-            c |= PropertyNumber("reach", Word("setting.reach"), &r.reach, {.max = 500, .slider_max = 20});
-            c |= PropertyNumber("lift", Word("setting.lift"), &r.lift, {.max = 500, .slider_max = 50});
-            c |= PropertyNumber("each", Word("setting.object_bonus"), &r.object_bonus, {.max = 20000, .slider_max = 200});
-        }
-        c |= PropertyNumber("pace", Word("setting.pace"), &r.pace, {.max = 100, .slider_max = 1});
-        if (r.pace > 0) c |= PropertyNumber("pspd", Word("setting.pace_speed"), &r.pace_speed, {.min = 0.01, .max = 100, .slider_min = 0.01, .slider_max = 5, .unit = "m/s"});
-        c |= PropertyNumber("alive", Word("setting.alive"), &r.alive, {.max = 100, .slider_max = 1});
-        c |= PropertyNumber("crash", Word("setting.crash"), &r.crash_penalty, {.max = 10000, .slider_max = 100});
-        c |= PropertyNumber("clr", Word("setting.clearance"), &r.clearance, {.max = 100, .slider_max = 1});
-        c |= PropertyNumber("att", Word("setting.attitude"), &r.attitude_penalty, {.max = 100, .slider_max = 1});
-        c |= PropertyNumber("eff", Word("setting.effort"), &r.effort_penalty, {.max = 20, .slider_max = 0.2});
-        c |= PropertyNumber("smo", Word("setting.smoothness"), &r.smoothness_penalty, {.max = 20, .slider_max = 0.2});
-        c |= PropertyNumber("tim", Word("setting.time"), &r.time_penalty, {.max = 10, .slider_max = 0.1});
-        c |= PropertyNumber("tch", Word("setting.touch"), &r.touch_penalty, {.max = 1000, .slider_max = 20});
-        c |= PropertyNumber("hard", Word("setting.hard_landing"), &r.hard_landing, {.max = 100, .slider_max = 10, .unit = "m/s"});
+        SettingRows rows([&] { return core::RewardSettingsList(p, p.rewards); });
+        for (const char* name : {"setting.progress", "setting.progress_around", "setting.goal_bonus", "setting.reach", "setting.lift", "setting.object_bonus", "setting.pace", "setting.pace_speed", "setting.alive", "setting.crash",
+                                 "setting.clearance", "setting.attitude", "setting.effort", "setting.smoothness", "setting.time", "setting.touch", "setting.hard_landing"}) c |= rows.Row(name);
         PropertyValue(Word("card.touch_rules"), SettingValuesOf(p).at(Word("card.touch_rules")));
         c |= TouchRulesTable(p);
     });

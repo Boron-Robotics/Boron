@@ -1,5 +1,7 @@
 #include "core/components/sensors/sensors.h"
 
+#include "core/text.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -62,6 +64,17 @@ std::string Meaning(const ProjectData& p, const SensorMount& s) {
     return "Direction to " + what + ", length 1, seen from the sensor: x ahead, y left, z up. Then the distance divided by max_range. 0, 0, 0, 1 while it is not seen";
 }
 
+// It follows any object or trigger of the scene.
+std::vector<Setting> Settings(const ProjectData& p, SensorMount& s) {
+    Choice target{.names = {Word("field.none")}, .ids = {""}};
+    if (std::any_of(p.obstacles.begin(), p.obstacles.end(), [](const auto& o) { return o.mass > 0; }) || FollowsNext(s)) target.Add(Word("sensor.next_object"), std::string(kNextObject));
+    for (const auto& o : p.obstacles) target.Add(o.name, o.id);
+    for (const auto& t : p.triggers) target.Add(t.name, t.id);
+    target.now = target.IndexOf(s.target_id);
+    target.set = [&s, ids = target.ids](int i) { s.target_id = ids[static_cast<size_t>(i)]; };
+    return {{.name = "field.follows", .value = std::move(target)}, ViewSetting(s, 360)};
+}
+
 }  // namespace
 
 constinit const SensorSpec kTracker = {
@@ -72,6 +85,7 @@ constinit const SensorSpec kTracker = {
     .a = "kind.tracker.a",
     .follows = true,
     .usual = Usual,
+    .settings = Settings,
     .rays = [](const SensorMount&) -> std::vector<Vec3> { return {{1, 0, 0}}; },
     .shape = [](const SensorMount&) -> std::vector<int> { return {4}; },
     .write = Write,

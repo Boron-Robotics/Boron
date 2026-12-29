@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/numbers.h"
 #include "studio/ui/theme.h"
 #include "studio/ui/tokens.h"
 #include "studio/ui/typography.h"
@@ -245,10 +246,8 @@ bool PropertyNumber(const char* id, std::string_view label, float* value, const 
 bool PropertyNumber(const char* id, std::string_view label, int* value, const NumberProps& props);
 bool PropertyNumber(const char* id, std::string_view label, uint32_t* value, const NumberProps& props);
 
-// "0.25", "0,25", "3e-4" or "0.25 kg" when the unit is kg. Nothing for text that is not clearly one number.
-std::optional<double> ParseNumber(std::string_view text, std::string_view unit = {});
-// As short as possible, without an exponent: 0.0003, 20, 1.5.
-std::string FormatNumber(double value);
+using core::FormatNumber;
+using core::ParseNumber;
 // 5314 -> "5,314"
 std::string GroupedNumber(int64_t n);
 

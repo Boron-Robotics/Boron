@@ -94,9 +94,9 @@ TEST_CASE("Every kind of component is described completely") {
         CHECK(look.asset);
         CHECK(look.draw);
         CHECK(look.guide);
-        for (const char* text : {look.part, look.max_force, look.force, look.force_history, look.hold}) CheckText(text);
-        for (const char* text : {look.sets, look.sets_hint, look.lowest, look.highest}) CheckText(text, e->moves);
-        CHECK((!e->moves || (look.farthest > 0 && look.try_to > 0)));
+        for (const char* text : {look.part, e->max_force, look.force, look.force_history, e->hold}) CheckText(text);
+        for (const char* text : {e->sets, look.sets_hint, e->lowest, e->highest}) CheckText(text, e->moves);
+        CHECK((!e->moves || (e->longest_range > 0 && look.try_to > 0)));
     }
     for (const auto* s : AllShapeSpecs()) {
         CHECK(s->half_box);

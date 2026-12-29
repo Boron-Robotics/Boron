@@ -338,7 +338,7 @@ else()
 endif()
 
 # What the app says. On its own, because the interface needs it without the rest of the core.
-add_library(boron_text STATIC core/text.cpp)
+add_library(boron_text STATIC core/text.cpp core/numbers.cpp)
 target_include_directories(boron_text PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_link_libraries(boron_text PRIVATE nlohmann_json::nlohmann_json)
 
@@ -353,6 +353,10 @@ add_library(boron_core STATIC
     core/placing.cpp
     core/graph.cpp
     core/engine_control.cpp
+    core/settings/names.cpp
+    core/settings/setting.cpp
+    core/settings/scene_settings.cpp
+    core/settings/project_settings.cpp
     core/terrain/ground.cpp
     core/terrain/brush.cpp
     core/terrain/stamps.cpp
@@ -483,6 +487,7 @@ set(BORON_CHAT_AND_DOCK
 # What the studio shows of every sensor, engine, trigger and shape. What they do is in core/components.
 set(BORON_COMPONENT_LOOKS
     studio/components/assets.cpp
+    studio/components/setting_rows.cpp
     studio/components/shape_looks.cpp
     studio/components/trigger_looks.cpp
     studio/components/engine_looks.cpp
@@ -719,6 +724,7 @@ if(BUILD_TESTING)
         tests/test_rich_text.cpp
         tests/test_starters.cpp
         tests/test_way_map.cpp
+        tests/test_settings.cpp
         tests/test_settings_help.cpp
         studio/app_config.cpp
         studio/serializer.cpp

@@ -23,21 +23,13 @@ struct EngineLook {
     ui::AssetIcon icon;
     const char* asset;  // its name in the Content Browser
 
-    // The keys of its texts. An engine that moves nothing has none for its limits.
+    // The keys of its texts. How its settings are called is in its EngineSpec.
     const char* part;            // the part it is on
-    const char* max_force;
     const char* force;           // that it gives now
     const char* force_history;
-    const char* hold;            // what it does while the network does not control it
-    const char* sets = nullptr;       // "the brain sets its ...", when that is a place
-    const char* sets_hint = nullptr;
-    const char* lowest = nullptr;
-    const char* highest = nullptr;
+    const char* sets_hint = nullptr;  // of one that can be told a place
 
     // In the Inspector, in its own units.
-    double most_force = 100000;
-    double farthest = 0;         // that its limits may be
-    double slider = 0;           // how far the sliders of its places go, 0 = only a field
     double try_to = 0;           // how far `Try It` goes without limits
     int decimals = 2;            // of its place and speed
 
