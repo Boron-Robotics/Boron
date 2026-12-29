@@ -1,6 +1,7 @@
-// The "Responses" format of OpenAI, which xAI understands too.
+// The "Responses" format of OpenAI, which xAI and DeepSeek understand too.
 //   https://developers.openai.com/api/reference/resources/responses
 //   https://docs.grok.com/developers/rest-api-reference/inference/responses
+//   https://api-docs.deepseek.com/guides/responses_api/
 #include "agent/connector/format_helpers.h"
 
 #include <algorithm>
@@ -29,7 +30,7 @@ public:
         for (const Tool& tool : q.tools) tools.push_back(DescribeTool(tool));
         const json body = {{"model", q.model}, {"instructions", q.instructions}, {"input", std::move(input)}, {"tools", std::move(tools)},
                            {"store", false}};  // the provider need not remember it: everything goes along each time
-        return Get(at, "/v1/responses", Written(body));
+        return Get(at, AskPath(), Written(body));
     }
 
     AiAnswer ReadAnswer(const json& body, std::span<const Tool> tools) const override {
@@ -81,6 +82,7 @@ public:
     }
 
 protected:
+    virtual const char* AskPath() const { return "/v1/responses"; }
     static internet::Request Get(const Server& at, const std::string& path, std::string body = {}) {
         internet::Request out{.url = at.address + path, .headers = {{"Authorization", "Bearer " + at.key}}, .body = std::move(body)};
         if (!out.body.empty()) out.headers.push_back({"Content-Type", "application/json"});
@@ -142,6 +144,30 @@ public:
     }
 };
 
+class DeepSeek : public ResponsesFormat {
+public:
+    internet::Request AskForModels(const Server& at) const override { return Get(at, "/models"); }
+
+    std::vector<Model> ReadModels(const json& body) const override {
+        std::vector<Model> out;
+        for (const auto& m : PartOf(body, "data")) {
+            const std::string id = TextIn(m, "id"), name = TextIn(m, "name");
+            if (!id.empty()) out.push_back({id, name.empty() ? id : name});
+        }
+        return out;
+    }
+
+    Problem ReadError(int status, const json& body) const override {
+        Problem out = ResponsesFormat::ReadError(status, body);
+        // Has no code of its own.
+        if (status == 400 && Mentions(out.detail, "context length")) out.error = AiError::TooLong;
+        return out;
+    }
+
+private:
+    const char* AskPath() const override { return "/responses"; }
+};
+
 }  // namespace
 
 const Format& ChatGptFormat() {
@@ -151,6 +177,11 @@ const Format& ChatGptFormat() {
 
 const Format& GrokFormat() {
     static const Grok format;
+    return format;
+}
+
+const Format& DeepSeekFormat() {
+    static const DeepSeek format;
     return format;
 }
 

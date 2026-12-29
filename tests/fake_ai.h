@@ -13,7 +13,7 @@
 
 namespace boron::tests {
 
-// Answers like the four providers, each in its own format. Says what it was told to, one answer after the other.
+// Answers like the providers, each in its own format. Says what it was told to, one answer after the other.
 class FakeAi {
 public:
     static constexpr const char* kKey = "test-key-1234567890-WXYZ";
@@ -75,6 +75,7 @@ private:
                 {"name":"models/gemini-3.8-flash-image","displayName":"Pictures","supportedGenerationMethods":["generateContent"]},
                 {"name":"models/gemini-embedding-2","supportedGenerationMethods":["embedContent"]},{"name":"models/gemini-4-neon","displayName":"Gemini 4 Neon","supportedGenerationMethods":["generateContent"]}]})"};
             if (a.path == "/v1/language-models") return {.body = R"({"models":[{"id":"grok-4.7","output_modalities":["text"]},{"id":"grok-draw","output_modalities":["image"]},{"id":"grok-4.5","output_modalities":["text"]}]})"};
+            if (a.path == "/models") return {.body = R"({"object":"list","data":[{"id":"deepseek-v4-pro","name":"DeepSeek-V4-Pro"},{"id":"deepseek-flash","name":"DeepSeek-V4.1-Flash"}]})"};
             return {.body = R"({"data":[{"id":"gpt-6-luna","created":1},{"id":"gpt-6.2-sol","created":3},{"id":"gpt-6.2-sol-2026-05-01","created":2},{"id":"gpt-image-2","created":9},{"id":"text-embedding-3","created":9}]})"};
         }
         Says says{.text = "Hello."};

@@ -14,6 +14,8 @@ std::span<const Provider> Providers() {
          .good_models = {"gemini-3.8-flash", "gemini-3.6-flash"}, .format = GeminiFormat},
         {.id = "grok", .name = "Grok", .company = "xAI", .address = "https://api.grok.com", .key_page = "https://console.x.ai/team/default/api-keys",
          .good_models = {"grok-4.7", "grok-4.6"}, .format = GrokFormat},
+        {.id = "deepseek", .name = "DeepSeek", .company = "DeepSeek", .address = "https://api.deepseek.com", .key_page = "https://platform.deepseek.com/api_keys",
+         .good_models = {"deepseek-flash", "deepseek-v4-pro"}, .format = DeepSeekFormat},
     };
     return all;
 }

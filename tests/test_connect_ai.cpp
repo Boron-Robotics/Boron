@@ -68,7 +68,7 @@ TEST_CASE("The window connects with a typed key, which ends up in no file") {
     auto& ai = w.config.Ai();
     w.ws->ConnectAi().Open(ai);
     w.Frames(3);
-    for (const char* id : {"claude", "chatgpt", "gemini", "grok"}) {
+    for (const char* id : {"claude", "chatgpt", "gemini", "grok", "deepseek"}) {
         CAPTURE(id);
         CHECK(tests::ConnectTo(ai, Of(id)));
         w.Frames(3);  // with the models

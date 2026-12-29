@@ -35,7 +35,7 @@ const Provider& Of(const char* id) { return *agent::FindProvider(id); }
 }  // namespace
 
 TEST_CASE("Each provider has its own fixed, encrypted address") {
-    CHECK(agent::Providers().size() == 4);
+    CHECK(agent::Providers().size() == 5);
     for (const Provider& p : agent::Providers()) {
         CAPTURE(p.id);
         CHECK(std::string(p.address).starts_with("https://"));
@@ -176,7 +176,7 @@ TEST_CASE("Tool answers go back in the shape that each format wants") {
     const json gemini = body("gemini");
     CHECK(gemini["contents"][2] == json::parse(R"({"role":"user","parts":[{"functionResponse":{"id":"id1","name":"scene_add","response":{"result":"yes"}}},{"functionResponse":{"id":"id2","name":"scene_list","response":{"error":"no"}}}]})"));
     CHECK(gemini["contents"][1]["role"] == "model");
-    for (const char* id : {"chatgpt", "grok"}) {
+    for (const char* id : {"chatgpt", "grok", "deepseek"}) {
         const json b = body(id);
         CHECK(b["store"] == false);
         CHECK(b["input"][2] == json::parse(R"({"type":"function_call_output","call_id":"id1","output":"yes"})"));
@@ -214,6 +214,12 @@ TEST_CASE("Each format reads what its provider means by no") {
         {"grok", 400, R"({"code":"invalid argument","error":"Incorrect API key provided"})", AiError::WrongKey},
         {"grok", 403, R"({"code":"no permission","error":"Your team has no credits"})", AiError::NoCredit},
         {"grok", 403, R"({"error":"blocked"})", AiError::NotAllowed},
+        {"deepseek", 401, R"({"error":{"message":"Authentication Fails","type":"authentication_error"}})", AiError::WrongKey},
+        {"deepseek", 402, R"({"error":{"message":"Insufficient Balance"}})", AiError::NoCredit},
+        {"deepseek", 429, R"({"error":{"message":"x"}})", AiError::TooManyRequests},
+        {"deepseek", 503, "", AiError::Busy},
+        {"deepseek", 400, R"({"error":{"message":"This model's maximum context length is 1048576 tokens"}})", AiError::TooLong},
+        {"deepseek", 422, R"({"error":{"message":"x"}})", AiError::Other},
         {"gemini", 400, R"([{"error":{"code":400,"message":"API key not valid.","status":"INVALID_ARGUMENT"}}])", AiError::WrongKey},
         {"gemini", 401, R"({"error":{"message":"x"}})", AiError::WrongKey},
         {"gemini", 403, R"({"error":{"message":"Billing is disabled"}})", AiError::NoCredit},

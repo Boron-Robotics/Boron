@@ -96,6 +96,7 @@ public:
 
 const Format& ChatGptFormat();
 const Format& GrokFormat();
+const Format& DeepSeekFormat();
 const Format& ClaudeFormat();
 const Format& GeminiFormat();
 
