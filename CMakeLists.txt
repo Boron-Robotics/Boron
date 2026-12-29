@@ -512,6 +512,24 @@ else()
 endif()
 
 # ------------------------------------------------------------------------------
+# A private line between two programs on this computer. Uses no other part either.
+# ------------------------------------------------------------------------------
+add_library(boron_local_link STATIC local_link/caller.cpp local_link/host.cpp local_link/line.cpp local_link/note.cpp)
+target_include_directories(boron_local_link PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(boron_local_link PUBLIC Threads::Threads)
+if(WIN32)
+    target_sources(boron_local_link PRIVATE local_link/windows_system.cpp)
+    target_link_libraries(boron_local_link PRIVATE ws2_32)
+else()
+    target_sources(boron_local_link PRIVATE local_link/unix_system.cpp)
+endif()
+if(MSVC)
+    target_compile_options(boron_local_link PRIVATE /W4)
+else()
+    target_compile_options(boron_local_link PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# ------------------------------------------------------------------------------
 # What an AI can do in Boron. It sees the core and nothing of the studio, which connects it to the chat in studio/agent.
 # ------------------------------------------------------------------------------
 add_library(boron_agent STATIC
@@ -836,6 +854,7 @@ if(BUILD_TESTING)
         tests/test_connector.cpp
         tests/test_connect_ai.cpp
         tests/test_world_tools.cpp
+        tests/test_local_link.cpp
         tests/test_chat.cpp
         tests/test_rich_text.cpp
         tests/test_starters.cpp
@@ -900,6 +919,7 @@ if(BUILD_TESTING)
     target_link_libraries(boron_tests
         PRIVATE
             boron_agent
+            boron_local_link
             boron_core
             studio_ui
             miniz_lib
