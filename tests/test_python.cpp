@@ -1,3 +1,4 @@
+#include "switches.h"
 #include "core/file_io.h"
 #include "core/graph.h"
 #include "core/own_python.h"
@@ -10,6 +11,7 @@
 #include "studio/panels/compile_panel.h"
 #include "studio/panels/python_panel.h"
 #include "studio/ui/components.h"
+#include "tests/config_folder.h"
 #include "tests/graph_helpers.h"
 #include "tests/robot_helpers.h"
 #include "tests/ui_test_harness.h"
@@ -63,6 +65,29 @@ fs::path FakePython(const fs::path& file, const std::string& version, const std:
 
 }  // namespace
 
+#if defined(_WIN32)
+TEST_CASE("A program is run, read and stopped") {
+    if (TorchPython().empty()) return;
+    const auto python = [](const char* code, double seconds, const std::atomic<bool>* cancel = nullptr) { return Run(TorchPython(), {"-c", code}, seconds, cancel); };
+    auto run = python("import os; os.write(1, b'one\\n'); os.write(2, b'\"two\"\\n'); os._exit(3)", 30);
+    CHECK(run.exit_code == 3);
+    CHECK(run.output == "one\n\"two\"\n");
+    CHECK(Run("C:/no/such/program.exe", {}, 10).exit_code != 0);
+    // Too long, together with what it started.
+    const auto began = std::chrono::steady_clock::now();
+    run = python("import subprocess, sys, time; subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)']); time.sleep(30)", 1);
+    CHECK(run.timed_out);
+    CHECK(run.exit_code == -1);
+    CHECK(Since(began) < 5);
+    std::atomic<bool> cancel{false};
+    std::thread later([&] { std::this_thread::sleep_for(std::chrono::milliseconds(100)); cancel = true; });
+    CHECK(python("import time; time.sleep(30)", 20, &cancel).cancelled);
+    later.join();
+    // A lot of output does not block it.
+    CHECK(python("import os\nfor _ in range(20000): os.write(1, b'0123456789\\n')\nos.write(1, b'end\\n')", 60).output.ends_with("\nend\n"));
+}
+#endif
+
 #if !defined(_WIN32)
 TEST_CASE("A program is run, read and stopped") {
     auto run = Run("/bin/sh", {"-c", "echo one; echo two >&2; exit 3"}, 10);
@@ -95,6 +120,31 @@ TEST_CASE("A program is run, read and stopped") {
     CHECK(Run("/bin/sh", {"-c", "i=0; while [ $i -lt 20000 ]; do echo 0123456789; i=$((i+1)); done; echo end"}, 30).output.ends_with("\nend\n"));
 }
 
+TEST_CASE("The learner waits for a busy file on Windows only") {
+    if (TorchPython().empty()) return;
+    const char* const code = R"(import os, sys
+sys.path.insert(0, sys.argv[1])
+refusals = [0]
+def refuse(*files):
+    refusals[0] += 1
+    if refusals[0] < 4: raise PermissionError
+os.replace = os.remove = refuse
+sys.platform = "win32"
+import system_files
+system_files.replace("new", "old")
+assert refusals[0] == 4
+refusals[0] = 0
+system_files.remove("old")
+assert refusals[0] == 4
+sys.platform = "darwin"
+del sys.modules["system_files"]
+import system_files
+assert system_files.replace is refuse and system_files.remove is refuse
+print("fine"))";
+    const auto run = Run(TorchPython(), {"-B", "-c", code, fs::path(BORON_SOURCE) / "trainer"}, 60);
+    CHECK_MESSAGE(run.output.find("fine") != std::string::npos, run.output);
+}
+
 TEST_CASE("Pythons are found, judged and put in order") {
     TempFolder t;
     const auto good = FakePython(t.path / "a" / "bin" / "python3", "3.12.1", "2.13.1+cpu");
@@ -121,9 +171,7 @@ TEST_CASE("Pythons are found, judged and put in order") {
 
 TEST_CASE("The chosen Python is kept, and its loss is noticed") {
     TempFolder t;
-    const char* before = std::getenv("BORON_CONFIG_DIR");
-    const std::string old = before ? before : "";
-    setenv("BORON_CONFIG_DIR", (t.path / "config").c_str(), 1);
+    const tests::ConfigFolder settings(t.path / "config");
     const auto a = FakePython(t.path / "a" / "python3", "3.12.0", "2.13.0"), none = FakePython(t.path / "b" / "python3", "3.12.0", "");
     studio::PythonPanel panel;
     {
@@ -152,8 +200,6 @@ TEST_CASE("The chosen Python is kept, and its loss is noticed") {
     }
     config.ChoosePython("");
     CHECK_FALSE(config.Python().ChoiceLost());
-    if (before) setenv("BORON_CONFIG_DIR", old.c_str(), 1);
-    else unsetenv("BORON_CONFIG_DIR");
 }
 #endif
 
@@ -275,11 +321,7 @@ TEST_CASE("Rows to choose from react to clicks, except disabled ones") {
 
 TEST_CASE("Compile to PyTorch opens from the toolbar and can be closed at any time") {
     TempFolder t;
-#if !defined(_WIN32)
-    const char* before = std::getenv("BORON_CONFIG_DIR");
-    const std::string old = before ? before : "";
-    setenv("BORON_CONFIG_DIR", t.path.c_str(), 1);
-#endif
+    const tests::ConfigFolder settings(t.path);
     tests::HeadlessUiHarness ui;
     studio::Editor ed(Everything());
     studio::BlueprintPanel panel;
@@ -311,10 +353,6 @@ TEST_CASE("Compile to PyTorch opens from the toolbar and can be closed at any ti
         CHECK(compile.IsOpen());
     }
     CHECK(Since(began) < 8);  // the running test is stopped, not waited for
-#if !defined(_WIN32)
-    if (before) setenv("BORON_CONFIG_DIR", old.c_str(), 1);
-    else unsetenv("BORON_CONFIG_DIR");
-#endif
 }
 
 #if !defined(_WIN32)
@@ -377,14 +415,13 @@ TEST_CASE("Boron's own Python is set up completely or not at all, and never remo
     CHECK_FALSE(fs::exists(folder));
     CHECK(OwnPythonProgram(root).empty());
 }
+#endif
 
 // Downloads about 200 MB, so only when asked: BORON_TEST_DOWNLOAD=1.
 TEST_CASE("The real setup works from the app, and removes itself again") {
-    if (!std::getenv("BORON_TEST_DOWNLOAD") || !OwnPythonProblem().empty()) return;
+    if (!tests::Asked("BORON_TEST_DOWNLOAD") || !OwnPythonProblem().empty()) return;
     TempFolder t;
-    const char* before = std::getenv("BORON_CONFIG_DIR");
-    const std::string old = before ? before : "";
-    setenv("BORON_CONFIG_DIR", t.path.c_str(), 1);
+    const tests::ConfigFolder settings(t.path);
     {
         studio::AppConfigManager config;
         auto& python = config.Python();
@@ -399,7 +436,4 @@ TEST_CASE("The real setup works from the app, and removes itself again") {
         CHECK(python.chosen.empty());
         CHECK_FALSE(fs::exists(t.path / "python" / "1"));
     }
-    if (before) setenv("BORON_CONFIG_DIR", old.c_str(), 1);
-    else unsetenv("BORON_CONFIG_DIR");
 }
-#endif

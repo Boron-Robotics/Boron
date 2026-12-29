@@ -310,28 +310,35 @@ TEST_CASE("The suggested project name follows the template until the user types 
         ui.ClickAtRoot(ImVec2(620 + x, 380 + y), draw);
         ui.RunRootFrame(draw);
     };
+    // The fonts belong to the system, so buttons are not in the same place everywhere: clicks from the top down until it worked.
+    const auto find = [&](float top, float bottom, const auto& worked) {
+        for (float y = top; y <= bottom; y += 8) for (float x = -235; x <= 235; x += 24) {
+            click(x, y);
+            if (worked()) return ImVec2(x, y);
+        }
+        FAIL("nothing there to click");
+        return ImVec2();
+    };
+    const auto starter = [&](int i) { return find(60, 170, [&] { return hub.ChosenStarter() == i; }); };
     ui.RunRootFrame(draw);
     click(-502, 269);  // + New Project
     for (int i = 0; i < 4; ++i) ui.RunRootFrame(draw);
     CHECK(hub.ChosenStarter() == -1);  // nothing is chosen at first
     CHECK(std::string(hub.NewProjectName()) == "New_Project");
-    click(-98, 110);
-    CHECK(hub.ChosenStarter() == 1);
+    starter(1);
     CHECK(std::string(hub.NewProjectName()) == "Ground_Rover_Maze");
-    click(13, 110);
-    CHECK(hub.ChosenStarter() == 2);
+    const ImVec2 rocket = starter(2);
     CHECK(std::string(hub.NewProjectName()) == "Rocket_Landing");
-    click(13, 110);  // again takes it back
+    click(rocket.x, rocket.y);  // again takes it back
     CHECK(hub.ChosenStarter() == -1);
     CHECK(std::string(hub.NewProjectName()) == "New_Project");
 
-    click(0, -65);
-    REQUIRE(ImGui::GetIO().WantTextInput);
+    find(-150, 0, [] { return ImGui::GetIO().WantTextInput; });
     ImGui::GetIO().AddInputCharactersUTF8("2");
     ui.RunRootFrame(draw);
     const std::string typed = hub.NewProjectName();
     CHECK(typed != "New_Project");
-    click(13, 110);
+    click(rocket.x, rocket.y);
     CHECK(hub.ChosenStarter() == 2);
     CHECK(hub.NewProjectName() == typed);
     std::filesystem::remove_all(root);

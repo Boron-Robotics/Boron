@@ -1,5 +1,6 @@
 #pragma once
 
+#include "switches.h"
 #include "core/graph.h"
 #include "core/process.h"
 #include "core/python_env.h"
@@ -125,5 +126,7 @@ inline std::string TorchPython() {
     }();
     return path;
 }
+
+inline bool MayTrain() { return !Asked("BORON_TEST_NO_TRAINING") && !TorchPython().empty(); }
 
 }  // namespace boron::tests

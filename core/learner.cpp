@@ -2,6 +2,7 @@
 
 #include "core/file_io.h"
 #include "learner_data.h"
+#include "system_files_data.h"
 
 #include <nlohmann/json.hpp>
 
@@ -30,7 +31,7 @@ std::unique_ptr<Learner> Learner::Start(const fs::path& python, const fs::path& 
         {"entropy_coef", t.entropy_coef}, {"checkpoint_every", t.checkpoint_every}, {"robots", setup.robots}, {"threads", setup.threads},
         {"rules", setup.rules}, {"seed", setup.seed}, {"run", Utf8(setup.run)}, {"resume", Utf8(setup.resume)}};
     if (!ReplaceFile(folder / "learner.json", settings.dump(2, ' ', false, json::error_handler_t::replace), out_error) ||
-        !ReplaceFile(folder / "learner.py", kLearnerCode, out_error)) return nullptr;
+        !ReplaceFile(folder / "system_files.py", kSystemFilesCode, out_error) || !ReplaceFile(folder / "learner.py", kLearnerCode, out_error)) return nullptr;
     std::unique_ptr<Learner> out(new Learner);
     out->log_ = folder / "learner.log";
     out->expected_ = setup.robots * actions;

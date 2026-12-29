@@ -10,6 +10,7 @@
 #include "studio/panels/export_brain_panel.h"
 #include "studio/preview.h"
 #include "studio/workspace.h"
+#include "tests/config_folder.h"
 #include "tests/graph_helpers.h"
 #include "tests/training_helpers.h"
 #include "tests/ui_test_harness.h"
@@ -44,7 +45,7 @@ struct Trained {
 };
 const Trained* TrainedPuck() {
     static const std::unique_ptr<Trained> trained = [] {
-        if (TorchPython().empty()) return std::unique_ptr<Trained>();
+        if (!tests::MayTrain()) return std::unique_ptr<Trained>();
         auto t = std::make_unique<Trained>();
         t->p.trainer.checkpoint_every = 5;
         const TrainingOptions options{.project_name = "Puck", .project_dir = t->p.project_dir, .python = TorchPython(), .robots = 8, .seed = 1};
@@ -211,7 +212,6 @@ TEST_CASE("The manifest names every input and engine with its unit and limits") 
     CHECK(studio::FolderUrl("/a b/\xC3\xA4%#") == "file:///a%20b/%C3%A4%25%23");
 }
 
-#if !defined(_WIN32)
 TEST_CASE("A trained brain reaches the goal, in every way it can be asked") {
     const Trained* t = TrainedPuck();
     if (!t) return;
@@ -403,9 +403,7 @@ TEST_CASE("Preview offers the brains of the project, drives with one and tests i
     const Trained* t = TrainedPuck();
     if (!t) return;
     const TempFolder dir;
-    const char* before = std::getenv("BORON_CONFIG_DIR");
-    const std::string old = before ? before : "";
-    setenv("BORON_CONFIG_DIR", dir.path.c_str(), 1);
+    const tests::ConfigFolder settings(dir.path);
     {
         tests::HeadlessUiHarness ui(ImVec2(1440, 880));
         studio::AppConfigManager config;
@@ -445,8 +443,6 @@ TEST_CASE("Preview offers the brains of the project, drives with one and tests i
         ui.RunRootFrame(draw);
         CHECK_FALSE(ws.Preview().Started());
     }
-    if (before) setenv("BORON_CONFIG_DIR", old.c_str(), 1);
-    else unsetenv("BORON_CONFIG_DIR");
 }
 
 TEST_CASE("After an engine was replaced, a connected brain decides exactly as before") {
@@ -574,9 +570,7 @@ TEST_CASE("The error in Preview opens Connect Brain, and then the brain drives")
     const Trained* t = TrainedPuck();
     if (!t) return;
     const TempFolder dir;
-    const char* before = std::getenv("BORON_CONFIG_DIR");
-    const std::string old = before ? before : "";
-    setenv("BORON_CONFIG_DIR", dir.path.c_str(), 1);
+    const tests::ConfigFolder settings(dir.path);
     const fs::path wires = WiresFile(t->run);
     {
         tests::HeadlessUiHarness ui(ImVec2(1440, 880));
@@ -627,8 +621,6 @@ TEST_CASE("The error in Preview opens Connect Brain, and then the brain drives")
         for (const auto& c : window.Checks()) CHECK_MESSAGE(c.state == WireCheck::State::Ok, c.text);
     }
     fs::remove(wires);
-    if (before) setenv("BORON_CONFIG_DIR", old.c_str(), 1);
-    else unsetenv("BORON_CONFIG_DIR");
 }
 
 namespace {
@@ -774,9 +766,7 @@ TEST_CASE("The export window writes a brain and forgets the result when the robo
     const Trained* t = TrainedPuck();
     if (!t) return;
     const TempFolder dir;
-    const char* before = std::getenv("BORON_CONFIG_DIR");
-    const std::string old = before ? before : "";
-    setenv("BORON_CONFIG_DIR", dir.path.c_str(), 1);
+    const tests::ConfigFolder settings(dir.path);
     {
         tests::HeadlessUiHarness ui(ImVec2(1440, 880));
         studio::AppConfigManager config;
@@ -803,7 +793,4 @@ TEST_CASE("The export window writes a brain and forgets the result when the robo
         CHECK_FALSE(ws.ExportBrain().Exporter().Result());
         CHECK(ws.ExportBrain().Choice().Problem().empty());  // the brain still fits
     }
-    if (before) setenv("BORON_CONFIG_DIR", old.c_str(), 1);
-    else unsetenv("BORON_CONFIG_DIR");
 }
-#endif

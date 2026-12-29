@@ -217,7 +217,7 @@ private:
             const bool has_ibm = Read(src_, skin.inverseBindMatrices, 16, ibm) && ibm.count >= skin.joints.size();
             for (size_t j = 0; j < skin.joints.size(); ++j) {
                 glm::mat4 bind(1.0f);
-                if (has_ibm) std::memcpy(&bind, ibm.values.data() + j * 16, sizeof(bind));
+                if (has_ibm) std::memcpy(&bind[0][0], ibm.values.data() + j * 16, sizeof(bind));
                 joints.push_back(Valid(skin.joints[j]) ? world_[static_cast<size_t>(skin.joints[j])] * bind : bind);
             }
         }

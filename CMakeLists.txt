@@ -22,9 +22,16 @@ if(APPLE)
 elseif(WIN32)
     set(BORON_PLATFORM_NAME "Windows")
     add_compile_definitions(BORON_PLATFORM_WINDOWS=1 NOMINMAX WIN32_LEAN_AND_MEAN)
+    if(MSVC)
+        # The source files are UTF-8, and some of the larger ones need more sections than an object file usually has.
+        add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:/utf-8;/bigobj>")
+        add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
+    endif()
 elseif(UNIX)
     set(BORON_PLATFORM_NAME "Linux")
     add_compile_definitions(BORON_PLATFORM_LINUX=1)
+    # GCC also warns about fields that are left out on purpose, because they have a default.
+    add_compile_options($<$<CXX_COMPILER_ID:GNU>:-Wno-missing-field-initializers>)
 else()
     set(BORON_PLATFORM_NAME "Unknown")
 endif()
@@ -204,6 +211,8 @@ endfunction()
 boron_embed(text_data.h kTexts ${CMAKE_CURRENT_SOURCE_DIR}/assets/text/en.json)
 # What learns during a training. Runs in the user's Python (core/learner.h).
 boron_embed(learner_data.h kLearnerCode ${CMAKE_CURRENT_SOURCE_DIR}/trainer/learner.py)
+# How it replaces and removes files on each system.
+boron_embed(system_files_data.h kSystemFilesCode ${CMAKE_CURRENT_SOURCE_DIR}/trainer/system_files.py)
 # What lets a trained network drive (core/brain.h).
 boron_embed(brain_data.h kBrainCode ${CMAKE_CURRENT_SOURCE_DIR}/trainer/brain.py)
 # What exports it, and the example that comes with it (core/brain_export.h).
@@ -650,6 +659,8 @@ endif()
 # Target 5: boron_tests (C++20 doctest Unit + Headless UI Component Suite)
 # ------------------------------------------------------------------------------
 if(BUILD_TESTING)
+    # doctest still asks for a CMake older than the ones that CMake 4 knows.
+    set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
     FetchContent_Declare(
         doctest
         URL https://github.com/doctest/doctest/archive/refs/tags/v2.4.11.tar.gz
@@ -760,6 +771,7 @@ if(BUILD_TESTING)
             doctest::doctest
     )
 
+    target_compile_definitions(boron_tests PRIVATE DOCTEST_CONFIG_USE_STD_HEADERS)  # what it declares itself is not enough for MSVC
     if(MSVC)
         target_compile_options(boron_tests PRIVATE /W4)
     else()
@@ -770,13 +782,20 @@ if(BUILD_TESTING)
     boron_ship_starter_models(boron_tests $<TARGET_FILE_DIR:boron_tests>/starter_models)
     target_compile_definitions(boron_tests PRIVATE BORON_TRAINER="$<TARGET_FILE:boron_trainer>" BORON_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}" BORON_UV="${uv_SOURCE_DIR}/uv${CMAKE_EXECUTABLE_SUFFIX}")
 
+    if(own_python AND APPLE)
+        # The installer is inside Boron.app, and the tests look next to themselves.
+        add_custom_command(TARGET boron_tests POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${uv_SOURCE_DIR}/uv $<TARGET_FILE_DIR:boron_tests>)
+    endif()
+
     add_test(NAME boron_unit_and_ui_tests COMMAND boron_tests)
 endif()
 
-# Windows looks for DLLs next to the program.
+# Windows looks for DLLs next to the program, and uses UTF-8 only for programs that say so.
 if(WIN32)
     foreach(program boron_studio boron_trainer boron_tests)
         if(TARGET ${program})
+            target_sources(${program} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/assets/windows/boron.manifest)
             add_custom_command(TARGET ${program} POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:mujoco> $<TARGET_FILE_DIR:${program}>)
         endif()
