@@ -124,5 +124,4 @@ TEST_CASE("What is copied into other apps is right for any folder") {
     const std::string program = R"(C:\My "Apps"\Boron\boron_mcp.exe)";
     const auto settings = nlohmann::json::parse(SettingsForApps(program));
     CHECK(settings["mcpServers"]["boron"]["command"] == program);
-    CHECK(CommandForClaudeCode("/Applications/My Apps/boron_mcp") == "claude mcp add --scope user boron -- \"/Applications/My Apps/boron_mcp\"");
 }

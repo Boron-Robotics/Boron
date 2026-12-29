@@ -15,12 +15,10 @@ public:
     void Render(AppConfigManager& config);
 
 private:
-    int shown_ = 0;  // of the apps
     bool open_ = false, failed_ = false;
 };
 
-// What the user copies into the settings of an app, for boron_mcp at this place.
+// What the user copies into the settings of any app, for boron_mcp at this place.
 std::string SettingsForApps(const std::string& program);
-std::string CommandForClaudeCode(const std::string& program);
 
 }  // namespace boron::studio

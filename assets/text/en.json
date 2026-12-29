@@ -186,7 +186,7 @@
     "apps": {
       "title": "Connect Apps",
       "tip": "Let an app such as Claude or Antigravity control Boron, with the subscription you already have",
-      "about": "Apps such as Antigravity and Claude can see and change the project that is open here. They use the subscription you have there, so you need no API key.",
+      "about": "AI apps such as Antigravity and Claude can see and change the project that is open here. Any app that supports MCP works. They use the subscription you have there, so you need no API key.",
       "allow": "Let other apps control Boron",
       "off": "Off. No app can reach Boron.",
       "nobody": "No app is connected yet. It is shown here as soon as it is, which can take a new start of that app.",
@@ -195,10 +195,10 @@
       "count": {"one": "{count} app", "other": "{count} apps"},
       "failed": "Boron could not get ready for other apps. Check that there is free space on this computer, then try again.",
       "add": "Add Boron to an app",
-      "steps_antigravity": "In the menu of the agent panel, choose MCP Servers, then Manage MCP Servers and View Raw Config. Put this in the file and save it. If there are servers in it already, add only the part called boron.",
-      "steps_claude": "In the Claude app, open Settings, then Developer, and click Edit Config. Put this in the file, save it and start Claude again. If there are servers in it already, add only the part called boron.",
-      "steps_claude_code": "Run this in a terminal, once. It then works in every folder.",
-      "copy": "Copy this. Do it again if you move Boron to another folder.",
+      "settings": "Open the MCP settings of your app, such as Antigravity, Claude, Cursor or another one, and put this in. If there are servers in it already, add only the part called boron. Then start the app again.",
+      "command": "If your app asks for a command instead, give it this one, without arguments. Its kind is local, also called stdio.",
+      "copy": "Copy",
+      "moved": "Do this again if you move Boron to another folder.",
       "privacy": "Only apps that you start on this computer can connect, never someone on the internet. What they read about your project goes to the company behind the app. You see every change in the AI Chat and can undo it."
     },
     "problem": {

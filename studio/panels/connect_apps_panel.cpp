@@ -7,7 +7,6 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
-#include <array>
 
 namespace boron::studio {
 
@@ -17,17 +16,16 @@ using core::Word;
 
 namespace {
 
-// Apps that people have. Others work as well: what they need is the same.
-struct AppGuide {
-    const char* name;
-    const char* (*steps)();
-    std::string (*text)(const std::string& program);
-};
-constexpr std::array kGuides = {
-    AppGuide{"Antigravity", [] { return Word("ai.apps.steps_antigravity"); }, SettingsForApps},
-    AppGuide{"Claude", [] { return Word("ai.apps.steps_claude"); }, SettingsForApps},
-    AppGuide{"Claude Code", [] { return Word("ai.apps.steps_claude_code"); }, CommandForClaudeCode},
-};
+// Text to copy, with what to do with it above.
+void ToCopy(const char* id, const char* about, const std::string& text) {
+    ImGui::PushID(id);
+    Paragraph(TextVariant::Body, TextTone::Secondary, about);
+    Gap(tokens::SpaceSm);
+    const float lines = 1 + static_cast<float>(std::count(text.begin(), text.end(), '\n'));
+    CodeView("##text", text, lines * MeasureText(TextVariant::MonoValue, "Ag").y + ImGui::GetStyle().FramePadding.y * 2 + ImGui::GetStyle().ScrollbarSize);
+    ControlRow("##copy_row", {[&] { Text(TextVariant::Label, TextTone::Secondary, Word("ai.apps.copy")); }, [&] { CopyButton("##copy", text); }});
+    ImGui::PopID();
+}
 
 }  // namespace
 
@@ -35,8 +33,6 @@ std::string SettingsForApps(const std::string& program) {
     const nlohmann::ordered_json settings = {{"mcpServers", {{"boron", {{"command", program}}}}}};
     return settings.dump(2, ' ', false, nlohmann::ordered_json::error_handler_t::replace);
 }
-
-std::string CommandForClaudeCode(const std::string& program) { return "claude mcp add --scope user boron -- \"" + program + "\""; }
 
 void ConnectAppsPanel::Render(AppConfigManager& config) {
     if (!open_) return;
@@ -62,18 +58,12 @@ void ConnectAppsPanel::Render(AppConfigManager& config) {
 
         Text(TextVariant::HeadingSm, TextTone::Primary, Word("ai.apps.add"));
         Gap(tokens::SpaceSm);
-        std::array<std::string_view, kGuides.size()> names;
-        std::transform(kGuides.begin(), kGuides.end(), names.begin(), [](const AppGuide& g) { return std::string_view(g.name); });
-        FilterPills("##apps", names, &shown_);
-        const AppGuide& guide = kGuides[static_cast<size_t>(shown_)];
+        const std::string program = ProgramFile("boron_mcp").string();
+        ToCopy("settings", Word("ai.apps.settings"), SettingsForApps(program));
+        Gap(tokens::SpaceMd);
+        ToCopy("command", Word("ai.apps.command"), program);
         Gap(tokens::SpaceSm);
-        Paragraph(TextVariant::Body, TextTone::Secondary, guide.steps());
-        Gap(tokens::SpaceSm);
-        const std::string text = guide.text(ProgramFile("boron_mcp").string());
-        const float lines = 1 + static_cast<float>(std::count(text.begin(), text.end(), '\n'));
-        const float line_h = MeasureText(TextVariant::MonoValue, "Ag").y;
-        ControlRow("##copy_row", {[&] { Text(TextVariant::Label, TextTone::Secondary, Word("ai.apps.copy")); }, [&] { CopyButton("##copy", text); }});
-        CodeView("##text", text, lines * line_h + ImGui::GetStyle().FramePadding.y * 2 + ImGui::GetStyle().ScrollbarSize);
+        Paragraph(TextVariant::Label, TextTone::Secondary, Word("ai.apps.moved"));
         Gap(tokens::SpaceMd);
         Paragraph(TextVariant::Label, TextTone::Secondary, Word("ai.apps.privacy"));
     });

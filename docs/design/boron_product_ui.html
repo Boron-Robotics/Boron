@@ -1397,14 +1397,15 @@
   <div class="modal-card" style="width:620px;">
     <div class="modal-hdr"><span>Connect Apps</span><button class="btn btn-sm" onclick="closeModals()">&times;</button></div>
     <div class="modal-body">
-      <div style="color:var(--text-secondary);margin-bottom:12px;">Apps such as Antigravity and Claude can see and change the project that is open here. They use the subscription you have there, so you need no API key.</div>
+      <div style="color:var(--text-secondary);margin-bottom:12px;">AI apps such as Antigravity and Claude can see and change the project that is open here. Any app that supports MCP works. They use the subscription you have there, so you need no API key.</div>
       <div class="row"><span class="lbl">Let other apps control Boron</span><input type="checkbox" id="apps-on" aria-label="Let other apps control Boron" onchange="allowApps(this.checked)"></div>
       <div id="apps-state" style="margin:10px 0 16px;color:var(--text-secondary);"></div>
       <div style="margin-bottom:8px;">Add Boron to an app</div>
-      <div id="apps-pick" class="filter-pills" style="margin-bottom:10px;"></div>
-      <div id="apps-steps" style="color:var(--text-secondary);margin-bottom:10px;"></div>
-      <div style="color:var(--text-secondary);font-size:11px;">Copy this. Do it again if you move Boron to another folder.</div>
+      <div style="color:var(--text-secondary);">Open the MCP settings of your app, such as Antigravity, Claude, Cursor or another one, and put this in. If there are servers in it already, add only the part called boron. Then start the app again.</div>
       <pre class="mono" id="apps-text" style="background:var(--bg-void);border:1px solid var(--border);border-radius:3px;padding:10px;margin:6px 0 12px;font-size:11.5px;overflow-x:auto;"></pre>
+      <div style="color:var(--text-secondary);">If your app asks for a command instead, give it this one, without arguments. Its kind is local, also called stdio.</div>
+      <pre class="mono" id="apps-command" style="background:var(--bg-void);border:1px solid var(--border);border-radius:3px;padding:10px;margin:6px 0 12px;font-size:11.5px;overflow-x:auto;"></pre>
+      <div style="color:var(--text-secondary);font-size:11px;margin-bottom:12px;">Do this again if you move Boron to another folder.</div>
       <div style="color:var(--text-secondary);font-size:11px;">Only apps that you start on this computer can connect, never someone on the internet. What they read about your project goes to the company behind the app. You see every change in the AI Chat and can undo it.</div>
     </div>
   </div>
@@ -3362,24 +3363,18 @@ function renderConnect() {
 }
 // Connect Apps. Here an app connects and adds something shortly after the switch is turned on.
 const APPS_PROGRAM = '/Applications/Boron.app/Contents/MacOS/boron_mcp', APPS_JSON = JSON.stringify({ mcpServers: { boron: { command: APPS_PROGRAM } } }, null, 2);
-const APPS = {
-  'Antigravity': ['In the menu of the agent panel, choose MCP Servers, then Manage MCP Servers and View Raw Config. Put this in the file and save it. If there are servers in it already, add only the part called boron.', APPS_JSON],
-  'Claude': ['In the Claude app, open Settings, then Developer, and click Edit Config. Put this in the file, save it and start Claude again. If there are servers in it already, add only the part called boron.', APPS_JSON],
-  'Claude Code': ['Run this in a terminal, once. It then works in every folder.', 'claude mcp add --scope user boron -- "' + APPS_PROGRAM + '"']
-};
-let appsOn = false, appsPick = 'Antigravity', appThere = '', appTimer = 0;
+let appsOn = false, appThere = '', appTimer = 0;
 function openApps() { renderApps(); aiEl('apps-modal').classList.add('open'); }
 function allowApps(on) {
   appsOn = on; appThere = ''; clearTimeout(appTimer);
-  if (on) appTimer = setTimeout(() => { appThere = appsPick; aiSaid.push({ from: appThere, text: '', changes: [['Done', 'Added Spawn_Point']] }); renderApps(); renderAi(); }, 1500);
+  if (on) appTimer = setTimeout(() => { appThere = 'Antigravity'; aiSaid.push({ from: appThere, text: '', changes: [['Done', 'Added Spawn_Point']] }); renderApps(); renderAi(); }, 1500);
   renderApps(); renderAi();
 }
 function renderApps() {
   aiEl('apps-on').checked = appsOn;
   aiEl('apps-state').innerHTML = !appsOn ? 'Off. No app can reach Boron.' : appThere ? '<span class="chip chip-green">' + appThere + ' is connected</span>' : 'No app is connected yet. It is shown here as soon as it is, which can take a new start of that app.';
-  aiEl('apps-pick').innerHTML = Object.keys(APPS).map(n => '<button class="filter-pill' + (n === appsPick ? ' active' : '') + '" onclick="appsPick = this.textContent; renderApps()">' + n + '</button>').join('');
-  aiEl('apps-steps').textContent = APPS[appsPick][0];
-  aiEl('apps-text').textContent = APPS[appsPick][1];
+  aiEl('apps-text').textContent = APPS_JSON;
+  aiEl('apps-command').textContent = APPS_PROGRAM;
 }
 function showAi(front) { aiFront = front; placeAi(); }
 function toggleAi() {
