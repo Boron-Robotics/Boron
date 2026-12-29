@@ -18,7 +18,7 @@
 
 Boron is a desktop studio for engineers who build machines that move.<br>
 Import a 3D model with no motors, snap on virtual ones, draw its neural network and train it.<br>
-Do it yourself or together with Claude, Gemini or another AI agent, and see every step it takes.<br>
+Do it yourself or together with any AI agent you like, and see every step it takes.<br>
 No robot code to write, and no high-end GPU to buy.
 
 [AI agents](#work-side-by-side-with-your-ai-agent) · [How it works](#how-it-works) · [Terrains](#give-it-a-world-to-learn-in) · [Motor agnostic](#motor-agnostic-by-design) · [Under the hood](#under-the-hood) · [Build it](#build-it)
@@ -64,7 +64,7 @@ Things to ask:
 </tr>
 </table>
 
-**With your AI app:** open **View > Connect Apps**, turn on **Let other apps control Boron** and copy the text shown there into the MCP settings of your app. It is made for any app that runs local [MCP](https://modelcontextprotocol.io) servers, such as Antigravity, Claude or Cursor. Antigravity is the one tested so far.
+**With your AI app:** open **View > Connect Apps**, turn on **Let other apps control Boron** and copy the text shown there into the MCP settings of your app. It works with any app that supports local [MCP](https://modelcontextprotocol.io) servers.
 
 **With an API key:** open **Ask AI**, click **Connect AI** and paste your key. It is kept in the password storage of your system, never in a project.
 
