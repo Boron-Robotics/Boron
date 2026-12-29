@@ -5,6 +5,8 @@
 #include "core/scene_ops.h"
 #include "core/text.h"
 #include "core/training_changes.h"
+#include "studio/agent/agent_view.h"
+#include "studio/agent/sample_agent.h"
 #include "studio/view/tools.h"
 #include "studio/model_import.h"
 #include "studio/package.h"
@@ -32,7 +34,6 @@ using core::Word;
 
 namespace {
 
-constexpr float kMinViewportHeight = 160.0f;
 constexpr float kMinCenterWidth = 480.0f;
 
 }  // namespace
@@ -40,7 +41,9 @@ constexpr float kMinCenterWidth = 480.0f;
 StudioWorkspace::StudioWorkspace(
     core::ProjectData project, AppConfigManager& config, const core::BuildInfo& info, SDL_GPUDevice* device)
     : editor_(std::move(project)), config_(config), autosave_(config.RecoveryDir(), editor_.project), info_(info), viewport_(device),
-      train_(config.TrainingsDir()), device_(config.TrainingsDir()), browser_height_(config.ContentBrowserHeight()), hierarchy_width_(config.HierarchyWidth()) {
+      chat_(std::make_unique<SampleAgent>()), dock_(config), train_(config.TrainingsDir()), device_(config.TrainingsDir()), hierarchy_width_(config.HierarchyWidth()) {
+    dock_.Add(ContentPanel(browser_, editor_, [this] { BrowseForModel(window_); }));
+    dock_.Add(AiChatPanel(chat_, [this] { return LookAtScreen(editor_, train_.Current()); }, [this] { OpenChat(); }));
     browser_.Refresh(editor_.project);
     RestoreView();
     if (const auto missing = MissingModels(editor_.project); !missing.empty()) {
@@ -96,6 +99,8 @@ void StudioWorkspace::RequestExit(Exit target) {
 }
 
 void StudioWorkspace::Render(SDL_Window* window, std::string_view gpu_driver) {
+    window_ = window;
+    chat_.Update(ImGui::GetIO().DeltaTime);
     ImGuizmo::BeginFrame();
     HandleDialogs();
     HandleShortcuts();
@@ -132,13 +137,12 @@ void StudioWorkspace::Render(SDL_Window* window, std::string_view gpu_driver) {
                       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     ImGui::PopStyleColor();
     ImGui::PopStyleVar();
-    if (editor_.mode == StudioMode::Preview) {
-        RenderPreviewMode();
-    } else if (editor_.mode == StudioMode::Train) {
-        RenderTrainMode();
-    } else {
-        RenderEditMode(window);
-    }
+    if (editor_.mode == StudioMode::Train) train_.Update(editor_, true);  // also behind a panel that covers it
+    dock_.Around(ImGui::GetContentRegionAvail(), static_cast<int>(ScreenOf(editor_)), [&] {
+        if (editor_.mode == StudioMode::Preview) RenderPreviewMode();
+        else if (editor_.mode == StudioMode::Train) RenderTrainMode();
+        else RenderEditMode();
+    });
     ImGui::EndChild();
 
     ImGui::SetCursorScreenPos(ImVec2(vp->Pos.x, vp->Pos.y + tokens::MenuBarHeight + body_h));
@@ -204,13 +208,17 @@ void StudioWorkspace::RenderMenuBar(SDL_Window* window, std::string_view gpu_dri
     const std::string readout = "MuJoCo " + std::string(core::PhysicsVersion()) + " | " + std::string(gpu_driver) + " | " +
         std::to_string(static_cast<int>(ImGui::GetIO().Framerate + 0.5f)) + " FPS";
     const ImVec2 r = MeasureText(TextVariant::MonoValue, readout);
-    float x = p.x + w - r.x - 28;
+    const float ask_w = ButtonWidth(Word("ai.ask"), ButtonSize::Sm);
+    const float right = p.x + w - ask_w - tokens::SpaceMd;
+    ImGui::SetCursorScreenPos(ImVec2(right, bar.CenterY(r.y + 6)));
+    if (Button(Word("ai.ask"), {.variant = dock_.Showing(kChatPanel) ? ButtonVariant::ToggleOn : ButtonVariant::Secondary, .size = ButtonSize::Sm, .tooltip = Word("ai.ask_tip")}) && !confirm_open_) ToggleChat();
+    float x = right - r.x - 26;
     const float indicator_w = train_.HasIndicator() ? train_.IndicatorWidth() + 8 : 0;
     if (x - indicator_w > pills_x + pills_w + 10) {
         ImGui::SetCursorScreenPos(ImVec2(x, bar.CenterY(r.y + 6)));
         HwReadoutPill(readout);
     } else {
-        x = p.x + w - 2;  // without room for both, the training matters more
+        x = right + 2;  // without room for both, the training matters more
     }
     if (train_.Indicator(bar, x - 8)) editor_.mode = StudioMode::Train;
 }
@@ -248,7 +256,9 @@ void StudioWorkspace::RenderMenus(SDL_Window* window) {
         if (MenuItem(Word("view.scene"), {.selected = edit && editor_.view == WorkspaceView::Scene})) show(StudioMode::Edit, WorkspaceView::Scene);
         if (MenuItem(Word("view.blueprint"), {.selected = edit && editor_.view == WorkspaceView::Blueprint})) show(StudioMode::Edit, WorkspaceView::Blueprint);
         ImGui::Separator();
-        if (MenuItem(Word("view.content"), {.selected = show_browser_})) show_browser_ = !show_browser_;
+        const bool browser = dock_.At(kContentPanel).open;
+        if (MenuItem(Word("view.content"), {.selected = browser})) browser ? dock_.Hide(kContentPanel) : dock_.Show(kContentPanel);
+        if (MenuItem(Word("ai.title"), {.shortcut = "Cmd/Ctrl+L", .selected = dock_.At(kChatPanel).open})) ToggleChat();
     });
     menu(Word("menu.simulation"), [&] {
         if (MenuItem(Word("menu.edit_mode"))) editor_.mode = StudioMode::Edit;
@@ -287,8 +297,9 @@ void PaddedScroll(const char* id, const std::function<void()>& body) {
 }  // namespace
 
 float StudioWorkspace::RenderLeft(ImVec2 area) {
-    // As with the Content Browser, the chosen width is kept and only what is shown shrinks in a narrow window.
-    const float room = area.x - tokens::InspectorWidth - tokens::SplitterHeight - 1;  // 1 = the line before the Inspector
+    // The chosen width is kept, and only what is shown shrinks in a narrow window.
+    const float right = dock_.CoversRight() ? 0 : tokens::InspectorWidth + 1;  // 1 = the line before the Inspector
+    const float room = area.x - right - tokens::SplitterHeight;
     const float widest = std::clamp(room - kMinCenterWidth, tokens::HierarchyMinWidth, tokens::HierarchyMaxWidth);
     const float width = std::floor(std::clamp(hierarchy_width_, tokens::HierarchyMinWidth, widest));
     Dock("##left", ImVec2(width, area.y), [&] { RenderHierarchyPanel(editor_); });
@@ -301,7 +312,23 @@ float StudioWorkspace::RenderLeft(ImVec2 area) {
     return std::max(160.0f, room - width);
 }
 
-void StudioWorkspace::RenderEditMode(SDL_Window* window) {
+void StudioWorkspace::RenderRight(float height, const std::function<void()>& body) {
+    if (dock_.CoversRight()) return;
+    ImGui::SameLine();
+    Dock("##right", ImVec2(tokens::InspectorWidth, height), body);
+}
+
+void StudioWorkspace::OpenChat() {
+    dock_.Show(kChatPanel);
+    chat_.Focus();
+}
+
+void StudioWorkspace::ToggleChat() {
+    if (dock_.Showing(kChatPanel)) dock_.Hide(kChatPanel);
+    else OpenChat();
+}
+
+void StudioWorkspace::RenderEditMode() {
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(1, 1));
     const ImVec2 area = ImGui::GetContentRegionAvail();
     const float center_w = RenderLeft(area);
@@ -313,21 +340,19 @@ void StudioWorkspace::RenderEditMode(SDL_Window* window) {
     if (DockTabs("##views", kViews, &tab)) editor_.view = static_cast<WorkspaceView>(tab);
     const bool blueprint = editor_.view == WorkspaceView::Blueprint;
     if (!blueprint) editor_.graph_focus = false;  // never delete a node that cannot be seen
-    if (blueprint) {
+    dock_.Below(ImGui::GetContentRegionAvail(), blueprint ? tokens::BgVoid : tokens::BgViewport, [&] {
+        if (!blueprint) return RenderViewport();
         blueprint_.Render(editor_);
         if (blueprint_.TakeCompileRequest()) compile_.Open(editor_.project);
-    }
-    else RenderSceneTab(window);
+    });
     ImGui::EndChild();
     ImGui::PopStyleVar();
     ImGui::EndGroup();
-    ImGui::SameLine();
-
-    Dock("##right", ImVec2(tokens::InspectorWidth, area.y), [&] { RenderInspector(); });
+    RenderRight(area.y, [&] { RenderInspector(); });
     ImGui::PopStyleVar();
 
     if (!ImGui::GetIO().WantTextInput && !autosave_.Found() && !confirm_open_ && !export_open_ && !model_dialog_.IsOpen() && !editor_.pending_move &&
-        !(!blueprint && show_browser_ && browser_.HasKeyFocus()) &&
+        !dock_.HasKeys() &&
         (ImGui::IsKeyPressed(ImGuiKey_Delete, false) || ImGui::IsKeyPressed(ImGuiKey_Backspace, false))) {
         if (editor_.graph_focus) DeleteGraphSelection(editor_);
         else DeleteSelected(editor_);
@@ -367,18 +392,13 @@ void StudioWorkspace::RenderPreviewMode() {
     const ImVec2 area = ImGui::GetContentRegionAvail();
     const float center_w = RenderLeft(area);
 
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, tokens::BgViewport);
-    ImGui::BeginChild("##preview_view", ImVec2(center_w, area.y),
-                      ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
-    ImGui::PopStyleColor();
-    const ImVec2 origin = ImGui::GetWindowPos();
-    const float width = ImGui::GetWindowSize().x;
-    viewport_.PreviewFrame(editor_, preview_.Project(), preview_.Poses());
-    RenderPreviewHud(origin, width);
-    ImGui::EndChild();
-    ImGui::SameLine();
-
-    Dock("##right", ImVec2(tokens::InspectorWidth, area.y), [&] {
+    dock_.Below(ImVec2(center_w, area.y), tokens::BgViewport, [&] {
+        const ImVec2 origin = ImGui::GetWindowPos();
+        const float width = ImGui::GetWindowSize().x;
+        viewport_.PreviewFrame(editor_, preview_.Project(), preview_.Poses());
+        RenderPreviewHud(origin, width);
+    });
+    RenderRight(area.y, [&] {
         const auto ref = core::FindEntity(editor_.project, editor_.selected);
         PanelHeader(Word("live.title"), ref ? core::EntityName(editor_.project, *ref) : "");
         PaddedScroll("##live", [&] { RenderPreviewPanel(editor_, preview_, [&] { brain_.Render(editor_, preview_, config_); }); });
@@ -388,30 +408,30 @@ void StudioWorkspace::RenderPreviewMode() {
 
 void StudioWorkspace::RenderTrainMode() {
     editor_.graph_focus = false;
-    train_.Update(editor_, true);
     if (train_.CanWatch()) {
         ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(1, 1));
         const ImVec2 area = ImGui::GetContentRegionAvail();
         if (!watching_) edit_camera_ = viewport_.camera;
-        Dock("##robots", ImVec2(std::max(160.0f, area.x - tokens::TrainRightWidth - 1), area.y),
-             [&] { watch_.Render(*train_.Current(), viewport_, config_, !watching_); });
+        const float right = dock_.CoversRight() ? 0 : tokens::TrainRightWidth + 1;
+        dock_.Below(ImVec2(std::max(160.0f, area.x - right), area.y), tokens::BgPanel,
+                    [&] { watch_.Render(*train_.Current(), viewport_, config_, !watching_); });
         watching_ = true;
-        ImGui::SameLine();
-        Dock("##right", ImVec2(tokens::TrainRightWidth, area.y), [&] {
+        if (right > 0) ImGui::SameLine();
+        if (right > 0) Dock("##right", ImVec2(tokens::TrainRightWidth, area.y), [&] {
             PanelHeader(Word("card.training"), editor_.project.name);
             PaddedScroll("##train", [&] { train_.Render(editor_, config_, device_); });
         });
         ImGui::PopStyleVar();
         return;
     }
-    PaddedScroll("##train", [&] {
+    dock_.Below(ImGui::GetContentRegionAvail(), tokens::BgVoid, [&] { PaddedScroll("##train", [&] {
         // A column in the middle, as wide as text reads well.
         const float room = ImGui::GetContentRegionAvail().x, width = std::min(room, tokens::ReadingWidth);
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (room - width) * 0.5f);
         ImGui::BeginChild("##train_column", ImVec2(width, 0), ImGuiChildFlags_AutoResizeY);
         train_.Render(editor_, config_, device_);
         ImGui::EndChild();
-    });
+    }); });
 }
 
 void StudioWorkspace::RenderPreviewHud(ImVec2 origin, float width) {
@@ -455,28 +475,6 @@ void StudioWorkspace::RenderPreviewHud(ImVec2 origin, float width) {
     ImGui::PopStyleVar();
 }
 
-// The 3D view with the Content Browser below it.
-void StudioWorkspace::RenderSceneTab(SDL_Window* window) {
-    const ImVec2 area = ImGui::GetContentRegionAvail();
-    const float center_w = area.x;
-    // The chosen height is kept as is; only what is shown shrinks when the window is short.
-    const float max_h = std::max(tokens::ContentBrowserMinHeight, area.y - kMinViewportHeight);
-    const float browser_h = std::floor(std::clamp(browser_height_, tokens::ContentBrowserMinHeight, max_h));
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, tokens::BgViewport);
-    ImGui::BeginChild("##viewport", ImVec2(center_w, area.y - (show_browser_ ? browser_h + tokens::SplitterHeight : 0)), ImGuiChildFlags_None,
-                      ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
-    ImGui::PopStyleColor();
-    RenderViewport();
-    ImGui::EndChild();
-    if (show_browser_) {
-        float dragged = browser_h;
-        const SplitterEvent event = HorizontalSplitter("##browser_split", center_w, &dragged, tokens::ContentBrowserMinHeight, max_h, tokens::ContentBrowserHeight);
-        if (event != SplitterEvent::None) browser_height_ = dragged;
-        if (event == SplitterEvent::Done) config_.SetContentBrowserHeight(browser_height_);
-        Dock("##content_browser", ImVec2(center_w, browser_h), [&] { browser_.Render(editor_, [&] { BrowseForModel(window); }); });
-    }
-}
-
 void StudioWorkspace::RenderInspector() {
     const auto ref = core::FindEntity(editor_.project, editor_.selected);
     // The first tab is about what is selected, the second about the whole project. Their names say so.
@@ -502,12 +500,14 @@ void StudioWorkspace::RenderViewport() {
     const ToolSpec& now = SpecOf(editor_.tool);
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(tokens::SpaceSm, 3));
     ImGui::SetCursorScreenPos(ImVec2(origin.x + 8, origin.y + 8));
+    const std::string tool = Say("tool.current", {{"tool", Word(now.name)}});
+    const float pills = MeasureText(TextVariant::Control, std::string(Word("menu.edit_mode")) + tool).x + MeasureText(TextVariant::Label, Word(now.mouse)).x;
     HudPill("##hud_mode", [&] {
         TextColored(TextVariant::Control, tokens::AccentHover, Word("menu.edit_mode"));
+        if (pills + 70 > size.x) return;  // no room for the help beside the tool
         ImGui::SameLine();
         Text(TextVariant::Label, TextTone::Secondary, Word(now.mouse));
     });
-    const std::string tool = Say("tool.current", {{"tool", Word(now.name)}});
     ImGui::SetCursorScreenPos(ImVec2(origin.x + size.x - MeasureText(TextVariant::Control, tool).x - 26, origin.y + 8));
     HudPill("##hud_tool", [&] { Text(TextVariant::Control, tool); });
 
@@ -580,7 +580,7 @@ void StudioWorkspace::ImportModel(const std::filesystem::path& file) {
     export_open_ = false;
     editor_.mode = StudioMode::Edit;
     editor_.view = WorkspaceView::Scene;
-    show_browser_ = true;
+    dock_.Show(kContentPanel);
     if (editor_.project.pending_glb_import) {  // the template's request to import something is done
         editor_.project.pending_glb_import = false;
         editor_.Changed();
@@ -675,13 +675,13 @@ void StudioWorkspace::HandleShortcuts() {
         return;
     }
     if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_S)) editor_.Save();
-    if (ImGui::GetIO().WantTextInput) return;
+    if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_L)) ToggleChat();
+    if (ImGui::GetIO().WantTextInput || dock_.IsFull()) return;  // not for a scene that nobody sees
     if (editor_.mode == StudioMode::Preview && ImGui::IsKeyChordPressed(ImGuiKey_P)) preview_.playing = !preview_.playing;
     if (editor_.mode != StudioMode::Edit) return;
     if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Z)) editor_.Undo();
     if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z)) editor_.Redo();
-    const bool in_browser = editor_.view == WorkspaceView::Scene && show_browser_ && browser_.HasKeyFocus();
-    if (!editor_.graph_focus && !export_open_ && !in_browser) HandleSceneKeys(editor_);
+    if (!editor_.graph_focus && !export_open_ && !dock_.HasKeys()) HandleSceneKeys(editor_);
 }
 
 void StudioWorkspace::HandleDialogs() {

@@ -1,0 +1,200 @@
+#include "studio/panels/chat_panel.h"
+
+#include "core/text.h"
+#include "studio/ui/chat.h"
+
+#include <imgui_internal.h>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+
+namespace boron::studio {
+
+using namespace ui;
+using core::Word;
+
+namespace {
+
+const char* HintFor(AgentScreen screen) {
+    switch (screen) {
+        case AgentScreen::Scene: return Word("ai.hint.scene");
+        case AgentScreen::Blueprint: return Word("ai.hint.blueprint");
+        case AgentScreen::Preview: return Word("ai.hint.preview");
+        case AgentScreen::Train: break;
+    }
+    return Word("ai.hint.train");
+}
+
+std::array<const char*, 3> IdeasFor(AgentScreen screen) {
+    switch (screen) {
+        case AgentScreen::Scene: return {Word("ai.idea.scene_explain"), Word("ai.idea.scene_missing"), Word("ai.idea.scene_next")};
+        case AgentScreen::Blueprint: return {Word("ai.idea.blueprint_explain"), Word("ai.idea.blueprint_size"), Word("ai.idea.blueprint_unused")};
+        case AgentScreen::Preview: return {Word("ai.idea.preview_explain"), Word("ai.idea.preview_wrong"), Word("ai.idea.preview_try")};
+        case AgentScreen::Train: break;
+    }
+    return {Word("ai.idea.train_explain"), Word("ai.idea.train_better"), Word("ai.idea.train_long")};
+}
+
+struct ChangeLook {
+    const char* status;
+    ChipTone tone;
+    const char* action;
+};
+ChangeLook LookOf(AgentChange::State state) {
+    switch (state) {
+        case AgentChange::State::Done: return {Word("ai.change.done"), ChipTone::Green, Word("menu.undo")};
+        case AgentChange::State::Undone: return {Word("ai.change.undone"), ChipTone::Neutral, Word("menu.redo")};
+        case AgentChange::State::Suggested: return {Word("ai.change.suggested"), ChipTone::Amber, Word("ai.change.apply")};
+        case AgentChange::State::Applied: break;
+    }
+    return {Word("ai.change.applied"), ChipTone::Green, Word("menu.undo")};
+}
+
+}  // namespace
+
+void ChatPanel::Send(const std::string& question, const AgentView& view) {
+    if (!talk_.Ask(question, view)) return;
+    prompt_.SetText("");
+    prompt_.Focus();
+}
+
+void ChatPanel::Render(const AgentView& view) {
+    key_focus_ = ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
+    const ImVec2 room = ImGui::GetContentRegionAvail();
+    // A column in the middle, as wide as text reads well, that never touches the scrollbar.
+    const float width = std::floor(std::min(room.x - (tokens::SpaceMd + tokens::ScrollbarWidth) * 2, tokens::ReadingWidth)), left = std::floor((room.x - width) * 0.5f);
+    const float prompt_h = ChipSize("A").y + tokens::SpaceSm + prompt_.Height(width - ButtonWidth(Word("ai.send")) - tokens::SpaceSm) + tokens::SpaceMd * 2;
+
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(tokens::SpaceSm, tokens::SpaceMd));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, tokens::SpaceMd));
+    ImGui::BeginChild("##messages", ImVec2(room.x, std::max(1.0f, room.y - prompt_h)), ImGuiChildFlags_AlwaysUseWindowPadding);
+    ImGui::PopStyleVar();
+    ImGui::SetCursorPosX(left);
+    ImGui::BeginChild("##column", ImVec2(width, 0), ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollWithMouse);
+    if (talk_.Messages().empty()) RenderEmpty(view);
+    else RenderMessages();
+    ImGui::EndChild();
+    // To the last question, so that its answer reads from the start. Again when the chat was moved.
+    const size_t said = talk_.Messages().size() * 2 + (talk_.Thinking() ? 1 : 0);
+    if (said != shown_ || window_ != ImGui::GetCurrentWindowRead()->ID) scroll_ = 3;
+    if (scroll_ > 0 && scroll_--) ImGui::SetScrollY(question_y_);
+    shown_ = said;
+    window_ = ImGui::GetCurrentWindowRead()->ID;
+    ImGui::EndChild();
+    ImGui::PopStyleVar();
+
+    ImGui::SetCursorPos(ImVec2(left, room.y - prompt_h + tokens::SpaceSm));
+    ImGui::BeginGroup();
+    RenderPrompt(view, width);
+    ImGui::EndGroup();
+}
+
+void ChatPanel::RenderEmpty(const AgentView& view) {
+    Paragraph(TextVariant::Body, TextTone::Secondary, Word("ai.welcome"));
+    WrapLayout ideas(tokens::SpaceSm);
+    for (const char* idea : IdeasFor(view.screen)) {
+        ideas.Next(ButtonWidth(idea));
+        if (Button(idea)) Send(idea, view);
+    }
+}
+
+void ChatPanel::RenderMessages() {
+    int i = 0;
+    const auto menu = [&](const ChatMessage& m) {
+        ContextMenu("##message", [&] {
+            if (MenuItem(Word("menu.copy"))) ImGui::SetClipboardText(m.text.c_str());
+        });
+    };
+    for (auto& m : talk_.Messages()) {
+        ImGui::PushID(i++);
+        if (m.mine) {
+            question_y_ = ImGui::GetCursorPosY();
+            UserBubble("##mine", m.text);
+            menu(m);
+        } else {
+            Paragraph(TextVariant::Body, TextTone::Primary, m.text);
+            menu(m);
+            for (size_t c = 0; c < m.changes.size(); ++c) {
+                const ChangeLook look = LookOf(m.changes[c].state);
+                ImGui::PushID(static_cast<int>(c));
+                if (ChangeRow("##change", {.text = m.changes[c].text, .status = look.status, .tone = look.tone, .action = look.action})) talk_.Toggle(m.changes[c]);
+                ImGui::PopID();
+            }
+        }
+        ImGui::PopID();
+    }
+    if (talk_.Thinking()) Text(TextVariant::Body, TextTone::Secondary, Word("ai.thinking"));
+}
+
+void ChatPanel::RenderPrompt(const AgentView& view, float width) {
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    const float chip_h = ChipSize("A").y;
+    const std::string_view sees = Word("ai.sees");
+    ImGui::SetCursorScreenPos(ImVec2(at.x, std::floor(at.y + (chip_h - MeasureText(TextVariant::Label, sees).y) * 0.5f)));
+    Text(TextVariant::Label, TextTone::Secondary, sees);
+    float x = at.x + MeasureText(TextVariant::Label, sees).x + tokens::SpaceSm;
+    float end = at.x + width;
+    if (talk_.Who().IsSample()) {
+        end -= ChipSize(Word("ai.sample.chip")).x;
+        ImGui::SetCursorScreenPos(ImVec2(end, at.y));
+        Chip(Word("ai.sample.chip"), ChipTone::Amber);
+        if (ImGui::IsItemHovered()) Tooltip(Word("ai.sample.tip"));
+        end -= tokens::SpaceSm;
+    }
+    for (const auto& name : view.sees) {
+        if (end - x < ChipSize("Ag...").x) break;
+        const std::string shown = FitBothEnds(TextVariant::MonoChip, name, end - x - (ChipSize("A").x - MeasureText(TextVariant::MonoChip, "A").x));
+        ImGui::SetCursorScreenPos(ImVec2(x, at.y));
+        Chip(shown);
+        x += ChipSize(shown).x + tokens::SpaceXs;
+    }
+
+    // One button in the same place, whatever it does now.
+    const float button_w = std::max(ButtonWidth(Word("ai.send")), ButtonWidth(Word("ai.stop")));
+    const float y = at.y + chip_h + tokens::SpaceSm;
+    ImGui::SetCursorScreenPos(ImVec2(at.x, y));
+    const bool sent = prompt_.Render("##prompt", HintFor(view.screen), width - button_w - tokens::SpaceSm);
+    const float bottom = ImGui::GetItemRectMax().y;
+    ImGui::SetCursorScreenPos(ImVec2(at.x + width - button_w, bottom - ImGui::GetFrameHeight()));
+    if (talk_.Thinking()) {
+        if (Button(Word("ai.stop"), {.width = button_w, .height = ImGui::GetFrameHeight()})) talk_.Stop();
+    } else if (Button(Word("ai.send"), {.variant = ButtonVariant::Primary, .width = button_w, .height = ImGui::GetFrameHeight(), .tooltip = Word("ai.send_tip")}) || sent) {
+        Send(prompt_.Text(), view);
+    }
+    if (sent) prompt_.Focus();  // Enter ended typing
+}
+
+void ChatPanel::RenderTools(const BarArea& bar) {
+    const char* label = Word("ai.new");
+    if (talk_.Messages().empty() || bar.width < ButtonWidth(label, ButtonSize::Sm)) return;
+    ImGui::SetCursorScreenPos(ImVec2(bar.min.x, bar.CenterY(MeasureText(TextVariant::Control, label).y + 6)));
+    if (Button(label, {.size = ButtonSize::Sm, .tooltip = Word("ai.new_tip")})) {
+        talk_.StartOver();
+        prompt_.Focus();
+    }
+}
+
+bool ChatPanel::RenderLine(AgentScreen screen) {
+    const ImVec2 at = ImGui::GetCursorScreenPos(), room = ImGui::GetContentRegionAvail();
+    const float h = MeasureText(TextVariant::Body, "Ag").y + tokens::SpaceSm * 2;
+    ImGui::SetCursorScreenPos(ImVec2(at.x + tokens::SpaceMd, std::floor(at.y + (room.y - h) * 0.5f)));
+    // What was typed before it was closed stays in sight.
+    const std::string draft = prompt_.Text();
+    return PromptButton("##open", "robot", draft.empty() ? HintFor(screen) : draft.substr(0, draft.find('\n')), room.x - tokens::SpaceMd * 2);
+}
+
+DockPanel AiChatPanel(ChatPanel& chat, std::function<AgentView()> view, std::function<void()> open) {
+    return {
+        .id = kChatPanel,
+        .title = Word("ai.title"),
+        .at_first = {DockPlace::Bottom, false},
+        .moves = true,
+        .render = [&chat, view] { chat.Render(view()); },
+        .tools = [&chat](const BarArea& bar) { chat.RenderTools(bar); },
+        .line = [&chat, view, open = std::move(open)] { if (chat.RenderLine(view().screen)) open(); },
+        .has_keys = [&chat] { return chat.HasKeyFocus(); },
+    };
+}
+
+}  // namespace boron::studio

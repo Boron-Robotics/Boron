@@ -57,6 +57,7 @@ ImFont* ResolveFont(TextVariant variant) noexcept;
 ImVec4 ResolveTextColor(TextTone tone) noexcept;
 std::string ToUppercaseAscii(std::string_view text);
 ImVec2 MeasureText(TextVariant variant, std::string_view text);
+float FontHeight(TextVariant variant);  // on the screen, as the fonts themselves are sharper than that
 
 // Reusable <Text> primitives (React-style)
 void Text(TextVariant variant, TextTone tone, std::string_view text);

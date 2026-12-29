@@ -95,6 +95,55 @@
     "scene": "3D Viewport",
     "blueprint": "NN Blueprint"
   },
+  "dock": {"bottom": "Bottom", "side": "Side", "full": "Full", "hide": "Hide"},
+  "ai": {
+    "title": "AI Chat",
+    "ask": "Ask AI",
+    "ask_tip": "Open or close the AI chat (Cmd/Ctrl+L)",
+    "welcome": "Ask about what you see, or say what you want to change. You can also start with one of these:",
+    "sees": "AI sees",
+    "selected": {"one": "{count} selected", "other": "{count} selected"},
+    "score": "Score {score}",
+    "send": "Send",
+    "send_tip": "Enter sends, Shift+Enter starts a new line",
+    "stop": "Stop",
+    "thinking": "Thinking...",
+    "new": "New Chat",
+    "new_tip": "Clear this conversation and start over",
+    "hint": {
+      "scene": "Ask AI about your robot and its world",
+      "blueprint": "Ask AI about this network",
+      "preview": "Ask AI about what the robot is doing",
+      "train": "Ask AI about this training"
+    },
+    "idea": {
+      "scene_explain": "Explain what I selected",
+      "scene_missing": "Is my robot missing something?",
+      "scene_next": "What should I do next?",
+      "blueprint_explain": "Explain this network",
+      "blueprint_size": "Is it large enough?",
+      "blueprint_unused": "Is anything not connected?",
+      "preview_explain": "What am I looking at?",
+      "preview_wrong": "Why does it fall over?",
+      "preview_try": "What should I try here?",
+      "train_explain": "Is it still getting better?",
+      "train_better": "How can it learn faster?",
+      "train_long": "How long will it take?"
+    },
+    "change": {"done": "Done", "undone": "Undone", "suggested": "Suggested", "applied": "Applied", "apply": "Apply"},
+    "sample": {
+      "chip": "Sample answers",
+      "tip": "No AI is connected yet. The answers are made up and change nothing, so you can try the chat.",
+      "scene": "This is a sample answer. A real one would look at the part you selected and tell you what it does and what may be wrong with it.\n\nFor example: the engine sits far in front of the center of mass, so the robot tips over as soon as it pushes. Moving it back makes it easier to control, and a second one on the other side keeps it straight.",
+      "scene_change": "Moved Engine 1 back by 0.4 m",
+      "scene_second": "Added Engine 2 on the other side",
+      "blueprint": "This is a sample answer. A real one would read your network and tell you what each part of it is for.\n\nFor example: two layers with 64 outputs are enough for a robot with this many sensors. The height sensor is not connected, so the network cannot know how high it is.",
+      "blueprint_change": "Connected Height to the first layer",
+      "preview": "This is a sample answer. A real one would watch the robot with you.\n\nFor example: it brakes late to save power, and corrects its tilt with the small thrusters. Play it at 0.25x to see them work.",
+      "train": "This is a sample answer. A real one would read the scores and tell you how the training is going.\n\nFor example: the score still rises, but slowly. Most tries end because the robot touches down too fast, so a stronger reward for being gentle may help.",
+      "train_change": "Raise the crash penalty from 10 to 20"
+    }
+  },
   "status": {
     "rig_value": "{engines} eng, {sensors} sens",
     "unsaved_copy": "Unsaved, copy from {time}",

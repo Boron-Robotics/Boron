@@ -1,12 +1,15 @@
 #pragma once
 
+#include "studio/dock/panel_place.h"
 #include "studio/python_setup.h"
 
 #include <array>
 #include <cstdint>
 #include <filesystem>
+#include <map>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace boron::studio {
@@ -81,6 +84,11 @@ public:
 
     float ContentBrowserHeight() const noexcept { return content_browser_height_; }
     void SetContentBrowserHeight(float height);
+    float SidePanelWidth() const noexcept { return side_panel_width_; }
+    void SetSidePanelWidth(float width);
+    // Where the user left a panel of the project window. Nothing for one that was never moved, opened or closed.
+    std::optional<PanelPlace> PanelAt(std::string_view id) const;
+    void SetPanelAt(std::string_view id, PanelPlace place);
     float HierarchyWidth() const noexcept { return hierarchy_width_; }
     void SetHierarchyWidth(float width);
 
@@ -106,6 +114,8 @@ private:
     std::string default_projects_dir_;
     float content_browser_height_ = 220.0f;
     float hierarchy_width_ = 225.0f;
+    float side_panel_width_ = 400.0f;
+    std::map<std::string, PanelPlace, std::less<>> panels_;
     int train_views_ = 4;
     int autosave_seconds_ = 60;
     std::vector<RecentProjectEntry> recent_projects_;

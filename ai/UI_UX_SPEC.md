@@ -50,6 +50,7 @@ These apply to every screen, panel and dialog in `studio/`:
 | **Project Hub** | `#screen-hub`, `.hub-sidebar`, `.hub-nav`, `.filter-bar`, `.proj-grid`, `.proj-card`, `.proj-dashed` | `studio/panels/welcome_panel.h` |
 | **Edit Mode** | `#screen-edit`, `.hierarchy`, `.dock-tab-bar`, `.vp-hud`, `.float-tools`, `.inspector`, `.mask-row` | `studio/panels/hierarchy_panel.h`, `studio/panels/scene_panels.h`, `studio/view/viewport.h` |
 | **Content Browser** (in Edit Mode) | `#cb-dock`, `.cb-tree`, `.cb-toolbar`, `.cb-crumbs`, `.cb-grid`, `.cb-tile`, `.cb-table` | `studio/panels/content_browser.h` |
+| **AI Chat** (every screen of a project) | `#ai-chat`, `#ai-line`, `.ai-bubble`, `.ai-change`, `.ai-prompt` | `studio/panels/chat_panel.h`, `studio/dock/panel_dock.h` |
 | **NN Blueprint** (center tab in Edit Mode) | `#view-blueprint`, `.bp-bar`, `.bp-canvas`, `.bp-group`, `.bp-node`, `.pin-row` | `studio/panels/blueprint_panel.h` (groups, custom code and compiling are planned) |
 | **Preview Mode** | `#screen-preview`, `.mini-bp` | `studio/panels/preview_panel.h`, `studio/preview.h` (the mini Blueprint is planned) |
 | **Train Mode** | `#screen-train`, `.watch-bar`, `.watch-grid`, `.watch-view`, `.playback`, `.train-right` | `studio/panels/train_panel.h`, `studio/panels/watch_view.h` |
@@ -187,7 +188,10 @@ All Studio views assemble exclusively from these tested building blocks:
      * To add one, copy its SVG there and call `ui::DrawIcon(dl, "file-name", center, size, color)`. To swap an asset's icon, change `ui::AssetIconName`.
      * Icons take their colour from the design tokens and are sharp up to `ui::kIconSize` (26 px).
      * The viewport tools (`M`, `R`, `S`...) and arrow buttons still use letters and should move to Tabler later. The design HTML files show the same icons.
-   * `ui::HorizontalSplitter(...)` / `ui::VerticalSplitter(...)` — `.cb-splitter` / `.side-splitter`: drag bar that resizes a bottom panel or one at the left; double-click restores the default size.
+   * `ui::HorizontalSplitter(...)` / `ui::VerticalSplitter(...)` — `.cb-splitter` / `.side-splitter`: drag bar that resizes a bottom panel or one at its left or right; double-click restores the default size.
+   * `PanelDock` (`studio/dock/panel_dock.h`) — holds panels as tabs at the bottom, at the side or over the whole screen, and remembers where. A new panel goes in there and never makes its own place.
+   * `ui::PromptField` (`prompt_field.h`) — `.ai-prompt`: a text field of up to six lines that wraps. `Enter` sends, `Shift+Enter` starts a new line, `Esc` leaves it and keeps the text.
+   * `ui::UserBubble(id, text)`, `ui::ChangeRow(id, props)`, `ui::PromptButton(id, icon, hint, width)` (`chat.h`) — `.ai-bubble`, `.ai-change` and `#ai-line`: a message of the user, one change with its state and `Undo` or `Apply`, and the line that opens the chat.
    * `ui::BlueprintNode(props, on_pin)` — `.bp-node` with coloured header and pin rows, and a red mark when it has a problem. It knows nothing about the canvas library, so the Preview mini-blueprint can use it too.
    * `ui::LinePlot(id, values, props)` — values over time, newest on the right. The scale grows to fit.
    * `ui::PolarScope(id, points, range_label)` — a sensor's surroundings from above, ahead is up.
@@ -204,7 +208,7 @@ All Studio views assemble exclusively from these tested building blocks:
 ## 4. Screen Workflows, Precision Rigging & Blueprint Feature Catalog
 
 ### A. Screens (product UI)
-1. **App shell:** Native window title (`Boron — <project> [<folder>]`), then one bar with the logo, `File` / `Edit` / `View` / `Simulation` / `Help` menus, centered `EDIT` / `PREVIEW` / `TRAIN` pills and the hardware readout. `View` switches between `3D Viewport` and `NN Blueprint`, toggles the `Content Browser`, and has `Reset Layout`. The status bar shows project, physics, trainer, reward, episode, crashes and success rate.
+1. **App shell:** Native window title (`Boron — <project> [<folder>]`), then one bar with the logo, `File` / `Edit` / `View` / `Simulation` / `Help` menus, centered `EDIT` / `PREVIEW` / `TRAIN` pills and the hardware readout. `View` switches between `3D Viewport` and `NN Blueprint`, toggles the `Content Browser` and the `AI Chat`, and has `Reset Layout`. `Ask AI` at the right end opens and closes the AI chat. The status bar shows project, physics, trainer, reward, episode, crashes and success rate.
 2. **Project Hub (`#screen-hub`):** Sidebar (`Recent Projects`, `Starter Templates`, `Settings`; `+ New Project`, `Open Folder...`, `Import .brn Package`), recent project cards that wrap to the window (`All | Local | Imported` filter + search), dashed `+ Create New Project` and `Import .brn Project` tiles, each on its own page: `Starter Templates` shows only the templates (`Aerial RC Flight`, `Ground Rover Maze`, `Rocket Landing`, `Walking Duck`, `Robot Arm`), with the same card and a `Starter` stamp. A new template needs one line in `kStarterTemplates`.
    * **`Create New 1-Scene Project`** (`#new-modal`): name, folder and the starters as `ChoiceButtons`. None is chosen at first, except after a click on a card in `Starter Templates`. Without one the project is flat ground with a start and a goal; there is no `Blank` starter. The suggested name follows the choice until the user types one.
    * **Settings, `Autosave` card:** how often unsaved changes are copied: `Off`, `Every 30 Seconds`, `Every Minute` (at first) or `Every 5 Minutes`.
@@ -301,7 +305,7 @@ All Studio views assemble exclusively from these tested building blocks:
    * **Problems:** the node gets a red border and a `!` mark, wires into it turn red, and the Inspector explains it. The bar shows how many there are. Clicking that count or `Validate Graph` goes to the first one.
    * **Auto-Layout** lines the nodes up in columns along the wires; nodes without wires go in a row below.
    * Every change is one undo step.
-   * The Hierarchy and Inspector stay visible in both tabs; the Content Browser is only under the 3D Viewport.
+   * The Hierarchy and Inspector stay visible in both tabs; the Content Browser is only under the 3D Viewport, the AI chat under both.
    * Delete and the Inspector follow whatever was clicked last, a node or something in the scene, and only that is highlighted. Leaving the tab ends the node selection.
    * Clicking `State & Sensors` lists everything the robot offers in the Inspector, grouped by source, with a checkbox each.
    * Right-drag pans, scroll zooms (50–180%), left-drag on empty space selects several nodes. Dragged nodes snap in 16 px steps; hold Alt to move freely.
@@ -353,6 +357,16 @@ All Studio views assemble exclusively from these tested building blocks:
    * Small differences do not make a row `Different`: a place that moved by at most 10 % of the longest side of the robot, and how often a sensor measures. They are only in the tooltip.
    * `Connect` needs every row filled and none blocked.
    * Below the rows is the summary, and what is different about the whole robot: its weight, the decisions per second, engines that the brain does not know.
+11. **AI Chat (`#ai-chat`):** Help about what is open, on every screen of a project. Not on the Project Hub.
+   * **Closed**, it is one line below the view, such as `Ask AI about this network`. A click on it, `Ask AI` in the top bar or `Cmd/Ctrl+L` opens it, ready to type. A text that was not sent yet stays, also in that line.
+   * **`Bottom`** is below the view, as a tab beside the Content Browser in the 3D Viewport. **`Side`** is a column at the right edge, as wide as half the window at most; in a small window it covers the Inspector. **`Full`** covers the screen and its side panels; going to another screen ends it. `Hide` closes it.
+   * Moving it keeps the conversation. The place and size are remembered, but a project never opens with `Full`.
+   * Text is at most `tokens::ReadingWidth` wide. After a question, the view goes to that question, so the answer reads from its start.
+   * `AI sees` shows what goes along with a question: the screen, what is selected, the state and score of a training. The hint and the three ideas to start with depend on the screen.
+   * Everything it changed is one row with `Undo`. During a training it only suggests, with `Apply`.
+   * `Stop` takes the place of `Send` while it thinks. `New Chat` starts over. Right-click on a message copies it.
+   * `Sample answers` in amber says that no AI is connected yet. It goes away with the first real one.
+   * Keys typed there never act on the scene.
 
 ### Known differences between the design files and the rest of the plan
 These are not decided. Keep the plan as written until they are.

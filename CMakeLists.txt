@@ -445,6 +445,8 @@ add_library(studio_ui STATIC
     studio/ui/typography.cpp
     studio/ui/icons.cpp
     studio/ui/components.cpp
+    studio/ui/chat.cpp
+    studio/ui/prompt_field.cpp
 )
 
 target_include_directories(studio_ui
@@ -467,6 +469,15 @@ if(MSVC)
 else()
     target_compile_options(studio_ui PRIVATE -Wall -Wextra -Wpedantic)
 endif()
+
+# The chat with an AI, and the dock that holds it and other panels.
+set(BORON_CHAT_AND_DOCK
+    studio/dock/panel_dock.cpp
+    studio/agent/agent_view.cpp
+    studio/agent/conversation.cpp
+    studio/agent/sample_agent.cpp
+    studio/panels/chat_panel.cpp
+)
 
 # What the studio shows of every sensor, engine, trigger and shape. What they do is in core/components.
 set(BORON_COMPONENT_LOOKS
@@ -531,6 +542,7 @@ add_executable(boron_studio
     studio/serializer.cpp
     ${BORON_STARTERS}
     ${BORON_COMPONENT_LOOKS}
+    ${BORON_CHAT_AND_DOCK}
     ${BORON_TERRAIN_EDITOR}
     studio/package.cpp
     studio/panels/welcome_panel.cpp
@@ -701,6 +713,8 @@ if(BUILD_TESTING)
         tests/test_component_kinds.cpp
         tests/test_terrain.cpp
         tests/test_content_browser.cpp
+        tests/test_dock.cpp
+        tests/test_chat.cpp
         tests/test_starters.cpp
         tests/test_way_map.cpp
         tests/test_settings_help.cpp
@@ -708,6 +722,7 @@ if(BUILD_TESTING)
         studio/serializer.cpp
         ${BORON_STARTERS}
     ${BORON_COMPONENT_LOOKS}
+    ${BORON_CHAT_AND_DOCK}
     ${BORON_TERRAIN_EDITOR}
         studio/package.cpp
         studio/panels/welcome_panel.cpp

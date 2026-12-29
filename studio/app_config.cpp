@@ -188,6 +188,17 @@ bool AppConfigManager::Load() {
 
     if (const auto it = j.find("hierarchy_width"); it != j.end() && it->is_number()) hierarchy_width_ = std::clamp(it->get<float>(), 50.0f, 4000.0f);
 
+    if (const auto it = j.find("side_panel_width"); it != j.end() && it->is_number()) side_panel_width_ = std::clamp(it->get<float>(), 50.0f, 4000.0f);
+
+    panels_.clear();
+    if (const auto it = j.find("panels"); it != j.end() && it->is_object()) {
+        for (const auto& [id, panel] : it->items()) {
+            if (!panel.is_object() || !panel.contains("place") || !panel["place"].is_number_unsigned() || !panel.contains("open") || !panel["open"].is_boolean()) continue;
+            const unsigned place = panel["place"].get<unsigned>();
+            if (place <= static_cast<unsigned>(DockPlace::Full)) panels_[id] = {static_cast<DockPlace>(place), panel["open"].get<bool>()};
+        }
+    }
+
     if (const auto it = j.find("autosave_seconds"); it != j.end() && it->is_number_integer()) {
         const int seconds = it->get<int>();
         if (std::find(kAutosaveChoices.begin(), kAutosaveChoices.end(), seconds) != kAutosaveChoices.end()) autosave_seconds_ = seconds;
@@ -235,6 +246,9 @@ bool AppConfigManager::Save() const {
     j["python_paths"] = python_.added;
     j["content_browser_height"] = content_browser_height_;
     j["hierarchy_width"] = hierarchy_width_;
+    j["side_panel_width"] = side_panel_width_;
+    j["panels"] = nlohmann::json::object();
+    for (const auto& [id, panel] : panels_) j["panels"][id] = {{"place", static_cast<unsigned>(panel.place)}, {"open", panel.open}};
     j["train_views"] = train_views_;
     j["autosave_seconds"] = autosave_seconds_;
 
@@ -389,6 +403,23 @@ void AppConfigManager::SetContentBrowserHeight(float height) {
 void AppConfigManager::SetHierarchyWidth(float width) {
     if (width == hierarchy_width_) return;
     hierarchy_width_ = width;
+    Save();
+}
+
+void AppConfigManager::SetSidePanelWidth(float width) {
+    if (width == side_panel_width_) return;
+    side_panel_width_ = width;
+    Save();
+}
+
+std::optional<PanelPlace> AppConfigManager::PanelAt(std::string_view id) const {
+    const auto it = panels_.find(id);
+    return it == panels_.end() ? std::nullopt : std::optional(it->second);
+}
+
+void AppConfigManager::SetPanelAt(std::string_view id, PanelPlace place) {
+    if (PanelAt(id) == place) return;
+    panels_.insert_or_assign(std::string(id), place);
     Save();
 }
 

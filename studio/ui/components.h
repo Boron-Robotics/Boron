@@ -116,7 +116,8 @@ enum class StudioMode : uint8_t {
 bool ModePills(const char* id, StudioMode* active_mode);
 bool FilterPills(const char* id, std::span<const std::string_view> labels, int* active_index, const LabelLimit& limit = {});
 // Tabs on the top edge of a panel (.dock-tab-bar). Fills the width.
-bool DockTabs(const char* id, std::span<const std::string_view> labels, int* active_index);
+// `end` becomes where the last tab ends (x), for buttons after it.
+bool DockTabs(const char* id, std::span<const std::string_view> labels, int* active_index, float* end = nullptr);
 bool GeomGroupMaskRow(const char* id, uint32_t* mask_bits, int bit_count = 5, float total_width = 0.0f);
 
 // ============================================================================
@@ -410,8 +411,9 @@ int Breadcrumbs(const char* id, std::span<const std::string> parts, float height
 // `default_height`. Done is returned once per change, when the mouse is released.
 enum class SplitterEvent : uint8_t { None, Dragging, Done };
 SplitterEvent HorizontalSplitter(const char* id, float width, float* height, float min_height, float max_height, float default_height);
-// The same on the right edge of a panel at the left. Dragging right grows `*width`.
-SplitterEvent VerticalSplitter(const char* id, float height, float* width, float min_width, float max_width, float default_width);
+// The same between two panels side by side. `resized` is on which side of the bar the panel with `*width` is.
+enum class PanelSide : uint8_t { Left, Right };
+SplitterEvent VerticalSplitter(const char* id, float height, float* width, float min_width, float max_width, float default_width, PanelSide resized = PanelSide::Left);
 
 // A line of values over time, newest on the right, over the full width. The scale grows to fit and always
 // includes `lowest` and `highest`. `capacity` is how many values fill the width.

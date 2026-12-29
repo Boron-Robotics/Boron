@@ -96,6 +96,10 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   │   ├── icons.h/.cpp          # Draws the Tabler SVG icons in `assets/icons/`
 │   │   ├── theme.h/.cpp          # Applies tokens & UE4 Slate metrics to ImGuiStyle
 │   │   └── components.h/.cpp     # Reusable widgets: UE4 Bevel Buttons, ModePills, FilterPills, Chips, CardBox, PanelHeader, PropertyRows, MaskRow, TreeRow, AssetTile, FolderTreeRow, Breadcrumbs, HorizontalSplitter, VerticalSplitter, Modal, ScrubberTrack, Toast
+│   │   ├── chat.h/.cpp           # What a chat is drawn with: UserBubble, ChangeRow, PromptButton
+│   │   ├── prompt_field.h/.cpp   # PromptField: a text field of several lines that wraps, grows, and sends with Enter
+│   ├── dock/                     # panel_dock.h: where panels are (bottom, side, full), shared by all of them. panel_place.h: what is remembered
+│   ├── agent/                    # The AI chat without its look. agent.h: who answers. conversation.h: what was said. agent_view.h: what the AI is told about the screen. sample_agent.h: made-up answers until an AI is connected
 │   ├── shaders/                  # Embedded header shaders (MSL for macOS Metal + SPIR-V bytecode for Linux/Win Vulkan)
 │   ├── autosave.h                # Safety copy of unsaved changes, in Boron's own folder: two copies in turn, a lock per open project
 │   ├── components/               # What the studio shows of every kind, one file per sensor and engine: icon, texts, Inspector rows, drawing
@@ -113,6 +117,7 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │       ├── hierarchy_panel.h     # `.hierarchy` scene tree: selecting several, search, drag, menus, eye and lock, warnings, and duplicate / paste / group on the selection
 │       ├── scene_panels.h        # Edit Mode docks: `.inspector` property cards & GeomGroup mask, Settings (instances, Physics/Brain Hz, trainer, Reward Tuner)
 │       ├── content_browser.h     # `#cb-dock`: folder tree, breadcrumbs, search, Grid/List of built-in and project assets
+│       ├── chat_panel.h          # `#ai-chat`: the AI chat, on every screen
 │       ├── model_panel.h         # `#import-modal`: how to add an imported model
 │       ├── export_brain_panel.h  # `Export Brain`: which brain, safe powers, result
 │       ├── export_panel.h        # `#export-modal`: project package, export & reuse
@@ -218,6 +223,7 @@ To add a sensor or an engine:
   * **Aero Surface Tagging:** Any part/wing can toggle an **Aero Surface** modifier (planform area, chord/span directions, lift/drag coefficients) evaluated in `air.h`.
   * **Engineering HUD Overlays:** Live **CoM sphere**, **Aerodynamic Center / Lift vectors**, **Thrust line-of-action rays**, translucent **Sensor FOV cones/rays**, **Collision Proxies**, **Wind Streaks**, and reward-colored **Flight Trails**.
 * **Content Browser (`content_browser.h`):** Folder-based asset panel docked under the 3D view. Built-in engines, sensors, triggers, parts and collision proxies are grouped by folder beside the project's own models and checkpoints. Double-click or drag to add. See `ai/UI_UX_SPEC.md`.
+* **Dock (`dock/panel_dock.h`):** Holds panels as tabs below the view, in a column at the right edge, or over the whole screen. Panels know nothing about each other or the dock's places. To add one, write its panel with a function that returns a `DockPanel` (see `AiChatPanel` in `chat_panel.cpp`) and add one `dock_.Add(...)` line in `StudioWorkspace`.
 * **Right-Dock Sibling Tabs (`[ <Name> Details ]` & `[ Project Settings ]`):**
   * `<Name> Details` inspects the currently selected entity and is named after it.
   * `Project Settings` is the same whatever is selected. It provides direct, zero-popup control over:
@@ -256,7 +262,11 @@ To add a sensor or an engine:
 * **Tier 2 — Vectorized Custom Python Reward Hook:** Optional `ImGuiColorTextEdit` script defining `custom_reward(state: dict[str, Tensor], actions: Tensor, base_reward: Tensor) -> Tensor`, evaluated once per `Brain Hz` step across `[N, ...]` tensors, validated on Apply, and serving as the exact hook Phase 2's LLM Supervisor writes into.
 * **Telemetry & Visual Debugging:** curves of score, goals, exploration and value loss; **watching** 1 to 8 robots side by side, by ID or as the best and worst of the last 100 episodes, as replays of whole episodes. Planned: action saturation histograms and a floating **2D Polar Radar Scope**.
 
-### F. Frontier LLM Supervisor (Phase 2 — `llm_panel.h`)
+### F. AI Chat (`agent/`, `chat_panel.h`)
+* **State:** only the chat itself. No AI is connected and nothing is changed in the project: `SampleAgent` gives made-up answers, and the chat says so. How people connect their AI, and the tools that it uses on the project, are not decided.
+* To connect one, write another `Agent` (`agent.h`): `Ask` with the question and an `AgentView`, `Poll` for the answer, `Set` to undo or apply one of its changes. Then give it to the `ChatPanel` in `StudioWorkspace` and delete `sample_agent.*` with its `ai.sample` texts.
+
+### G. Frontier LLM Supervisor (Phase 2)
 * Operates outside the real-time loop via user BYO-API keys to write Tier-2 Python rewards from natural language, reflect on post-run crash/reward telemetry, and orchestrate progressive curriculum ramps.
 
 ---

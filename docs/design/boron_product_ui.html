@@ -707,6 +707,33 @@
   .side-splitter::after { content: ""; position: absolute; top: 50%; left: 2px; height: 34px; width: 2px; margin-top: -17px; background: var(--border); }
   .side-splitter:hover::after { background: var(--accent); }
   .cb-splitter.hidden { display: none; }
+
+  /* ==================== AI CHAT ==================== */
+  .ai-tab { display: none; }
+  .ai-tab.show { display: inline-block; }
+  #ai-line { height: 38px; flex-shrink: 0; padding: 5px 10px; background: var(--bg-panel); border-top: 1px solid var(--border); }
+  .ai-open { width: 100%; height: 27px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: var(--bg-void); border: 1px solid var(--border); border-radius: 3px; color: var(--text-secondary); font: inherit; font-size: 12px; cursor: pointer; }
+  .ai-open:hover { border-color: var(--accent); color: var(--text-primary); }
+  #ai-chat { background: var(--bg-void); display: flex; flex-direction: column; min-width: 0; min-height: 0; flex-shrink: 0; }
+  #ai-chat.bottom { height: 260px; border-top: 1px solid var(--border); }
+  #ai-chat.side { width: 400px; max-width: 50%; border-left: 1px solid var(--border); }
+  #ai-chat.full { position: absolute; inset: 0; z-index: 20; }
+  .ai-bar { display: flex; align-items: center; gap: 6px; padding: 4px 8px 0; background: var(--bg-panel); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .ai-bar .filter-bar { margin: 0 0 4px auto; }
+  .ai-bar .btn { margin-bottom: 4px; }
+  .ai-msgs { flex: 1; overflow-y: auto; padding: 10px 16px; min-height: 0; }
+  .ai-col { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; font-size: 12.5px; line-height: 1.5; }
+  .ai-bubble { align-self: flex-end; max-width: 85%; padding: 8px 12px; background: var(--bg-hover); border-radius: 6px; white-space: pre-wrap; }
+  .ai-text { white-space: pre-line; }
+  .ai-change { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 3px; }
+  .ai-change .btn { margin-left: auto; }
+  .ai-foot { background: var(--bg-panel); padding: 8px 16px; flex-shrink: 0; }
+  .ai-foot > div { max-width: 760px; margin: 0 auto; }
+  .ai-sees { display: flex; align-items: center; gap: 4px; margin-bottom: 6px !important; font-size: 11px; color: var(--text-secondary); }
+  .ai-sees .chip:last-child { margin-left: auto; }
+  .ai-send { display: flex; align-items: flex-end; gap: 8px; }
+  .ai-prompt { flex: 1; resize: none; min-height: 28px; max-height: 112px; padding: 5px 8px; font: inherit; font-size: 12.5px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 3px; color: var(--text-primary); }
+  .ai-ideas { display: flex; flex-wrap: wrap; gap: 8px; }
   .ctx-menu { position: fixed; z-index: 60; min-width: 120px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 3px; padding: 4px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5); }
   #bp-add { position: fixed; z-index: 60; display: none; }
   #bp-add.open { display: block; }
@@ -769,6 +796,7 @@
         <div class="menu-item" onclick="setAppMode('edit'); setCenterTab('viewport')"><span>3D Viewport</span></div>
         <div class="menu-item" onclick="setAppMode('edit'); setCenterTab('blueprint')"><span>NN Blueprint</span></div>
         <div class="menu-item" onclick="toggleContentBrowser()"><span><span class="menu-check" id="chk-cb">&#10003;</span>Content Browser</span></div>
+        <div class="menu-item" onclick="toggleAi()"><span><span class="menu-check" id="chk-ai">&nbsp;</span>AI Chat</span><span class="sc">Cmd/Ctrl+L</span></div>
         <div class="menu-item" onclick="setAppMode('train')"><span>Training Telemetry</span></div>
         <div class="menu-item" onclick="setAppMode('preview')"><span>2D Polar Radar Scope</span></div>
         <div class="menu-sep"></div>
@@ -822,6 +850,7 @@
     </div></div>
   </div>
   <div class="hw-readout" id="hw-readout">MuJoCo: Offline | metal | 118 FPS</div>
+  <button class="btn btn-sm" id="btn-ai" style="margin:0 8px;" title="Open or close the AI chat (Cmd/Ctrl+L)" onclick="toggleAi()">Ask AI</button>
 </div>
 
 <!-- APP SHELL -->
@@ -869,7 +898,8 @@
           <div class="cb-dock" id="cb-dock">
             <div class="panel-hdr">
               <div style="display:flex;align-items:center;gap:8px;">
-                <span>Content Browser</span>
+                <button class="dock-tab active">Content Browser</button>
+                <button class="dock-tab ai-tab" id="cb-ai-tab" onclick="showAi(true)">AI Chat</button>
                 <button class="btn btn-sm btn-primary" title="Import a .glb, .gltf, .obj or .stl model into this project" onclick="importModel()">+ Import...</button>
                 <button class="btn btn-sm" onclick="toast('Saved all modified assets')">Save All</button>
               </div>
@@ -1221,6 +1251,26 @@
   </div>
 
   <!-- BOTTOM STATUS BAR -->
+  <!-- AI CHAT: one panel, moved by placeAi() to where it is shown -->
+  <div id="ai-line"><button class="ai-open" onclick="toggleAi()"><span id="ai-line-icon" style="display:flex;"></span><span id="ai-line-hint"></span></button></div>
+  <div id="ai-chat" class="bottom">
+    <div class="ai-bar">
+      <button class="dock-tab ai-cb-tab" onclick="showAi(false)">Content Browser</button>
+      <button class="dock-tab active">AI Chat</button>
+      <button class="btn btn-sm" id="ai-new" onclick="aiSaid=[]; renderAi()">New Chat</button>
+      <div class="filter-bar" id="ai-places">
+        <button class="filter-pill" onclick="moveAi('bottom')">Bottom</button>
+        <button class="filter-pill" onclick="moveAi('side')">Side</button>
+        <button class="filter-pill" onclick="moveAi('full')">Full</button>
+      </div>
+      <button class="btn btn-sm" onclick="toggleAi()">Hide</button>
+    </div>
+    <div class="ai-msgs" id="ai-msgs"></div>
+    <div class="ai-foot">
+      <div class="ai-sees" id="ai-sees"></div>
+      <div class="ai-send"><textarea class="ai-prompt" id="ai-prompt" rows="1" onkeydown="aiKey(event)"></textarea><button class="btn btn-primary" onclick="sendAi()">Send</button></div>
+    </div>
+  </div>
   <div id="status-bar">
     <span>Project: <strong id="sb-proj">Forest_RC_Plane</strong></span>
     <span>Physics: <strong>C++ libmujoco 4.2</strong></span>
@@ -2186,6 +2236,8 @@ function setAppMode(mode) {
     hw.textContent = 'MuJoCo: Offline | metal | 118 FPS';
   }
   updateTitleBar();
+  if (aiPlace === 'full') aiPlace = aiBack;
+  placeAi();
 }
 
 function openHub() { setAppMode('hub'); }
@@ -2200,21 +2252,22 @@ function setCenterTab(tab) {
   document.getElementById('view-blueprint').classList.toggle('active', tab === 'blueprint');
   if (tab === 'blueprint') { bpReset(); renderBp(); }
   else { if (bpSel) selectHierarchy('doppler'); drawEditCanvas(); }
+  if (aiPlace === 'full') aiPlace = aiBack;
+  placeAi();
 }
 
 function toggleContentBrowser() {
   closeMenus();
   cbVisible = !cbVisible;
-  document.getElementById('cb-dock').classList.toggle('hidden', !cbVisible);
-  document.getElementById('cb-splitter').classList.toggle('hidden', !cbVisible);
+  aiFront = !cbVisible;
   document.getElementById('chk-cb').innerHTML = cbVisible ? '&#10003;' : '&nbsp;';
-  drawEditCanvas();
+  placeAi();
 }
 
 function resetLayout() {
   cbVisible = true;
-  document.getElementById('cb-dock').classList.remove('hidden');
-  document.getElementById('cb-splitter').classList.remove('hidden');
+  aiOpen = false;
+  aiPlace = 'bottom';
   document.getElementById('cb-dock').style.height = '';
   document.getElementById('chk-cb').innerHTML = '&#10003;';
   orbitYaw = 0; panX = 0; panY = 0; zoom = 1.0;
@@ -3220,6 +3273,83 @@ function applyCode() {
 // ===================== HUB =====================
 function setHubFilter(k, btn) { hubFilter = k; btn.parentElement.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active')); btn.classList.add('active'); filterHub(); }
 function filterHub() { const q = document.getElementById('hub-search').value.toLowerCase(); document.querySelectorAll('#hub-grid .proj-card[data-kind]').forEach(c => { c.style.display = ((hubFilter === 'all' || c.dataset.kind === hubFilter) && c.dataset.name.includes(q)) ? 'flex' : 'none'; }); }
+
+// ===================== AI CHAT =====================
+// The answers are samples, as in the app until an AI is connected.
+const AI = {
+  viewport: { sees: '3D Viewport', hint: 'Ask AI about your robot and its world', ideas: ['Explain what I selected', 'Is my robot missing something?', 'What should I do next?'],
+    text: 'This is a sample answer. A real one would look at the part you selected and tell you what it does and what may be wrong with it.\n\nFor example: the engine sits far in front of the center of mass, so the robot tips over as soon as it pushes.', changes: [['Done', 'Moved Engine 1 back by 0.4 m'], ['Done', 'Added Engine 2 on the other side']] },
+  blueprint: { sees: 'NN Blueprint', hint: 'Ask AI about this network', ideas: ['Explain this network', 'Is it large enough?', 'Is anything not connected?'],
+    text: 'This is a sample answer. A real one would read your network and tell you what each part of it is for.', changes: [['Done', 'Connected Height to the first layer']] },
+  preview: { sees: 'Preview Mode', hint: 'Ask AI about what the robot is doing', ideas: ['What am I looking at?', 'Why does it fall over?', 'What should I try here?'],
+    text: 'This is a sample answer. A real one would watch the robot with you.', changes: [] },
+  train: { sees: 'Train Mode', hint: 'Ask AI about this training', ideas: ['Is it still getting better?', 'How can it learn faster?', 'How long will it take?'],
+    text: 'This is a sample answer. A real one would read the scores and tell you how the training is going.', changes: [['Suggested', 'Raise the crash penalty from 10 to 20']] }
+};
+let aiSaid = [], aiOpen = false, aiPlace = 'bottom', aiBack = 'bottom', aiFront = true;
+const aiScreen = () => appMode === 'edit' ? centerTab : appMode;
+const aiEl = id => document.getElementById(id);
+function showAi(front) { aiFront = front; placeAi(); }
+function toggleAi() {
+  closeMenus();
+  if (aiOpen && (aiFront || aiPlace !== 'bottom' || aiScreen() !== 'viewport')) { aiOpen = false; if (aiPlace === 'full') aiPlace = aiBack; }
+  else { aiOpen = aiFront = true; }
+  placeAi();
+  if (aiOpen) aiEl('ai-prompt').focus();
+}
+function moveAi(place) { if (place === 'full' && aiPlace !== 'full') aiBack = aiPlace; aiPlace = place; aiFront = true; placeAi(); }
+function placeAi() {
+  const chat = aiEl('ai-chat'), line = aiEl('ai-line'), on = appMode !== 'hub', scene = aiScreen() === 'viewport';
+  aiEl('btn-ai').style.display = on ? '' : 'none';
+  const screen = document.querySelector('.screen.active');
+  const column = scene ? aiEl('view-viewport') : aiScreen() === 'blueprint' ? aiEl('view-blueprint') : screen.querySelector('.center-col');
+  const tabs = scene && aiOpen && aiPlace === 'bottom', behind = tabs && !aiFront && cbVisible;
+  line.style.display = on && !aiOpen ? '' : 'none';
+  chat.style.display = on && aiOpen && !behind ? '' : 'none';
+  chat.className = aiPlace;
+  if (on) {
+    column.appendChild(line);
+    (aiPlace === 'bottom' ? column : aiPlace === 'side' ? screen : aiEl('workspace')).appendChild(chat);
+  }
+  const showCb = cbVisible && !(tabs && !behind);
+  cbDock.classList.toggle('hidden', !showCb);
+  cbSplit.classList.toggle('hidden', !showCb);
+  aiEl('cb-ai-tab').classList.toggle('show', behind);
+  document.querySelector('.ai-cb-tab').style.display = tabs && cbVisible ? '' : 'none';
+  aiEl('btn-ai').classList.toggle('btn-toggle-on', aiOpen && !behind);
+  aiEl('chk-ai').innerHTML = aiOpen ? '&#10003;' : '&nbsp;';
+  [...aiEl('ai-places').children].forEach((b, i) => b.classList.toggle('active', ['bottom', 'side', 'full'][i] === aiPlace));
+  renderAi();
+  if (appMode === 'edit') drawEditCanvas();
+}
+function renderAi() {
+  if (appMode === 'hub') return;
+  const now = AI[aiScreen()], esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  aiEl('ai-line-icon').innerHTML = icon('robot', '#55A2F6', 16);
+  aiEl('ai-line-hint').textContent = aiEl('ai-prompt').placeholder = now.hint;
+  aiEl('ai-sees').innerHTML = 'AI sees <span class="chip">' + now.sees + '</span><span class="chip chip-amber" title="No AI is connected yet. The answers are made up and change nothing, so you can try the chat.">Sample answers</span>';
+  aiEl('ai-new').style.display = aiSaid.length ? '' : 'none';
+  aiEl('ai-msgs').innerHTML = '<div class="ai-col">' + (aiSaid.length ? aiSaid.map((m, i) => m.mine ? '<div class="ai-bubble">' + esc(m.text) + '</div>' : '<div class="ai-text">' + m.text + '</div>' + m.changes.map((c, k) => {
+    const waits = c[0] === 'Suggested' || c[0] === 'Undone', tone = c[0] === 'Suggested' ? ' chip-amber' : waits ? '' : ' chip-green';
+    return '<div class="ai-change"><span class="chip' + tone + '">' + c[0] + '</span><span>' + c[1] + '</span><button class="btn btn-sm" onclick="toggleAiChange(' + i + ',' + k + ')">' + (c[0] === 'Suggested' ? 'Apply' : waits ? 'Redo' : 'Undo') + '</button></div>';
+  }).join('')).join('') : '<div style="color:var(--text-secondary);">Ask about what you see, or say what you want to change. You can also start with one of these:</div><div class="ai-ideas">' +
+    now.ideas.map(t => '<button class="btn" onclick="askAi(this.textContent)">' + t + '</button>').join('') + '</div>') + '</div>';
+}
+function toggleAiChange(i, k) { const c = aiSaid[i].changes[k]; c[0] = { Done: 'Undone', Undone: 'Done', Suggested: 'Applied', Applied: 'Suggested' }[c[0]]; renderAi(); }
+function askAi(text) {
+  const now = AI[aiScreen()];
+  aiSaid.push({ mine: true, text }, { text: now.text, changes: now.changes.map(c => [...c]) });
+  renderAi();
+  const bubbles = aiEl('ai-msgs').querySelectorAll('.ai-bubble');
+  bubbles[bubbles.length - 1].scrollIntoView({ block: 'start' });
+}
+function sendAi() { const f = aiEl('ai-prompt'), text = f.value.trim(); if (text) askAi(text); f.value = ''; f.style.height = ''; f.focus(); }
+function aiKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAi(); }
+  else if (e.key === 'Escape') e.target.blur();
+  else setTimeout(() => { e.target.style.height = ''; e.target.style.height = e.target.scrollHeight + 'px'; });
+}
+window.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'l' && appMode !== 'hub') { e.preventDefault(); toggleAi(); } });
 
 // ===================== KEYBOARD SHORTCUTS =====================
 window.addEventListener('keydown', e => {

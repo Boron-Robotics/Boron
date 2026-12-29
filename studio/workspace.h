@@ -3,9 +3,11 @@
 #include "studio/app_config.h"
 #include "studio/autosave.h"
 #include "studio/editor.h"
+#include "studio/dock/panel_dock.h"
 #include "studio/file_dialogs.h"
 #include "studio/panels/blueprint_panel.h"
 #include "studio/panels/brain_panel.h"
+#include "studio/panels/chat_panel.h"
 #include "studio/panels/compile_panel.h"
 #include "studio/panels/export_brain_panel.h"
 #include "studio/panels/train_panel.h"
@@ -17,6 +19,7 @@
 #include "studio/preview.h"
 #include "studio/view/viewport.h"
 
+#include <functional>
 #include <string_view>
 
 namespace boron::studio {
@@ -50,6 +53,10 @@ public:
     AddModelDialog& ModelDialog() noexcept { return model_dialog_; }
 
     ContentBrowser& Browser() noexcept { return browser_; }
+    ChatPanel& Chat() noexcept { return chat_; }
+    PanelDock& Panels() noexcept { return dock_; }
+    // Opens the AI chat and starts typing in it, or closes it.
+    void ToggleChat();
     PreviewSession& Preview() noexcept { return preview_; }
     BrainPanel& Brain() noexcept { return brain_; }
     BlueprintPanel& Blueprint() noexcept { return blueprint_; }
@@ -80,7 +87,7 @@ private:
 
     void RenderMenuBar(SDL_Window* window, std::string_view gpu_driver);
     void RenderMenus(SDL_Window* window);
-    void RenderEditMode(SDL_Window* window);
+    void RenderEditMode();
     // Starts, runs or ends the preview to match the mode, and gives Edit Mode its camera back.
     void UpdatePreview();
     void RenderPreviewMode();
@@ -88,7 +95,8 @@ private:
     void RenderPreviewHud(ImVec2 origin, float width);
     // The Hierarchy with the bar that resizes it, and the start of what is beside it. Returns how wide that is.
     float RenderLeft(ImVec2 area);
-    void RenderSceneTab(SDL_Window* window);
+    void OpenChat();
+    void RenderRight(float height, const std::function<void()>& body);
     void RenderInspector();
     void RenderViewport();
     void ExportBrn(SDL_Window* window);
@@ -121,6 +129,9 @@ private:
     bool about_open_ = false;
     int right_tab_ = 0;  // 0 = Details, 1 = Settings
     ContentBrowser browser_;
+    ChatPanel chat_;
+    PanelDock dock_;
+    SDL_Window* window_ = nullptr;  // of the frame that is drawn, for the windows of the system
     BlueprintPanel blueprint_;
     CompilePanel compile_;
     ExportBrainPanel export_brain_;
@@ -128,10 +139,8 @@ private:
     WatchView watch_;
     DevicePanel device_;
     SettingsHelp help_;
-    bool show_browser_ = true;
     float hud_width_ = 400;
     float readout_width_ = 200;
-    float browser_height_;
     float hierarchy_width_;
     bool was_dirty_ = false;
 };

@@ -740,7 +740,7 @@ bool FilterPills(const char* id, std::span<const std::string_view> whole, int* a
     return changed;
 }
 
-bool DockTabs(const char* id, std::span<const std::string_view> labels, int* active_index) {
+bool DockTabs(const char* id, std::span<const std::string_view> labels, int* active_index, float* end) {
     constexpr float kTabH = 25.0f, kPadX = 12.0f;
     const ImVec2 at = ImGui::GetCursorScreenPos();
     const float w = ImGui::GetContentRegionAvail().x, bottom = at.y + tokens::DockTabBarHeight;
@@ -774,6 +774,7 @@ bool DockTabs(const char* id, std::span<const std::string_view> labels, int* act
         }
         x = b.x + 2;
     }
+    if (end) *end = x;
     ImGui::PopID();
     ImGui::SetCursorScreenPos(at);
     ImGui::Dummy(ImVec2(w, tokens::DockTabBarHeight));
@@ -2257,7 +2258,7 @@ int Breadcrumbs(const char* id, std::span<const std::string> parts, float height
 }
 
 namespace {
-// `size` is how large the panel beside the bar is. It grows when the mouse goes towards `grows`: 1 = right, -1 = up.
+// `size` is how large the panel beside the bar is. It grows when the mouse goes towards `grows`: 1 = right, -1 = up or left.
 SplitterEvent SplitterBar(const char* id, ImVec2 bar, bool upright, float grows, float* size, float lowest, float highest, float usual) {
     ImGui::InvisibleButton(id, bar);
     const bool active = ImGui::IsItemActive();
@@ -2297,8 +2298,8 @@ SplitterEvent HorizontalSplitter(const char* id, float width, float* height, flo
     return SplitterBar(id, ImVec2(std::max(1.0f, width), tokens::SplitterHeight), false, -1, height, min_height, max_height, default_height);
 }
 
-SplitterEvent VerticalSplitter(const char* id, float height, float* width, float min_width, float max_width, float default_width) {
-    return SplitterBar(id, ImVec2(tokens::SplitterHeight, std::max(1.0f, height)), true, 1, width, min_width, max_width, default_width);
+SplitterEvent VerticalSplitter(const char* id, float height, float* width, float min_width, float max_width, float default_width, PanelSide resized) {
+    return SplitterBar(id, ImVec2(tokens::SplitterHeight, std::max(1.0f, height)), true, resized == PanelSide::Left ? 1.0f : -1.0f, width, min_width, max_width, default_width);
 }
 
 void LinePlot(const char* id, std::span<const float> values, const LinePlotProps& props) {

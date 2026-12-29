@@ -220,6 +220,17 @@ With a project on the small test disk. Fill the disk with a file (`dd if=/dev/ze
 | 10.3 | C | Press `Esc` in a dialog, also with a list open or a field being edited | Closes the list or ends the editing first, then the dialog |
 | 10.4 | U | The system's own windows: open a folder, pick a file, drop a file on the window | They open, and the choice arrives |
 
+## 11. AI chat
+Only made-up answers until an AI is connected.
+
+| # | Who | Do | Must happen |
+| :--- | :--- | :--- | :--- |
+| 11.1 Q | C | Click the line below the 3D view, type a question of several lines (`Shift+Enter`), send it with `Enter`, `Undo` a change in the answer | Opens beside the Content Browser as a tab, ready to type. The text wraps and the field grows. `Thinking...` with `Stop`, then an answer; the row says `Undone` |
+| 11.2 | C | `Bottom`, `Side` and `Full`, each in 3D Viewport, NN Blueprint, Preview and Train; also in the smallest window | The conversation stays. Nothing overlaps; in the smallest window `Side` covers the Inspector. Hint and `AI sees` follow the screen. Another screen ends `Full` |
+| 11.3 | C | Drag its edge at the bottom and at the side, hide it, close Boron and open the project again | Place and sizes are as before, the Content Browser too |
+| 11.4 | C | Select a part, write something, press `Esc`, then `Delete`; `Cmd/Ctrl+L` twice | The part stays, and so does the text |
+| 11.5 | U | Use it for a while on the side and at the bottom | Easy to read and to reach, never in the way |
+
 ## When something looks wrong
 Write down the starter, the part, the setting with its value, what happened and what should have happened, with a picture. A test with a finding did not pass, even if nothing crashed.
 
@@ -231,6 +242,7 @@ Newest first. Keep the last ten.
 
 | Date | System | Round | Result |
 | :--- | :--- | :--- | :--- |
+| 2026-12-29 | macOS 27 | 11.1 to 11.4 | Passed, in part: seen on every screen at `Bottom` and `Side`, `Full` only in Train; the smallest window only in the 3D Viewport. The height at the bottom, `Undo`, `Esc` and `Delete` were not clicked through (covered by automatic tests). 11.5 is open |
 | 2026-12-28 | macOS 27 | 3.31, 3.32 | Passed, in part: five of the six terrains by double-click on the rover (it starts on the sixth), Undo after three of them. The Inspector buttons were seen, not clicked. Projects of all five starters were made without the dialog; Preview for the plane, the rocket and the duck |
 | 2026-12-28 | macOS 27 | 3.26 to 3.29 | Passed, in part: `Smooth` and `Flatten`, `Turn`, `Detail` 0.05 and opening again were not clicked through (covered by automatic tests, except `Turn`). 3.30 is open |
 | 2026-12-28 | macOS 27 | 1.6, 5.6 to 5.8 | Passed, in part, with the 3D models: projects opened, not made by clicking; Preview without moving a motor. `Train` lists no problems for the three. Nothing was trained |
@@ -240,4 +252,3 @@ Newest first. Keep the last ten.
 | 2026-12-26 | macOS 27 | 1.6, 3.13, 4.0, 5.6 to 5.8 | Passed, in part: 3.13 by looking at one goal of each kind, 4.0 with the arm and without compiling, 5.6 without power, 5.7 only standing, 5.8 with one joint and the fingers. The automatic tests land the rocket, walk the duck and fill the basket by hand-written rules. Nothing was trained |
 | 2026-12-26 | macOS 27 | 1.1 (both starters), 3.9 to 3.11, 4.0, 5.1, 5.4 | Passed. 3.10 with the usual 8 x 8 grid, 3.11 by looking at the servos of the plane, 4.0 without compiling, 5.4 without power and only the ailerons (power and the other flaps in the automatic tests). Nothing was trained |
 | 2026-12-25 | macOS 27 | 1.1, 5.1, 6.3, 6.6, 8.1, 10.3 | Passed, after the fixes for what the run below found. 10.3 with an open list; a field being edited only in the automatic tests |
-| 2026-12-25 | macOS 27 | Quick, 8, 9 | Passed, with 3.1 only for moving (`E` and `R` not run). Also passed: 6.1, 6.7 (with a moved tree). 8 and 9 all passed. Everything else: not run |
