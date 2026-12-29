@@ -40,7 +40,14 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   ├── SAFETY.md                 # Limits and safeguards, and which of them are built
 │   ├── TESTPAD.md                # Tests done by clicking through the real app, before bigger features
 │   └── UI_UX_SPEC.md             # Screen-by-screen UI spec & `studio/ui/` component catalog mapped to docs/design/
+├── agent/                        # What an AI can do in Boron: the library `boron_agent`, which sees only `core/`. No interface, no AI provider
+│   ├── tool.h, tool_list.h       # What a tool is and how its inputs are checked; all of them, and the help about them
+│   ├── tool_runner.h             # Runs the tools of one request on a copy of the project, then puts it in as one undo step
+│   ├── command.h                 # Tools typed by the user: `/scene.add kind=piston on=Body`
+│   ├── project_access.h          # What the tools need from whoever has the project open
+│   └── tools/                    # One file per area: scene, settings, network, training. things.h: finding by name, locks, mirrored pairs
 ├── core/                         # Pure C++20 + libmujoco (ZERO graphics/UI dependencies)
+│   ├── settings/                 # Every setting with its name, unit and limits, used by the Inspector and by the AI's tools
 │   ├── components/               # What every kind of component does, one description per kind (see "Components" below)
 │   │   ├── sensor_kinds.h, sensors/   # One file per sensor: where it looks, what the network reads, what a new one starts with
 │   │   ├── engine_kinds.h, engines/   # One file per engine: whether it moves or turns a part, units, limits, what a new one starts with
@@ -97,9 +104,10 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   │   ├── theme.h/.cpp          # Applies tokens & UE4 Slate metrics to ImGuiStyle
 │   │   └── components.h/.cpp     # Reusable widgets: UE4 Bevel Buttons, ModePills, FilterPills, Chips, CardBox, PanelHeader, PropertyRows, MaskRow, TreeRow, AssetTile, FolderTreeRow, Breadcrumbs, HorizontalSplitter, VerticalSplitter, Modal, ScrubberTrack, Toast
 │   │   ├── chat.h/.cpp           # What a chat is drawn with: UserBubble, ChangeRow, PromptButton
+│   │   ├── rich_text.h/.cpp      # Formatted text: bold, code, headings and lists
 │   │   ├── prompt_field.h/.cpp   # PromptField: a text field of several lines that wraps, grows, and sends with Enter
 │   ├── dock/                     # panel_dock.h: where panels are (bottom, side, full), shared by all of them. panel_place.h: what is remembered
-│   ├── agent/                    # The AI chat without its look. agent.h: who answers. conversation.h: what was said. agent_view.h: what the AI is told about the screen. sample_agent.h: made-up answers until an AI is connected
+│   ├── agent/                    # The AI chat without its look. agent.h: who answers. conversation.h: what was said. agent_view.h: what the AI is told about the screen. tool_agent.h: runs typed tools. editor_access.h: lets the tools work on the open project. sample_agent.h: made-up answers until an AI is connected
 │   ├── shaders/                  # Embedded header shaders (MSL for macOS Metal + SPIR-V bytecode for Linux/Win Vulkan)
 │   ├── autosave.h                # Safety copy of unsaved changes, in Boron's own folder: two copies in turn, a lock per open project
 │   ├── components/               # What the studio shows of every kind, one file per sensor and engine: icon, texts, Inspector rows, drawing
@@ -262,9 +270,15 @@ To add a sensor or an engine:
 * **Tier 2 — Vectorized Custom Python Reward Hook:** Optional `ImGuiColorTextEdit` script defining `custom_reward(state: dict[str, Tensor], actions: Tensor, base_reward: Tensor) -> Tensor`, evaluated once per `Brain Hz` step across `[N, ...]` tensors, validated on Apply, and serving as the exact hook Phase 2's LLM Supervisor writes into.
 * **Telemetry & Visual Debugging:** curves of score, goals, exploration and value loss; **watching** 1 to 8 robots side by side, by ID or as the best and worst of the last 100 episodes, as replays of whole episodes. Planned: action saturation histograms and a floating **2D Polar Radar Scope**.
 
-### F. AI Chat (`agent/`, `chat_panel.h`)
-* **State:** only the chat itself. No AI is connected and nothing is changed in the project: `SampleAgent` gives made-up answers, and the chat says so. How people connect their AI, and the tools that it uses on the project, are not decided.
-* To connect one, write another `Agent` (`agent.h`): `Ask` with the question and an `AgentView`, `Poll` for the answer, `Set` to undo or apply one of its changes. Then give it to the `ChatPanel` in `StudioWorkspace` and delete `sample_agent.*` with its `ai.sample` texts.
+### F. AI Chat and its tools (`agent/`, `studio/agent/`, `chat_panel.h`)
+* **State:** no AI is connected yet, so questions get made-up answers (`SampleAgent`), and the chat says so. The tools work: people can type them, such as `/scene.add kind=piston on=Body`, and `/help` lists them.
+* **Dependencies go one way:** `studio` → `agent` → `core`. Nothing in `agent/` includes interface code or knows an AI provider; a test checks it.
+* **Tools** are in four areas: `scene`, `settings`, `network`, `training`. Each has a name, a text about it, inputs and a function. The text and the inputs are what an AI gets to read, so keep them short and clear. Errors say what is possible instead, so that an AI can correct itself.
+* **One request is one undo step.** `ToolRunner` lets all its tools work on a copy, then puts the result into the project at once. If the project changed in between, the tools run again on the new one, so nothing of the user is lost.
+* **Undo in the chat** only works while the change is the newest one (`Editor::Version()`), so it never takes back what the user did afterwards. `Cmd/Ctrl+Z` works as always, and the chat follows.
+* During a training, changes are only suggested. What is locked cannot be changed. Tools cannot start or stop a training, shape the terrain, import models or touch files.
+* **To add a tool,** write its function and its line in `kTools` of its area in `agent/tools/`, and its texts in `ai_tool` in `assets/text/en.json`. A new setting needs nothing: `settings.list` and `settings.set` use `core/settings/`, like the Inspector.
+* **To connect an AI,** write another `Agent` (`studio/agent/agent.h`): `Ask` with the question and an `AgentView`, `Poll` for the answer, `Set` to undo or apply its changes. It offers `AllTools()` to the AI and runs what comes back with a `ToolRunner`. Any provider should work, with one small translator for each. Then `sample_agent.*` and its `ai.sample` texts can go.
 
 ### G. Frontier LLM Supervisor (Phase 2)
 * Operates outside the real-time loop via user BYO-API keys to write Tier-2 Python rewards from natural language, reflect on post-run crash/reward telemetry, and orchestrate progressive curriculum ramps.

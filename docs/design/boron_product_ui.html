@@ -3286,6 +3286,12 @@ const AI = {
   train: { sees: 'Train Mode', hint: 'Ask AI about this training', ideas: ['Is it still getting better?', 'How can it learn faster?', 'How long will it take?'],
     text: 'This is a sample answer. A real one would read the scores and tell you how the training is going.', changes: [['Suggested', 'Raise the crash penalty from 10 to 20']] }
 };
+// What starts with / runs a tool without an AI. The app has 20 of them; these show what the answers look like.
+const AI_TOOLS = {
+  '/help': { text: 'Type a tool with what it needs, such as <code>/scene.add kind=piston on=Body</code>.\n<b>Scene</b>\n&bull; <code>/scene.list</code> Shows everything in the scene and the robot.\n&bull; <code>/scene.add</code> Adds an object, container, robot, trigger, engine or sensor.\n<b>Settings</b>\n&bull; <code>/settings.set</code> Changes one setting.', changes: [] },
+  '/scene.add': { text: '', changes: [['Done', 'Added Piston to Body']] },
+  '/settings.set': { text: '', changes: [['Done', 'Set Max Force of Main_Engine from 2100 N to 500 N']] }
+};
 let aiSaid = [], aiOpen = false, aiPlace = 'bottom', aiBack = 'bottom', aiFront = true;
 const aiScreen = () => appMode === 'edit' ? centerTab : appMode;
 const aiEl = id => document.getElementById(id);
@@ -3327,17 +3333,20 @@ function renderAi() {
   const now = AI[aiScreen()], esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   aiEl('ai-line-icon').innerHTML = icon('robot', '#55A2F6', 16);
   aiEl('ai-line-hint').textContent = aiEl('ai-prompt').placeholder = now.hint;
-  aiEl('ai-sees').innerHTML = 'AI sees <span class="chip">' + now.sees + '</span><span class="chip chip-amber" title="No AI is connected yet. The answers are made up and change nothing, so you can try the chat.">Sample answers</span>';
+  aiEl('ai-sees').innerHTML = 'AI sees <span class="chip">' + now.sees + '</span><span class="chip chip-amber" title="No AI is connected yet. The answers are made up and change nothing. What you type with a / really works: /help lists it.">Sample answers</span>';
   aiEl('ai-new').style.display = aiSaid.length ? '' : 'none';
-  aiEl('ai-msgs').innerHTML = '<div class="ai-col">' + (aiSaid.length ? aiSaid.map((m, i) => m.mine ? '<div class="ai-bubble">' + esc(m.text) + '</div>' : '<div class="ai-text">' + m.text + '</div>' + m.changes.map((c, k) => {
+  aiEl('ai-msgs').innerHTML = '<div class="ai-col">' + (aiSaid.length ? aiSaid.map((m, i) => m.mine ? '<div class="ai-bubble">' + esc(m.text) + '</div>' : (m.text ? '<div class="ai-text">' + m.text + '</div>' : '') + m.changes.map((c, k) => {
+    // One button for all changes of an answer, on the last one. It is off once a later answer changed something.
     const waits = c[0] === 'Suggested' || c[0] === 'Undone', tone = c[0] === 'Suggested' ? ' chip-amber' : waits ? '' : ' chip-green';
-    return '<div class="ai-change"><span class="chip' + tone + '">' + c[0] + '</span><span>' + c[1] + '</span><button class="btn btn-sm" onclick="toggleAiChange(' + i + ',' + k + ')">' + (c[0] === 'Suggested' ? 'Apply' : waits ? 'Redo' : 'Undo') + '</button></div>';
-  }).join('')).join('') : '<div style="color:var(--text-secondary);">Ask about what you see, or say what you want to change. You can also start with one of these:</div><div class="ai-ideas">' +
+    const last = k + 1 === m.changes.length, late = !waits && aiSaid.slice(i + 1).some(n => !n.mine && n.changes.some(x => x[0] === 'Done' || x[0] === 'Applied'));
+    const label = (c[0] === 'Suggested' ? 'Apply' : waits ? 'Redo' : 'Undo') + (m.changes.length > 1 ? ' All' : '');
+    return '<div class="ai-change"><span class="chip' + tone + '">' + c[0] + '</span><span>' + c[1] + '</span>' + (last ? '<button class="btn btn-sm"' + (late ? ' disabled title="The project has changed since then. Use Cmd/Ctrl+Z to go back step by step."' : '') + ' onclick="toggleAiChange(' + i + ')">' + label + '</button>' : '') + '</div>';
+  }).join('')).join('') : '<div style="color:var(--text-secondary);">Ask about what you see, or say what you want to change. Type /help to see everything that can be done here. You can also start with one of these:</div><div class="ai-ideas">' +
     now.ideas.map(t => '<button class="btn" onclick="askAi(this.textContent)">' + t + '</button>').join('') + '</div>') + '</div>';
 }
-function toggleAiChange(i, k) { const c = aiSaid[i].changes[k]; c[0] = { Done: 'Undone', Undone: 'Done', Suggested: 'Applied', Applied: 'Suggested' }[c[0]]; renderAi(); }
+function toggleAiChange(i) { aiSaid[i].changes.forEach(c => { c[0] = { Done: 'Undone', Undone: 'Done', Suggested: 'Applied', Applied: 'Suggested' }[c[0]]; }); renderAi(); }
 function askAi(text) {
-  const now = AI[aiScreen()];
+  const word = text.split(' ')[0], now = /^\/\w/.test(text) ? AI_TOOLS[word] || { text: 'There is no tool called ' + word.slice(1).replace(/</g, '&lt;') + '. <code>/help</code> lists them all.', changes: [] } : AI[aiScreen()];
   aiSaid.push({ mine: true, text }, { text: now.text, changes: now.changes.map(c => [...c]) });
   renderAi();
   const bubbles = aiEl('ai-msgs').querySelectorAll('.ai-bubble');

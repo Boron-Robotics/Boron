@@ -57,3 +57,17 @@ TEST_CASE("Formatted text wraps, and is one item of its full size") {
         RichText("");
     });
 }
+
+TEST_CASE("Every bold word is equally bold, wherever it stands") {
+    boron::tests::HeadlessUiHarness ui(ImVec2(600, 300));
+    ui.RunFrame([] {
+        auto& drawn = ImGui::GetWindowDrawList()->VtxBuffer;
+        // The second drawing of each letter is half a point beside the first.
+        for (const char* text : {"**a**", "i **a**", "il **a**", "ill. **a**"}) {
+            CAPTURE(text);
+            RichText(text);
+            REQUIRE(drawn.Size >= 8);
+            CHECK(drawn[drawn.Size - 4].pos.x - drawn[drawn.Size - 8].pos.x == doctest::Approx(0.5f));
+        }
+    });
+}

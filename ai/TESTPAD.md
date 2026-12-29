@@ -221,7 +221,7 @@ With a project on the small test disk. Fill the disk with a file (`dd if=/dev/ze
 | 10.4 | U | The system's own windows: open a folder, pick a file, drop a file on the window | They open, and the choice arrives |
 
 ## 11. AI chat
-Only made-up answers until an AI is connected.
+Questions get made-up answers until an AI is connected. What starts with `/` really works.
 
 | # | Who | Do | Must happen |
 | :--- | :--- | :--- | :--- |
@@ -230,6 +230,11 @@ Only made-up answers until an AI is connected.
 | 11.3 | C | Drag its edge at the bottom and at the side, hide it, close Boron and open the project again | Place and sizes are as before, the Content Browser too |
 | 11.4 | C | Select a part, write something, press `Esc`, then `Delete`; `Cmd/Ctrl+L` twice | The part stays, and so does the text |
 | 11.5 | U | Use it for a while on the side and at the bottom | Easy to read and to reach, never in the way |
+| 11.6 Q | C | Type `/help`, then `/scene.add kind=piston on=Body` and `/settings.set item=Main_Engine name="Max Force" value=500` in the rocket project | The list of tools. The piston shows in the Hierarchy and the 3D view, the force in the Inspector. Each answer is a row with `Undo`; only the newest can be clicked |
+| 11.7 | C | `Undo` and `Redo` in the row, `Cmd/Ctrl+Z`, then change something by hand | The row follows the keys. After the change by hand its button is off |
+| 11.8 | C | A wrong name, a value outside the limits, a locked part | The answer says what is possible. Nothing changes |
+| 11.9 | C | `/network.read`, `/network.add_node kind=ReLU` in the NN Blueprint | The nodes with their wires. The new node stands beside the others |
+| 11.10 | U | Send a change while a training runs | It is only `Suggested`, and `Apply` puts it into the project |
 
 ## When something looks wrong
 Write down the starter, the part, the setting with its value, what happened and what should have happened, with a picture. A test with a finding did not pass, even if nothing crashed.
@@ -242,6 +247,7 @@ Newest first. Keep the last ten.
 
 | Date | System | Round | Result |
 | :--- | :--- | :--- | :--- |
+| 2026-12-29 | macOS 27 | 11.6 to 11.9 | Passed, in part, after a fix: bold names were only bold in part. The changed force was seen in the saved file, not in the Inspector. The change by hand (11.7) and the locked part (11.8) were not clicked through (covered by automatic tests). 11.5 and 11.10 are open |
 | 2026-12-29 | macOS 27 | 11.1 to 11.4 | Passed, in part: seen on every screen at `Bottom` and `Side`, `Full` only in Train; the smallest window only in the 3D Viewport. The height at the bottom, `Undo`, `Esc` and `Delete` were not clicked through (covered by automatic tests). 11.5 is open |
 | 2026-12-28 | macOS 27 | 3.31, 3.32 | Passed, in part: five of the six terrains by double-click on the rover (it starts on the sixth), Undo after three of them. The Inspector buttons were seen, not clicked. Projects of all five starters were made without the dialog; Preview for the plane, the rocket and the duck |
 | 2026-12-28 | macOS 27 | 3.26 to 3.29 | Passed, in part: `Smooth` and `Flatten`, `Turn`, `Detail` 0.05 and opening again were not clicked through (covered by automatic tests, except `Turn`). 3.30 is open |
@@ -251,4 +257,3 @@ Newest first. Keep the last ten.
 | 2026-12-26 | macOS 27 | 5.9 | Passed, also with the plane at full power |
 | 2026-12-26 | macOS 27 | 1.6, 3.13, 4.0, 5.6 to 5.8 | Passed, in part: 3.13 by looking at one goal of each kind, 4.0 with the arm and without compiling, 5.6 without power, 5.7 only standing, 5.8 with one joint and the fingers. The automatic tests land the rocket, walk the duck and fill the basket by hand-written rules. Nothing was trained |
 | 2026-12-26 | macOS 27 | 1.1 (both starters), 3.9 to 3.11, 4.0, 5.1, 5.4 | Passed. 3.10 with the usual 8 x 8 grid, 3.11 by looking at the servos of the plane, 4.0 without compiling, 5.4 without power and only the ailerons (power and the other flaps in the automatic tests). Nothing was trained |
-| 2026-12-25 | macOS 27 | 1.1, 5.1, 6.3, 6.6, 8.1, 10.3 | Passed, after the fixes for what the run below found. 10.3 with an open list; a field being edited only in the automatic tests |

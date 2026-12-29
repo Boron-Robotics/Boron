@@ -123,12 +123,17 @@ private:
         }
         const ImVec4 color = style == Style::Code ? tokens::AccentHover : tokens::TextPrimary;
         DrawTextShadowed(dl_, variant, at, color, word, false);
-        // Not every system has a bolder font, so the same one is drawn twice.
-        if (style == Style::Bold) DrawTextShadowed(dl_, variant, ImVec2(at.x + kBold, at.y), color, word, false);
+        // Not every system has a bolder font, so the same one is drawn twice. ImGui puts text on whole points, so it is
+        // shifted once it is drawn.
+        if (style == Style::Bold) {
+            const int first = dl_->VtxBuffer.Size;
+            DrawTextShadowed(dl_, variant, at, color, word, false);
+            for (int i = first; i < dl_->VtxBuffer.Size; ++i) dl_->VtxBuffer[i].pos.x += kBold;
+        }
         x_ += width;
     }
 
-    static constexpr float kBold = 0.6f;
+    static constexpr float kBold = 0.5f;
     ImDrawList* dl_;
     float left_, right_, x_, y_;
     float line_ = std::ceil(FontHeight(TextVariant::Body) * 1.35f);

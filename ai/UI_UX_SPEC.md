@@ -191,7 +191,8 @@ All Studio views assemble exclusively from these tested building blocks:
    * `ui::HorizontalSplitter(...)` / `ui::VerticalSplitter(...)` — `.cb-splitter` / `.side-splitter`: drag bar that resizes a bottom panel or one at its left or right; double-click restores the default size.
    * `PanelDock` (`studio/dock/panel_dock.h`) — holds panels as tabs at the bottom, at the side or over the whole screen, and remembers where. A new panel goes in there and never makes its own place.
    * `ui::PromptField` (`prompt_field.h`) — `.ai-prompt`: a text field of up to six lines that wraps. `Enter` sends, `Shift+Enter` starts a new line, `Esc` leaves it and keeps the text.
-   * `ui::UserBubble(id, text)`, `ui::ChangeRow(id, props)`, `ui::PromptButton(id, icon, hint, width)` (`chat.h`) — `.ai-bubble`, `.ai-change` and `#ai-line`: a message of the user, one change with its state and `Undo` or `Apply`, and the line that opens the chat.
+   * `ui::UserBubble(id, text)`, `ui::ChangeRow(id, props)`, `ui::PromptButton(id, icon, hint, width)` (`chat.h`) — `.ai-bubble`, `.ai-change` and `#ai-line`: a message of the user, one change with its state and `Undo` or `Apply` (with a reason when the button is off), and the line that opens the chat.
+   * `ui::RichText(text)` (`rich_text.h`) — `.ai-text`: text with **bold**, `code`, headings, lists and code blocks. Everything else, such as links and tables, is shown as it was written.
    * `ui::BlueprintNode(props, on_pin)` — `.bp-node` with coloured header and pin rows, and a red mark when it has a problem. It knows nothing about the canvas library, so the Preview mini-blueprint can use it too.
    * `ui::LinePlot(id, values, props)` — values over time, newest on the right. The scale grows to fit.
    * `ui::PolarScope(id, points, range_label)` — a sensor's surroundings from above, ahead is up.
@@ -363,7 +364,8 @@ All Studio views assemble exclusively from these tested building blocks:
    * Moving it keeps the conversation. The place and size are remembered, but a project never opens with `Full`.
    * Text is at most `tokens::ReadingWidth` wide. After a question, the view goes to that question, so the answer reads from its start.
    * `AI sees` shows what goes along with a question: the screen, what is selected, the state and score of a training. The hint and the three ideas to start with depend on the screen.
-   * Everything it changed is one row with `Undo`. During a training it only suggests, with `Apply`.
+   * Everything it changed is one row. One button is for all rows of an answer, on the last one: `Undo`, or `Undo All` when there are several. It is off once something else has changed, so it never takes back the user's own work; `Cmd/Ctrl+Z` still goes back step by step. During a training it only suggests, with `Apply`.
+   * A text that starts with `/` runs a tool, without an AI: `/scene.add kind=piston on=Body`. `/help` lists all of them, `/help scene.add` tells more about one.
    * `Stop` takes the place of `Send` while it thinks. `New Chat` starts over. Right-click on a message copies it.
    * `Sample answers` in amber says that no AI is connected yet. It goes away with the first real one.
    * Keys typed there never act on the scene.

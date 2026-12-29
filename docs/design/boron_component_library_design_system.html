@@ -1505,17 +1505,19 @@
           </div>
         </article>
 
-        <article class="story-card" id="st-chat" data-keywords="ai chat message bubble change undo apply prompt ask dock">
+        <article class="story-card" id="st-chat" data-keywords="ai chat rich text bold code tool message bubble change undo apply prompt ask dock">
           <div class="story-hdr">
             <span class="story-title">AI Chat Parts</span>
-            <span class="story-spec">Panels are held by the dock: Bottom, Side or Full &middot; text at most 760 px wide &middot; Enter sends, Shift+Enter starts a new line</span>
+            <span class="story-spec">Panels are held by the dock: Bottom, Side or Full &middot; text at most 760 px wide &middot; Enter sends, Shift+Enter starts a new line &middot; one button for all changes of an answer</span>
           </div>
           <div class="story-stage">
             <button class="ai-open"><span id="st-ai-icon" style="display:flex;"></span>Ask AI about this network</button>
             <div class="ai-col" style="margin-top:14px;">
               <div class="ai-bubble">Why does the rocket tip over when it brakes?</div>
-              <div class="ai-text">The engine sits far in front of the center of mass, so the robot tips over as soon as it pushes.</div>
-              <div class="ai-change"><span class="chip chip-green">Done</span><span>Moved Engine 1 back by 0.4 m</span><button class="btn btn-sm">Undo</button></div>
+              <div class="ai-text"><b>Main_Engine</b> sits far in front of the center of mass, so the robot tips over as soon as it pushes. Its <code>Max Force</code> is fine.</div>
+              <div class="ai-change"><span class="chip chip-green">Done</span><span>Moved Engine 1 back by 0.4 m</span></div>
+              <div class="ai-change"><span class="chip chip-green">Done</span><span>Raised its Max Force from 400 N to 500 N</span><button class="btn btn-sm">Undo All</button></div>
+              <div class="ai-change"><span class="chip chip-green">Done</span><span>Renamed Engine 3 to Nose_Thruster</span><button class="btn btn-sm" disabled title="The project has changed since then. Use Cmd/Ctrl+Z to go back step by step.">Undo</button></div>
               <div class="ai-change"><span class="chip">Undone</span><span>Added Engine 2 on the other side</span><button class="btn btn-sm">Redo</button></div>
               <div class="ai-change"><span class="chip chip-amber">Suggested</span><span>Raise the crash penalty from 10 to 20</span><button class="btn btn-sm">Apply</button></div>
               <div>
