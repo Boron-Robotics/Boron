@@ -447,6 +447,7 @@ add_library(studio_ui STATIC
     studio/ui/components.cpp
     studio/ui/chat.cpp
     studio/ui/prompt_field.cpp
+    studio/ui/rich_text.cpp
 )
 
 target_include_directories(studio_ui
@@ -715,6 +716,7 @@ if(BUILD_TESTING)
         tests/test_content_browser.cpp
         tests/test_dock.cpp
         tests/test_chat.cpp
+        tests/test_rich_text.cpp
         tests/test_starters.cpp
         tests/test_way_map.cpp
         tests/test_settings_help.cpp

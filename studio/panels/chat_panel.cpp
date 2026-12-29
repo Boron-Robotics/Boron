@@ -2,6 +2,7 @@
 
 #include "core/text.h"
 #include "studio/ui/chat.h"
+#include "studio/ui/rich_text.h"
 
 #include <imgui_internal.h>
 
@@ -113,7 +114,7 @@ void ChatPanel::RenderMessages() {
             UserBubble("##mine", m.text);
             menu(m);
         } else {
-            Paragraph(TextVariant::Body, TextTone::Primary, m.text);
+            RichText(m.text);
             menu(m);
             for (size_t c = 0; c < m.changes.size(); ++c) {
                 const ChangeLook look = LookOf(m.changes[c].state);
