@@ -16,22 +16,35 @@
 
 ### Bring your 3D model. Train its brain. On the computer you already have.
 
-Boron is a desktop studio for engineers who build machines that move.<br>
-Import a 3D model with no motors, snap on virtual ones, draw its neural network and train it.<br>
-Do it yourself or together with any AI agent you like, and see every step it takes.<br>
-No robot code to write, and no high-end GPU to buy.
+A desktop studio for machines that move. Snap motors onto a model, draw its neural network,<br>
+let it practice, and watch it learn. No robot code to write, no high-end GPU to buy.
 
-[AI agents](#work-side-by-side-with-your-ai-agent) · [How it works](#how-it-works) · [Terrains](#give-it-a-world-to-learn-in) · [Motor agnostic](#motor-agnostic-by-design) · [Under the hood](#under-the-hood) · [Build it](#build-it)
+[Draw its brain](#draw-its-brain) · [AI agents](#work-side-by-side-with-your-ai-agent) · [How it works](#how-it-works) · [Terrains](#give-it-a-world-to-learn-in) · [Motor agnostic](#motor-agnostic-by-design) · [Under the hood](#under-the-hood) · [Build it](#build-it)
 
 <img src="docs/readme/rocket-landing.webp" width="100%" alt="A rocket falls towards a landing pad between sand dunes, brakes and lands upright, driven by a trained neural network">
 
 </div>
 
-**This flight is real, not scripted.** A neural network trained in Boron is driving all seven motors, and you can watch it move them in the panel on the right.
+### Nobody programmed this landing. It was learned.
+
+A neural network trained in Boron flies all seven motors, and the panel on the right shows every move it makes.<br>
+<sub>A real recording of the trained brain. Only the color of the flame, the glow and the frame were added.</sub>
 
 | **5 minutes** | **92 of 100** | **301×** |
 | :---: | :---: | :---: |
 | of training on a MacBook Pro (M2 Pro) | test flights landed upright on the pad | faster than real time while training, 10 rockets together |
+
+## Draw its brain
+
+Sensors on the left, motors on the right. What happens in between is yours to draw.
+
+<img src="docs/readme/draw-the-brain.webp" width="100%" alt="A neural network as connected blocks: camera, goal, body and joint readings each go through their own branch, join, pass a memory and a reflex path, and end in six leg motors">
+
+An example for a walking robot. Its camera, goal, balance and joints each get their own branch, then a memory and a reflex path decide together what six leg motors do.
+
+- **Every sensor is already there.** Add one to the robot and it shows up as an input, ready to connect.
+- **Mistakes show up while you draw.** Each block shows how many numbers go in and come out, and Boron tells you when two don't fit.
+- **It becomes real PyTorch.** One click turns the drawing into code you can read, keep and learn from.
 
 ## Work side by side with your AI agent
 
@@ -79,7 +92,7 @@ Both are off until you turn them on. Other apps connect only on your own compute
 </tr>
 <tr>
 <td align="center"><b>Build the body.</b> Put motors and sensors right on your model.</td>
-<td align="center"><b>Draw the brain.</b> This is the whole network that lands the rocket.</td>
+<td align="center"><b>Start small.</b> This is the whole network that lands the rocket.</td>
 </tr>
 </table>
 
