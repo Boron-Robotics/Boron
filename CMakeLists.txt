@@ -211,6 +211,8 @@ endfunction()
 boron_embed(text_data.h kTexts ${CMAKE_CURRENT_SOURCE_DIR}/assets/text/en.json)
 # What learns during a training. Runs in the user's Python (core/learner.h).
 boron_embed(learner_data.h kLearnerCode ${CMAKE_CURRENT_SOURCE_DIR}/trainer/learner.py)
+# How it replaces and removes files on each system.
+boron_embed(system_files_data.h kSystemFilesCode ${CMAKE_CURRENT_SOURCE_DIR}/trainer/system_files.py)
 # What lets a trained network drive (core/brain.h).
 boron_embed(brain_data.h kBrainCode ${CMAKE_CURRENT_SOURCE_DIR}/trainer/brain.py)
 # What exports it, and the example that comes with it (core/brain_export.h).

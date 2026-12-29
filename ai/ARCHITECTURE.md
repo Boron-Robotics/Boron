@@ -81,6 +81,7 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   └── py_bridge.cpp             # (planned) pybind11 module exposing zero-copy batched step(actions_batch) + state dict to Python
 ├── trainer/main.cpp              # `boron_trainer`: the background training program
 ├── trainer/learner.py            # The learning (PPO), built into the program and written into the training's folder
+├── trainer/system_files.py       # What differs between systems for learner.py: a version for Windows, one for the others
 ├── studio/                       # Native C++ Editor (SDL3 + SDL_GPU [Metal / Vulkan] + Dear ImGui)
 │   ├── main.cpp                  # App shell (#menu-bar, mode pills, #workspace frames, #status-bar)
 │   ├── play.h                    # `--play`: uses the app step by step with a hidden window, for ai/TESTPAD.md

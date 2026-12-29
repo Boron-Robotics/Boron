@@ -120,6 +120,31 @@ TEST_CASE("A program is run, read and stopped") {
     CHECK(Run("/bin/sh", {"-c", "i=0; while [ $i -lt 20000 ]; do echo 0123456789; i=$((i+1)); done; echo end"}, 30).output.ends_with("\nend\n"));
 }
 
+TEST_CASE("The learner waits for a busy file on Windows only") {
+    if (TorchPython().empty()) return;
+    const char* const code = R"(import os, sys
+sys.path.insert(0, sys.argv[1])
+refusals = [0]
+def refuse(*files):
+    refusals[0] += 1
+    if refusals[0] < 4: raise PermissionError
+os.replace = os.remove = refuse
+sys.platform = "win32"
+import system_files
+system_files.replace("new", "old")
+assert refusals[0] == 4
+refusals[0] = 0
+system_files.remove("old")
+assert refusals[0] == 4
+sys.platform = "darwin"
+del sys.modules["system_files"]
+import system_files
+assert system_files.replace is refuse and system_files.remove is refuse
+print("fine"))";
+    const auto run = Run(TorchPython(), {"-B", "-c", code, fs::path(BORON_SOURCE) / "trainer"}, 60);
+    CHECK_MESSAGE(run.output.find("fine") != std::string::npos, run.output);
+}
+
 TEST_CASE("Pythons are found, judged and put in order") {
     TempFolder t;
     const auto good = FakePython(t.path / "a" / "bin" / "python3", "3.12.1", "2.13.1+cpu");
