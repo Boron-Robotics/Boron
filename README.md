@@ -18,7 +18,7 @@
 
 Boron is a desktop studio for engineers who build machines that move.<br>
 Import a 3D model with no motors, snap on virtual ones, draw its neural network and train it.<br>
-Do it yourself or together with your AI agent, and see every step it takes.<br>
+Do it yourself or together with Claude, Gemini or another AI agent, and see every step it takes.<br>
 No robot code to write, and no high-end GPU to buy.
 
 [AI agents](#work-side-by-side-with-your-ai-agent) · [How it works](#how-it-works) · [Terrains](#give-it-a-world-to-learn-in) · [Motor agnostic](#motor-agnostic-by-design) · [Under the hood](#under-the-hood) · [Build it](#build-it)
@@ -35,9 +35,40 @@ No robot code to write, and no high-end GPU to buy.
 
 ## Work side by side with your AI agent
 
-Connect the AI agent you already use to Boron. It works on the same project as you: it can place parts, wire the network, tune the rewards and start a training.
+Say what you want in the AI app you already use. It works on the project that is open in Boron, and you watch it happen.
 
-What makes the difference is that **you can see what it did**. Every change is a part in the 3D view, a block in the blueprint or a line on a chart, not a wall of generated code. You stay the engineer: look, correct, carry on.
+<img src="docs/readme/ai-agent.webp" width="100%" alt="Antigravity is asked for taller and more trees between the spawn points and the destination, and 14 trees stand in the open Boron project">
+
+One request, four minutes, 14 trees. The agent measured the ground, set every trunk into the slope and kept the starts and the goal clear.
+
+- **It measures instead of guessing.** Boron gives it numbers, not screenshots: sizes, distances, the slope of the ground, what a sensor sees, what floats or is stuck.
+- **It knows the whole robot.** It can place parts, motors and sensors, wire the neural network, tune settings and rewards, and read how the last training went.
+- **You keep control.** Every change shows up at once and can be undone, what you lock stays as it is, and only you start a training.
+
+Things to ask:
+
+> *"Add a sonar to the front of the body and connect it to the network."*<br>
+> *"Why could this robot tip over?"*<br>
+> *"Is anything floating or stuck?"*
+
+### Two ways to connect
+
+<table>
+<tr>
+<td width="50%"><img src="docs/readme/ai-changes.webp" alt="Each tree that the agent placed is a row in Boron's AI Chat"></td>
+<td width="50%"><img src="docs/readme/ai-connect.webp" alt="Connect AI with Claude, ChatGPT, Gemini, Grok and DeepSeek"></td>
+</tr>
+<tr>
+<td align="center"><b>Your AI app.</b> Uses the subscription you already have. Its changes are listed in Boron.</td>
+<td align="center"><b>Your API key.</b> Ask right inside Boron: Claude, ChatGPT, Gemini, Grok or DeepSeek.</td>
+</tr>
+</table>
+
+**With your AI app:** open **View > Connect Apps**, turn on **Let other apps control Boron** and copy the text shown there into the MCP settings of your app. It is made for any app that runs local [MCP](https://modelcontextprotocol.io) servers, such as Antigravity, Claude or Cursor. Antigravity is the one tested so far.
+
+**With an API key:** open **Ask AI**, click **Connect AI** and paste your key. It is kept in the password storage of your system, never in a project.
+
+Both are off until you turn them on. Other apps connect only on your own computer, never over the internet. What an AI reads about your project goes to the company behind it.
 
 ## From a 3D model to a trained brain
 
@@ -102,6 +133,7 @@ An exported brain speaks in plain numbers. Each motor gets a power from -1 to 1 
 | **Core** | Native C++20 | Every robot is simulated in compiled code, spread over your CPU cores, with no Python in the physics loop |
 | **Learning** | [PyTorch](https://pytorch.org), PPO | Standard tools and standard files. Boron can set up its own Python, or use yours |
 | **3D view** | SDL3 GPU: Metal on macOS, Vulkan on Windows and Linux | Uses the graphics your computer already has |
+| **AI agents** | [MCP](https://modelcontextprotocol.io) server in C++, and direct API access | Both use the same tools, so your AI app and the built-in chat can do the same work. No extra server to install |
 | **Interface** | [Dear ImGui](https://github.com/ocornut/imgui) | Drawn on the GPU, with no browser inside. It ran at 120 frames per second in the pictures above |
 
 Training runs as a separate program. If the studio closes or crashes, hours of learning are not lost.
