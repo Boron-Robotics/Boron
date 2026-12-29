@@ -449,6 +449,9 @@ add_library(boron_agent STATIC
     agent/tool.cpp
     agent/tool_list.cpp
     agent/tool_runner.cpp
+    agent/tools/things.cpp
+    agent/tools/scene_tools.cpp
+    agent/tools/settings_tools.cpp
 )
 target_link_libraries(boron_agent PUBLIC boron_core)
 if(MSVC)
@@ -741,6 +744,7 @@ if(BUILD_TESTING)
         tests/test_content_browser.cpp
         tests/test_dock.cpp
         tests/test_agent.cpp
+        tests/test_agent_tools.cpp
         tests/test_chat.cpp
         tests/test_rich_text.cpp
         tests/test_starters.cpp

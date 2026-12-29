@@ -1,6 +1,7 @@
 #include "core/text.h"
 #include "studio/agent/agent_view.h"
 #include "studio/agent/sample_agent.h"
+#include "studio/agent/tool_agent.h"
 #include "studio/panels/chat_panel.h"
 #include "studio/serializer.h"
 #include "studio/ui/prompt_field.h"
@@ -117,6 +118,97 @@ TEST_CASE("The conversation waits for its answer, and changes can be undone") {
     CHECK(talk.Messages().size() == 3);
     talk.StartOver();
     CHECK(talk.Messages().empty());
+}
+
+TEST_CASE("A typed tool changes the project, and its answer takes that back while nothing else changed") {
+    using State = AgentChanges::State;
+    Workspace w;
+    auto& talk = w.ws->Chat().Talk();
+    auto& ed = w.ws->State();
+    const auto ask = [&](const char* text) -> ChatMessage& {
+        CHECK(talk.Ask(text, {}));
+        w.Frames(2);
+        return talk.Messages().back();
+    };
+    const size_t engines = ed.project.engines.size();
+    const auto force = [&] { return ed.project.engines[0].max_force; };
+    const float before = force();
+    ask("/settings.set item=Main_Engine name=\"Max Force\" value=5");
+    CHECK(force() == 5);
+    CHECK(ed.Dirty());
+    const auto message = [&](size_t i) -> ChatMessage& { return talk.Messages()[i]; };
+    CHECK(message(1).changes.state == State::Done);
+    CHECK(message(1).changes.can_set);
+    talk.Toggle(message(1));
+    w.Frames(1);
+    CHECK(force() == before);
+    CHECK(message(1).changes.state == State::Undone);
+    talk.Toggle(message(1));
+    w.Frames(1);
+    CHECK(force() == 5);
+
+    // The keys do the same, and the answer knows.
+    ed.Undo();
+    w.Frames(1);
+    CHECK(message(1).changes.state == State::Undone);
+    ed.Redo();
+    w.Frames(1);
+    CHECK(message(1).changes.state == State::Done);
+
+    // Something else was done since: taking it back would take that along.
+    ask("/scene.add kind=thruster on=Body");
+    CHECK(ed.project.engines.size() == engines + 1);
+    CHECK_FALSE(message(1).changes.can_set);
+    CHECK(message(3).changes.can_set);
+    talk.Toggle(message(1));
+    CHECK(force() == 5);
+    CHECK(talk.Messages().back().text == core::Word("ai.change.too_late"));
+    ed.project.sim.wind_gust_amplitude = 3;  // the user
+    ed.Changed();
+    w.Frames(1);
+    CHECK_FALSE(message(3).changes.can_set);
+    ed.Undo();
+    w.Frames(1);
+    CHECK(message(3).changes.can_set);
+
+    // What fails or only reads changes nothing.
+    const uint64_t version = ed.Version();
+    CHECK(ask("/scene.remove item=Nothing").changes.texts.empty());
+    CHECK(ask("/scene.list").text.find("Main_Engine") != std::string::npos);
+    CHECK(ask("/help").text.find("/scene.add") != std::string::npos);
+    CHECK(ed.Version() == version);
+    CHECK_FALSE(talk.Messages().back().text.empty());
+    talk.StartOver();
+    w.Frames(1);
+}
+
+TEST_CASE("While a training runs, changes are only suggested") {
+    using State = AgentChanges::State;
+    Workspace w;
+    Editor ed(w.ws->State().project);
+    std::optional<core::Training> training = core::Training{};
+    EditorAccess access(ed, [&]() -> const std::optional<core::Training>& { return training; }, [] { return std::vector<core::CheckNote>(); });
+    Conversation talk(std::make_unique<ToolAgent>(access, std::make_unique<SampleAgent>()));
+    CHECK(talk.Ask("/settings.set item=project name=Alive value=1", {}));
+    talk.Update(0);
+    auto& answer = talk.Messages().back();
+    CHECK(answer.changes.state == State::Suggested);
+    CHECK(ed.project.rewards.alive == 0);
+    // The user changes something else before applying it. Both stay.
+    ed.project.rewards.pace = 0.5f;
+    ed.Changed();
+    talk.Update(0);
+    CHECK(answer.changes.can_set);
+    talk.Toggle(answer);
+    talk.Update(0);
+    CHECK(answer.changes.state == State::Applied);
+    CHECK(ed.project.rewards.alive == 1);
+    CHECK(ed.project.rewards.pace == 0.5f);
+    talk.Toggle(answer);
+    CHECK(ed.project.rewards.alive == 0);
+    CHECK(ed.project.rewards.pace == 0.5f);
+    talk.Update(0);
+    CHECK(answer.changes.state == State::Suggested);
 }
 
 TEST_CASE("The chat opens with a key, sends with Enter and keeps its draft") {
