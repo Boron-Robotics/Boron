@@ -237,6 +237,10 @@ Needs an API key. Only the user enters keys: Claude never types one and never as
 | 11.10 | U | Send a change while a training runs | It is only `Suggested`, and `Apply` puts it into the project |
 | 11.11 Q | C | Without an AI: send a question, paste a wrong key, then a right one, close the window | The window opens and the question stays. The wrong key is refused in plain words. Then `Answers now`, the model and the last 4 characters; the chat names the model |
 | 11.15 | C | Click the copy button beside a question and the one below an answer, and paste into the prompt | The icon turns green, `Copied` shows for a moment, and the whole text is there, with the changes |
+| 11.16 Q | C | `Connect Apps`, turn the switch on. With a pretend app that starts `boron_mcp`: read, add a part, move it. Then turn the switch off | The green chip names the app. Each change is a row below `From ...`, and only the newest `Undo` can be clicked. After switching off the app is told what to turn on |
+| 11.17 | C | The same with Boron hidden, with two of them open, on the Welcome screen, and closed | Hidden it answers just as fast. Otherwise it says what to do: close one, open a project, open Boron |
+| 11.18 | U | Add Boron to Antigravity, Claude and Claude Code with the text from `Connect Apps`. In the rocket project ask: `What is selected in Boron?`, `Add 2 more spawn points around the first one`, `Is anything floating?` | It answers about the open project. The spawn points show at once, and each has its row with `Undo`. Each app counts for itself |
+| 11.19 | U | Ask the app for a change while a training runs | It is refused with the reason, and the training goes on |
 | 11.12 | U | Connect each provider with your own key. Ask all of them the same in the rocket project: `What is this robot?`, `Is anything missing?`, `Make the main engine 10 % stronger`, `Add an altimeter to the body and connect it to the network`, `Why could it tip over?` | Every answer fits the project. The two changes are right, each is one `Undo`. Claude, Gemini, ChatGPT, Grok and DeepSeek each count for themselves |
 | 11.13 | U | Close Boron and open it again, ask something, then `Disconnect` | It is still connected. The Keychain may ask once for permission, also after a new build. After `Disconnect` there is no `Boron` entry for that provider in Keychain Access |
 | 11.14 | U | Turn the internet off and ask; ask something long and press `Stop` | It says that the company cannot be reached. `Stop` ends it at once, and nothing changed |
@@ -252,6 +256,7 @@ Newest first. Keep the last ten.
 
 | Date | System | Round | Result |
 | :--- | :--- | :--- | :--- |
+| 2026-12-29 | macOS 27 | 11.16, 11.17 | Passed, with a pretend app and the real `boron_mcp`: answers in about 8 ms, also while hidden. The older `Undo` was seen switched off, not clicked. 11.18 and 11.19 need real apps: not run |
 | 2026-12-29 | macOS 27 | 11.11, 11.1 | Passed, in part, with a pretend Claude on this computer: the wrong and the right key in two separate runs. The answer changed an engine and added a sensor. Its `Undo` was not clicked (covered by automatic tests). 11.12 to 11.14 need real keys: not run, for any provider |
 | 2026-12-29 | macOS 27 | 11.6 to 11.9 | Passed, in part, after a fix: bold names were only bold in part. The changed force was seen in the saved file, not in the Inspector. The change by hand (11.7) and the locked part (11.8) were not clicked through (covered by automatic tests). 11.5 and 11.10 are open |
 | 2026-12-29 | macOS 27 | 11.1 to 11.4 | Passed, in part: seen on every screen at `Bottom` and `Side`, `Full` only in Train; the smallest window only in the 3D Viewport. The height at the bottom, `Undo`, `Esc` and `Delete` were not clicked through (covered by automatic tests). 11.5 is open |
@@ -261,4 +266,3 @@ Newest first. Keep the last ten.
 | 2026-12-28 | macOS 27 | 2.8 | Passed |
 | 2026-12-27 | macOS 27 | 1.7, 3.15 | Passed |
 | 2026-12-26 | macOS 27 | 5.9 | Passed, also with the plane at full power |
-| 2026-12-26 | macOS 27 | 1.6, 3.13, 4.0, 5.6 to 5.8 | Passed, in part: 3.13 by looking at one goal of each kind, 4.0 with the arm and without compiling, 5.6 without power, 5.7 only standing, 5.8 with one joint and the fingers. The automatic tests land the rocket, walk the duck and fill the basket by hand-written rules. Nothing was trained |

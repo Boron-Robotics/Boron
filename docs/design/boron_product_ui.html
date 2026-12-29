@@ -802,6 +802,8 @@
         <div class="menu-item" onclick="setAppMode('edit'); setCenterTab('blueprint')"><span>NN Blueprint</span></div>
         <div class="menu-item" onclick="toggleContentBrowser()"><span><span class="menu-check" id="chk-cb">&#10003;</span>Content Browser</span></div>
         <div class="menu-item" onclick="toggleAi()"><span><span class="menu-check" id="chk-ai">&nbsp;</span>AI Chat</span><span class="sc">Cmd/Ctrl+L</span></div>
+        <div class="menu-sep"></div>
+        <div class="menu-item" onclick="closeMenus(); openApps()"><span><span class="menu-check">&nbsp;</span>Connect Apps...</span></div>
         <div class="menu-item" onclick="setAppMode('train')"><span>Training Telemetry</span></div>
         <div class="menu-item" onclick="setAppMode('preview')"><span>2D Polar Radar Scope</span></div>
         <div class="menu-sep"></div>
@@ -1262,7 +1264,7 @@
     <div class="ai-bar">
       <button class="dock-tab ai-cb-tab" onclick="showAi(false)">Content Browser</button>
       <button class="dock-tab active">AI Chat</button>
-      <button class="btn btn-sm" id="ai-new" onclick="aiSaid=[]; renderAi()">New Chat</button>
+      <button class="btn btn-sm" id="ai-new" onclick="aiSaid=[]; renderAi()">New Chat</button><span id="ai-apps"></span>
       <div class="filter-bar" id="ai-places">
         <button class="filter-pill" onclick="moveAi('bottom')">Bottom</button>
         <button class="filter-pill" onclick="moveAi('side')">Side</button>
@@ -1386,6 +1388,24 @@
       <div id="connect-rows"></div>
       <div id="connect-form" style="margin:10px 0;"></div>
       <div id="connect-privacy" style="color:var(--text-secondary);font-size:11px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CONNECT APPS -->
+<div class="backdrop" id="apps-modal">
+  <div class="modal-card" style="width:620px;">
+    <div class="modal-hdr"><span>Connect Apps</span><button class="btn btn-sm" onclick="closeModals()">&times;</button></div>
+    <div class="modal-body">
+      <div style="color:var(--text-secondary);margin-bottom:12px;">Apps such as Antigravity and Claude can see and change the project that is open here. They use the subscription you have there, so you need no API key.</div>
+      <div class="row"><span class="lbl">Let other apps control Boron</span><input type="checkbox" id="apps-on" aria-label="Let other apps control Boron" onchange="allowApps(this.checked)"></div>
+      <div id="apps-state" style="margin:10px 0 16px;color:var(--text-secondary);"></div>
+      <div style="margin-bottom:8px;">Add Boron to an app</div>
+      <div id="apps-pick" class="filter-pills" style="margin-bottom:10px;"></div>
+      <div id="apps-steps" style="color:var(--text-secondary);margin-bottom:10px;"></div>
+      <div style="color:var(--text-secondary);font-size:11px;">Copy this. Do it again if you move Boron to another folder.</div>
+      <pre class="mono" id="apps-text" style="background:var(--bg-void);border:1px solid var(--border);border-radius:3px;padding:10px;margin:6px 0 12px;font-size:11.5px;overflow-x:auto;"></pre>
+      <div style="color:var(--text-secondary);font-size:11px;">Only apps that you start on this computer can connect, never someone on the internet. What they read about your project goes to the company behind the app. You see every change in the AI Chat and can undo it.</div>
     </div>
   </div>
 </div>
@@ -3340,6 +3360,27 @@ function renderConnect() {
   aiEl('connect-form').innerHTML += aiProblem ? '<div class="banner-err" style="margin-top:10px;">' + aiProblem + '</div>' : '';
   aiEl('connect-privacy').textContent = 'Your questions go to ' + p.company + ' over an encrypted connection, with the details of your project that are needed to answer. The key is sent to nobody else and is never part of a project. It is kept in the Keychain of this computer.';
 }
+// Connect Apps. Here an app connects and adds something shortly after the switch is turned on.
+const APPS_PROGRAM = '/Applications/Boron.app/Contents/MacOS/boron_mcp', APPS_JSON = JSON.stringify({ mcpServers: { boron: { command: APPS_PROGRAM } } }, null, 2);
+const APPS = {
+  'Antigravity': ['In the menu of the agent panel, choose MCP Servers, then Manage MCP Servers and View Raw Config. Put this in the file and save it. If there are servers in it already, add only the part called boron.', APPS_JSON],
+  'Claude': ['In the Claude app, open Settings, then Developer, and click Edit Config. Put this in the file, save it and start Claude again. If there are servers in it already, add only the part called boron.', APPS_JSON],
+  'Claude Code': ['Run this in a terminal, once. It then works in every folder.', 'claude mcp add --scope user boron -- "' + APPS_PROGRAM + '"']
+};
+let appsOn = false, appsPick = 'Antigravity', appThere = '', appTimer = 0;
+function openApps() { renderApps(); aiEl('apps-modal').classList.add('open'); }
+function allowApps(on) {
+  appsOn = on; appThere = ''; clearTimeout(appTimer);
+  if (on) appTimer = setTimeout(() => { appThere = appsPick; aiSaid.push({ from: appThere, text: '', changes: [['Done', 'Added Spawn_Point']] }); renderApps(); renderAi(); }, 1500);
+  renderApps(); renderAi();
+}
+function renderApps() {
+  aiEl('apps-on').checked = appsOn;
+  aiEl('apps-state').innerHTML = !appsOn ? 'Off. No app can reach Boron.' : appThere ? '<span class="chip chip-green">' + appThere + ' is connected</span>' : 'No app is connected yet. It is shown here as soon as it is, which can take a new start of that app.';
+  aiEl('apps-pick').innerHTML = Object.keys(APPS).map(n => '<button class="filter-pill' + (n === appsPick ? ' active' : '') + '" onclick="appsPick = this.textContent; renderApps()">' + n + '</button>').join('');
+  aiEl('apps-steps').textContent = APPS[appsPick][0];
+  aiEl('apps-text').textContent = APPS[appsPick][1];
+}
 function showAi(front) { aiFront = front; placeAi(); }
 function toggleAi() {
   closeMenus();
@@ -3381,13 +3422,14 @@ function renderAi() {
   const who = aiAccounts[aiWho];
   aiEl('ai-sees').innerHTML = 'AI sees <span class="chip">' + now.sees + '</span>' + (who || aiSaid.length ? '<span class="chip ' + (who ? 'chip-blue' : 'chip-amber') + '" style="cursor:pointer;" title="' + (who ? AI_PROVIDERS[aiWho].name + ' answers. Click to change that.' : 'No AI is connected yet. Click to choose one.') + '" onclick="openConnect()">' + (who ? who.model : 'Connect AI') + '</span>' : '<span></span>');
   aiEl('ai-new').style.display = aiSaid.length ? '' : 'none';
-  aiEl('ai-msgs').innerHTML = '<div class="ai-col">' + (aiSaid.length ? aiSaid.map((m, i) => m.mine ? '<div class="ai-mine">' + copyBtn(i) + '<div class="ai-bubble">' + esc(m.text) + '</div></div>' : (m.text ? '<div class="ai-text">' + m.text + '</div>' : '') + m.changes.map((c, k) => {
+  aiEl('ai-apps').innerHTML = appThere ? '<span class="chip chip-green" style="cursor:pointer;" title="This app is connected. Click to change that." onclick="openApps()">' + appThere + '</span>' : aiSaid.length || who ? '<button class="btn btn-sm" onclick="openApps()">Connect Apps</button>' : '';
+  aiEl('ai-msgs').innerHTML = '<div class="ai-col">' + (aiSaid.length ? aiSaid.map((m, i) => m.mine ? '<div class="ai-mine">' + copyBtn(i) + '<div class="ai-bubble">' + esc(m.text) + '</div></div>' : (m.from ? '<div style="color:var(--text-secondary);font-size:11px;">From ' + m.from + '</div>' : '') + (m.text ? '<div class="ai-text">' + m.text + '</div>' : '') + m.changes.map((c, k) => {
     // One button for all changes of an answer, on the last one. It is off once a later answer changed something.
     const waits = c[0] === 'Suggested' || c[0] === 'Undone', tone = c[0] === 'Suggested' ? ' chip-amber' : waits ? '' : ' chip-green';
     const last = k + 1 === m.changes.length, late = !waits && aiSaid.slice(i + 1).some(n => !n.mine && n.changes.some(x => x[0] === 'Done' || x[0] === 'Applied'));
     const label = (c[0] === 'Suggested' ? 'Apply' : waits ? 'Redo' : 'Undo') + (m.changes.length > 1 ? ' All' : '');
     return '<div class="ai-change"><span class="chip' + tone + '">' + c[0] + '</span><span>' + c[1] + '</span>' + (last ? '<button class="btn btn-sm"' + (late ? ' disabled title="The project has changed since then. Use Cmd/Ctrl+Z to go back step by step."' : '') + ' onclick="toggleAiChange(' + i + ')">' + label + '</button>' : '') + '</div>';
-  }).join('') + copyBtn(i)).join('') : !who ? '<div style="color:var(--text-secondary);">Connect an AI to ask about your project or let it change something for you. What you type with a / works without one: /help lists everything.</div><div><button class="btn btn-primary" onclick="openConnect()">Connect AI</button></div></div>' : '<div style="color:var(--text-secondary);">Ask about what you see, or say what you want to change. Type /help to see everything that can be done here. You can also start with one of these:</div><div style="color:var(--text-secondary);font-size:11px;">What you ask goes to ' + AI_PROVIDERS[aiWho].company + ', with the details of your project that are needed to answer.</div><div class="ai-ideas">' +
+  }).join('') + (m.from ? '' : copyBtn(i))).join('') : !who ? '<div style="color:var(--text-secondary);">Connect AI lets an AI answer here, with an API key. Connect Apps lets an app that you already use, such as Claude or Antigravity, work on this project instead. What you type with a / works without any of them: /help lists everything.</div><div style="display:flex;gap:6px;"><button class="btn btn-primary" onclick="openConnect()">Connect AI</button><button class="btn" onclick="openApps()">Connect Apps</button></div></div>' : '<div style="color:var(--text-secondary);">Ask about what you see, or say what you want to change. Type /help to see everything that can be done here. You can also start with one of these:</div><div style="color:var(--text-secondary);font-size:11px;">What you ask goes to ' + AI_PROVIDERS[aiWho].company + ', with the details of your project that are needed to answer.</div><div class="ai-ideas">' +
     now.ideas.map(t => '<button class="btn" onclick="askAi(this.textContent)">' + t + '</button>').join('') + '</div>') + '</div>';
 }
 const copyBtn = i => '<button class="ai-copy" title="Copy" aria-label="Copy" onclick="copyAi(' + i + ', this)">' + COPY_ICON + '</button>';
@@ -3452,6 +3494,7 @@ window.addEventListener('resize', () => {
 });
 
 updateTitleBar();
+placeAi();
 selectHierarchy('doppler');
 cbRender();
 drawEditCanvas();

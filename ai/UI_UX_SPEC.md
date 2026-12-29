@@ -372,6 +372,9 @@ All Studio views assemble exclusively from these tested building blocks:
    * **Without an AI** the empty chat has a `Connect AI` button. Sending a question opens the window and keeps the text. Texts that start with `/` work.
    * **`Connect AI`** lists Claude, ChatGPT, Gemini, Grok and DeepSeek, each with its own key. The chosen one is asked from then on. Without a key it has a field for one, `Connect` and `Get a Key...`, which opens the page of the company. `Connect` asks for the list of models, which also checks the key. With a key it has the model and `Disconnect`, which removes the key.
    * The window says that a key is paid by use, where questions go and where the key is kept. The empty chat names the company as well.
+   * **`Connect Apps`**, beside `Connect AI` in the empty chat and in the bar once there are messages, lets an app such as Antigravity or Claude work on the open project with its own subscription. The window has the switch `Let other apps control Boron` (off at first, remembered), who is connected, and for Antigravity, Claude and Claude Code the steps and the text to copy.
+   * While an app is connected, a green chip with its name takes the place of the button in the bar. A click on it opens the window. Both are left out when the bar is too narrow; `View > Connect Apps...` always opens it.
+   * What an app changes appears in the chat below `From Antigravity`, as rows with `Undo` like any other. What it only reads is not shown.
    * While it works, the chat says at what: `Reading the scene...`, `Changing settings...`. The answer appears when it is complete. A problem is said in the chat, with what to do about it.
    * Keys typed there never act on the scene.
 

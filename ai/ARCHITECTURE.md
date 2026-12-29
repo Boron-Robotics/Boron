@@ -29,7 +29,7 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 
 ```text
 /
-├── CMakeLists.txt                # Targets: `boron_core`, `studio_ui`, `py_bridge` (planned), `boron_studio`, `boron_trainer`, `boron_tests`
+├── CMakeLists.txt                # Targets: `boron_core`, `boron_tools`, `boron_agent`, `boron_local_link`, `studio_ui`, `py_bridge` (planned), `boron_studio`, `boron_trainer`, `boron_mcp`, `boron_tests`
 ├── docs/
 │   └── design/
 │       ├── boron_product_ui.html # Authoritative product UI: screens, menus, dialogs
@@ -42,7 +42,9 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   └── UI_UX_SPEC.md             # Screen-by-screen UI spec & `studio/ui/` component catalog mapped to docs/design/
 ├── internet/                     # Web requests for any part of Boron: client.h sends one in the background. The only place with curl. Knows no other part of Boron
 ├── security/                     # secret_store.h: secrets in the password storage of the system, one file per system. Knows no other part of Boron
-├── agent/                        # What an AI can do in Boron: the library `boron_agent`, which sees `core/`, `internet/` and `security/`. No interface
+├── local_link/                   # A private line between two programs on this computer: host.h waits, caller.h calls. A socket file and a secret that only this user can read. Knows no other part of Boron
+├── mcp/                          # The way in for other apps (Claude, Antigravity). main.cpp: the program `boron_mcp`, which such an app starts. server.h: speaks MCP. door.h: the side in the open Boron. Knows no provider and no API key
+├── agent/                        # What an AI can do in Boron. No interface. The tools are the library `boron_tools`, which sees only `core/`; with the loop and the connector it is `boron_agent`, which also sees `internet/` and `security/`
 │   ├── connector/                # The way to the AI. providers.h: who there is. formats/: how each one wants to be spoken to. key_ring.h: their keys. connector.h: connect, choose a model, ask
 │   ├── loop.h                    # One question to its answer: asks, runs the tools that the AI wants, and asks again. instructions.h: what every AI is told about Boron
 │   ├── tool.h, tool_list.h       # What a tool is and how its inputs are checked; all of them, and the help about them
@@ -111,7 +113,7 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   │   ├── rich_text.h/.cpp      # Formatted text: bold, code, headings and lists
 │   │   ├── prompt_field.h/.cpp   # PromptField: a text field of several lines that wraps, grows, and sends with Enter
 │   ├── dock/                     # panel_dock.h: where panels are (bottom, side, full), shared by all of them. panel_place.h: what is remembered
-│   ├── agent/                    # The AI chat without its look. agent.h: who answers. conversation.h: what was said. agent_view.h: what the AI is told about the screen. tool_agent.h: runs typed tools. editor_access.h: lets the tools work on the open project. ai_agent.h: the connected AI. ai_connection.h: which connector and storage are used, and problems in words. change_book.h: what each answer changed, to undo it
+│   ├── agent/                    # The AI chat without its look. agent.h: who answers. conversation.h: what was said. agent_view.h: what the AI is told about the screen. tool_agent.h: runs typed tools. editor_access.h: lets the tools work on the open project. ai_agent.h: the connected AI. ai_connection.h: which connector and storage are used, and problems in words. change_book.h: what each answer changed, to undo it. app_requests.h: runs a tool for another app and shows it in the chat
 │   ├── shaders/                  # Embedded header shaders (MSL for macOS Metal + SPIR-V bytecode for Linux/Win Vulkan)
 │   ├── autosave.h                # Safety copy of unsaved changes, in Boron's own folder: two copies in turn, a lock per open project
 │   ├── components/               # What the studio shows of every kind, one file per sensor and engine: icon, texts, Inspector rows, drawing
@@ -276,8 +278,9 @@ To add a sensor or an engine:
 
 ### F. AI Chat and its tools (`agent/`, `studio/agent/`, `chat_panel.h`)
 * **State:** Claude, ChatGPT, Gemini, Grok and DeepSeek can be connected with the API key of the user. Only tried against a pretend provider on this computer until the user has tested real keys (`TESTPAD.md`, section 11). The tools also work without an AI: people can type them, such as `/scene.add kind=piston on=Body`, and `/help` lists them.
-* **Dependencies go one way:** `studio` → `agent` → `core`, `internet`, `security`. `internet/` and `security/` use no other part of Boron, not even each other. Nothing in `agent/` includes interface code, and only `agent/connector/` knows the providers. Tests check it.
-* **Tools** are in four areas: `scene`, `settings`, `network`, `training`. Each has a name, a text about it, inputs and a function. The text and the inputs are what an AI gets to read, so keep them short and clear. Errors say what is possible instead, so that an AI can correct itself.
+* **Two ways in, one set of tools.** An AI with an API key comes through `agent/connector/`, another app through `mcp/`. Both run the tools of `agent/tools/`, so a new tool works for both at once.
+* **Dependencies go one way:** `studio` → `agent` → `core`, `internet`, `security`, and `studio` → `mcp` → `agent/tools`, `local_link`. `internet/` and `security/` use no other part of Boron, not even each other. Nothing in `agent/` includes interface code, and only `agent/connector/` knows the providers. Tests check it.
+* **Tools** are in five areas: `scene`, `world`, `settings`, `network`, `training`. `world` measures the 3D scene: sides of a part, distances, the ground, what a sensor sees, what floats or is stuck. It takes the place of pictures. Each has a name, a text about it, inputs and a function. The text and the inputs are what an AI gets to read, so keep them short and clear. Errors say what is possible instead, so that an AI can correct itself.
 * **One request is one undo step.** `ToolRunner` lets all its tools work on a copy, then puts the result into the project at once. If the project changed in between, the tools run again on the new one, so nothing of the user is lost.
 * **Undo in the chat** only works while the change is the newest one (`Editor::Version()`), so it never takes back what the user did afterwards. `Cmd/Ctrl+Z` works as always, and the chat follows.
 * During a training, changes are only suggested. What is locked cannot be changed. Tools cannot start or stop a training, shape the terrain, import models or touch files.
@@ -287,6 +290,14 @@ To add a sensor or an engine:
 * **A question fails as a whole:** if anything goes wrong on the way, the project stays as it was. More than 20 rounds of tools also count as that.
 * **To add a provider,** add its line to `Providers()` in `agent/connector/providers.cpp`. If it does not speak one of the formats in `agent/connector/formats/`, write one more: a question to a request, and a reply to an `AiAnswer`. The window and the chat need nothing.
 * **Tests never leave the computer:** `BORON_AI_TEST_ADDRESS` makes the studio talk to a server on this computer, keep keys in memory and never touch the real storage. Other addresses are refused. `--play` sets it as well. `tests/fake_ai.h` is such a server.
+
+**Other apps (`mcp/`, `local_link/`, `connect_apps_panel.h`)**
+* **The way of a request:** the app starts `boron_mcp` and writes MCP to its input. `boron_mcp` passes each tool call over `local_link/` to the open Boron, whose `mcp::Door` runs it on the main thread between two frames. While a mouse button is down it waits, so it never disturbs a drag.
+* **Off until the user turns it on** (`Let other apps control Boron`). Turning it off closes all connections. It is a socket file, not a network port: nothing outside this computer can reach it, and other users of the computer cannot read the secret. The meeting place is `Boron/link` in the user folder, or `link` in `BORON_CONFIG_DIR`.
+* **`boron_mcp` holds no state of the project.** It can start before Boron and stay when Boron closes; it looks for the open one at every call. With none, more than one, or no project open, the answer says what the user should do.
+* **Each change is one undo step** and one row in the chat. During a training changes are refused, not suggested: the app would not learn of an `Apply`.
+* Boron never edits the settings of another app. The window only gives the text to copy.
+* `tests/test_mcp.cpp` drives the real `boron_mcp`. No test contacts another app.
 
 ### G. Frontier LLM Supervisor (Phase 2)
 * Operates outside the real-time loop via user BYO-API keys to write Tier-2 Python rewards from natural language, reflect on post-run crash/reward telemetry, and orchestrate progressive curriculum ramps.

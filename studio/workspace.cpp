@@ -273,6 +273,8 @@ void StudioWorkspace::RenderMenus(SDL_Window* window) {
         const bool browser = dock_.At(kContentPanel).open;
         if (MenuItem(Word("view.content"), {.selected = browser})) browser ? dock_.Hide(kContentPanel) : dock_.Show(kContentPanel);
         if (MenuItem(Word("ai.title"), {.shortcut = "Cmd/Ctrl+L", .selected = dock_.At(kChatPanel).open})) ToggleChat();
+        ImGui::Separator();
+        if (MenuItem(Word("menu.connect_apps"))) connect_apps_.Open();
     });
     menu(Word("menu.simulation"), [&] {
         if (MenuItem(Word("menu.edit_mode"))) editor_.mode = StudioMode::Edit;
