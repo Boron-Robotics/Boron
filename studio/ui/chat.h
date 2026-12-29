@@ -2,12 +2,17 @@
 
 #include "studio/ui/theme.h"
 
+#include <string>
 #include <string_view>
 
 namespace boron::studio::ui {
 
-// What the user wrote: a bubble at the right, as wide as its text needs.
-void UserBubble(const char* id, std::string_view text);
+// A small button that copies `text`, and shows for a moment that it did.
+inline constexpr float kCopyButtonSize = 22.0f;
+void CopyButton(const char* id, const std::string& text);
+
+// What the user wrote: a bubble at the right, as wide as its text needs, with a button beside it that copies it.
+void UserBubble(const char* id, const std::string& text);
 
 // One thing that an AI changed or suggests, with how it stands and a button. Returns true when that is clicked.
 // Without `action` there is no button.

@@ -1,5 +1,6 @@
 #include "studio/ui/chat.h"
 
+#include "core/text.h"
 #include "studio/ui/components.h"
 #include "studio/ui/icons.h"
 
@@ -8,7 +9,27 @@
 
 namespace boron::studio::ui {
 
-void UserBubble(const char* id, std::string_view text) {
+void CopyButton(const char* id, const std::string& text) {
+    constexpr float kShownFor = 1.5f;  // seconds
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    const bool clicked = ImGui::InvisibleButton(id, ImVec2(kCopyButtonSize, kCopyButtonSize));
+    const bool hovered = ImGui::IsItemHovered();
+    float& until = *ImGui::GetStateStorage()->GetFloatRef(ImGui::GetItemID());
+    const float now = static_cast<float>(ImGui::GetTime());
+    if (clicked) {
+        ImGui::SetClipboardText(text.c_str());
+        until = now + kShownFor;
+    }
+    const bool copied = now < until;
+    if (hovered) {
+        ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        ImGui::GetWindowDrawList()->AddRectFilled(at, ImVec2(at.x + kCopyButtonSize, at.y + kCopyButtonSize), ToImU32(tokens::BgHover), tokens::RadiusSm);
+    }
+    if (hovered || copied) Tooltip(copied ? core::Word("ai.copied") : core::Word("menu.copy"));
+    DrawIcon(ImGui::GetWindowDrawList(), "box-multiple", ImVec2(at.x + kCopyButtonSize * 0.5f, at.y + kCopyButtonSize * 0.5f), 14, copied ? tokens::Success : hovered ? tokens::TextPrimary : tokens::TextSecondary);
+}
+
+void UserBubble(const char* id, const std::string& text) {
     constexpr float kWidest = 0.85f;  // of the room, so that it is clearly at one side
     const float room = ImGui::GetContentRegionAvail().x, wrap = room * kWidest - tokens::SpaceLg * 2;
     ImFont* font = ResolveFont(TextVariant::Body);
@@ -17,9 +38,11 @@ void UserBubble(const char* id, std::string_view text) {
     const ImVec2 box(std::ceil(text_size.x) + tokens::SpaceLg * 2, std::ceil(text_size.y) + tokens::SpaceMd * 2);
     const ImVec2 start = ImGui::GetCursorScreenPos(), at(std::floor(start.x + room - box.x), start.y);
     ImGui::PushID(id);
-    ImGui::SetCursorScreenPos(at);
-    ImGui::InvisibleButton("##bubble", box);  // an item, for a menu by right-click
+    ImGui::SetCursorScreenPos(ImVec2(at.x - tokens::SpaceXs - kCopyButtonSize, at.y + box.y - kCopyButtonSize));
+    CopyButton("##copy", text);
     ImGui::PopID();
+    ImGui::SetCursorScreenPos(at);
+    ImGui::Dummy(box);
     ImDrawList* dl = ImGui::GetWindowDrawList();
     dl->AddRectFilled(at, ImVec2(at.x + box.x, at.y + box.y), ToImU32(tokens::BgHover), tokens::RadiusGroup);
     dl->AddText(font, size, ImVec2(at.x + tokens::SpaceLg, at.y + tokens::SpaceMd), ToImU32(tokens::TextPrimary), text.data(), text.data() + text.size(), wrap);

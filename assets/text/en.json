@@ -110,6 +110,7 @@
     "send_tip": "Enter sends, Shift+Enter starts a new line",
     "stop": "Stop",
     "thinking": "Thinking...",
+    "copied": "Copied",
     "new": "New Chat",
     "new_tip": "Clear this conversation and start over",
     "hint": {

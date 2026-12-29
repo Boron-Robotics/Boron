@@ -68,6 +68,13 @@ bool ChangeRows(const AgentChanges& changes) {
     return clicked;
 }
 
+// An answer as text, with what it changed.
+std::string AllOf(const ChatMessage& m) {
+    std::string out = m.text;
+    for (const auto& change : m.changes.texts) out += (out.empty() ? "- " : "\n- ") + change;
+    return out;
+}
+
 }  // namespace
 
 void ChatPanel::Send(const std::string& question, const AgentView& view) {
@@ -129,24 +136,16 @@ void ChatPanel::RenderEmpty(const AgentView& view) {
 
 void ChatPanel::RenderMessages() {
     int i = 0;
-    const auto menu = [&](const ChatMessage& m) {
-        ContextMenu("##message", [&] {
-            if (MenuItem(Word("menu.copy"))) ImGui::SetClipboardText(m.text.c_str());
-        });
-    };
     ChatMessage* toggled = nullptr;  // after drawing, as that can add an answer
     for (auto& m : talk_.Messages()) {
         ImGui::PushID(i++);
         if (m.mine) {
             question_y_ = ImGui::GetCursorPosY();
             UserBubble("##mine", m.text);
-            menu(m);
         } else {
-            if (!m.text.empty()) {
-                RichText(m.text);
-                menu(m);
-            }
+            if (!m.text.empty()) RichText(m.text);
             if (ChangeRows(m.changes)) toggled = &m;
+            CopyButton("##copy", AllOf(m));
         }
         ImGui::PopID();
     }

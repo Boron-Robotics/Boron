@@ -724,6 +724,11 @@
   .ai-msgs { flex: 1; overflow-y: auto; padding: 10px 16px; min-height: 0; }
   .ai-col { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; font-size: 12.5px; line-height: 1.5; }
   .ai-bubble { align-self: flex-end; max-width: 85%; padding: 8px 12px; background: var(--bg-hover); border-radius: 6px; white-space: pre-wrap; }
+  .ai-mine { align-self: flex-end; max-width: 85%; display: flex; align-items: flex-end; gap: 4px; }
+  .ai-mine .ai-bubble { max-width: none; }
+  .ai-copy { width: 22px; height: 22px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: none; border: 0; border-radius: 3px; color: var(--text-secondary); cursor: pointer; }
+  .ai-copy:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .ai-copy.copied { color: var(--success); }
   .ai-text { white-space: pre-line; }
   .ai-change { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 3px; }
   .ai-change .btn { margin-left: auto; }
@@ -3313,7 +3318,8 @@ const AI_PROVIDERS = {
   claude: { name: 'Claude', company: 'Anthropic', models: ['Claude Opus 5.6', 'Claude Sonnet 5.6', 'Claude Haiku 5.5'] },
   chatgpt: { name: 'ChatGPT', company: 'OpenAI', models: ['gpt-6.2-sol', 'gpt-6.1-terra'] },
   gemini: { name: 'Gemini', company: 'Google', models: ['Gemini 3.8 Flash', 'Gemini 3.6 Flash'] },
-  grok: { name: 'Grok', company: 'xAI', models: ['grok-4.7', 'grok-4.6'] }
+  grok: { name: 'Grok', company: 'xAI', models: ['grok-4.7', 'grok-4.6'] },
+  deepseek: { name: 'DeepSeek', company: 'DeepSeek', models: ['DeepSeek-V4.1-Flash', 'DeepSeek-V4-Pro'] }
 };
 let aiWho = 'claude', aiAccounts = {}, aiProblem = '';
 function openConnect() { aiProblem = ''; renderConnect(); aiEl('connect-modal').classList.add('open'); }
@@ -3375,14 +3381,23 @@ function renderAi() {
   const who = aiAccounts[aiWho];
   aiEl('ai-sees').innerHTML = 'AI sees <span class="chip">' + now.sees + '</span>' + (who || aiSaid.length ? '<span class="chip ' + (who ? 'chip-blue' : 'chip-amber') + '" style="cursor:pointer;" title="' + (who ? AI_PROVIDERS[aiWho].name + ' answers. Click to change that.' : 'No AI is connected yet. Click to choose one.') + '" onclick="openConnect()">' + (who ? who.model : 'Connect AI') + '</span>' : '<span></span>');
   aiEl('ai-new').style.display = aiSaid.length ? '' : 'none';
-  aiEl('ai-msgs').innerHTML = '<div class="ai-col">' + (aiSaid.length ? aiSaid.map((m, i) => m.mine ? '<div class="ai-bubble">' + esc(m.text) + '</div>' : (m.text ? '<div class="ai-text">' + m.text + '</div>' : '') + m.changes.map((c, k) => {
+  aiEl('ai-msgs').innerHTML = '<div class="ai-col">' + (aiSaid.length ? aiSaid.map((m, i) => m.mine ? '<div class="ai-mine">' + copyBtn(i) + '<div class="ai-bubble">' + esc(m.text) + '</div></div>' : (m.text ? '<div class="ai-text">' + m.text + '</div>' : '') + m.changes.map((c, k) => {
     // One button for all changes of an answer, on the last one. It is off once a later answer changed something.
     const waits = c[0] === 'Suggested' || c[0] === 'Undone', tone = c[0] === 'Suggested' ? ' chip-amber' : waits ? '' : ' chip-green';
     const last = k + 1 === m.changes.length, late = !waits && aiSaid.slice(i + 1).some(n => !n.mine && n.changes.some(x => x[0] === 'Done' || x[0] === 'Applied'));
     const label = (c[0] === 'Suggested' ? 'Apply' : waits ? 'Redo' : 'Undo') + (m.changes.length > 1 ? ' All' : '');
     return '<div class="ai-change"><span class="chip' + tone + '">' + c[0] + '</span><span>' + c[1] + '</span>' + (last ? '<button class="btn btn-sm"' + (late ? ' disabled title="The project has changed since then. Use Cmd/Ctrl+Z to go back step by step."' : '') + ' onclick="toggleAiChange(' + i + ')">' + label + '</button>' : '') + '</div>';
-  }).join('')).join('') : !who ? '<div style="color:var(--text-secondary);">Connect an AI to ask about your project or let it change something for you. What you type with a / works without one: /help lists everything.</div><div><button class="btn btn-primary" onclick="openConnect()">Connect AI</button></div></div>' : '<div style="color:var(--text-secondary);">Ask about what you see, or say what you want to change. Type /help to see everything that can be done here. You can also start with one of these:</div><div style="color:var(--text-secondary);font-size:11px;">What you ask goes to ' + AI_PROVIDERS[aiWho].company + ', with the details of your project that are needed to answer.</div><div class="ai-ideas">' +
+  }).join('') + copyBtn(i)).join('') : !who ? '<div style="color:var(--text-secondary);">Connect an AI to ask about your project or let it change something for you. What you type with a / works without one: /help lists everything.</div><div><button class="btn btn-primary" onclick="openConnect()">Connect AI</button></div></div>' : '<div style="color:var(--text-secondary);">Ask about what you see, or say what you want to change. Type /help to see everything that can be done here. You can also start with one of these:</div><div style="color:var(--text-secondary);font-size:11px;">What you ask goes to ' + AI_PROVIDERS[aiWho].company + ', with the details of your project that are needed to answer.</div><div class="ai-ideas">' +
     now.ideas.map(t => '<button class="btn" onclick="askAi(this.textContent)">' + t + '</button>').join('') + '</div>') + '</div>';
+}
+const copyBtn = i => '<button class="ai-copy" title="Copy" aria-label="Copy" onclick="copyAi(' + i + ', this)">' + COPY_ICON + '</button>';
+const COPY_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z"/><path d="M17 17v2a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2h2"/></svg>';
+function copyAi(i, btn) {
+  const m = aiSaid[i], plain = document.createElement('div');
+  plain.innerHTML = m.mine ? '' : m.text;
+  navigator.clipboard?.writeText([m.mine ? m.text : plain.textContent, ...(m.changes || []).map(c => '- ' + c[1])].filter(Boolean).join('\n')).catch(() => {});
+  btn.classList.add('copied'); btn.title = 'Copied';
+  setTimeout(() => { btn.classList.remove('copied'); btn.title = 'Copy'; }, 1500);
 }
 function toggleAiChange(i) { aiSaid[i].changes.forEach(c => { c[0] = { Done: 'Undone', Undone: 'Done', Suggested: 'Applied', Applied: 'Suggested' }[c[0]]; }); renderAi(); }
 function askAi(text) {

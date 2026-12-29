@@ -107,7 +107,7 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   │   ├── icons.h/.cpp          # Draws the Tabler SVG icons in `assets/icons/`
 │   │   ├── theme.h/.cpp          # Applies tokens & UE4 Slate metrics to ImGuiStyle
 │   │   └── components.h/.cpp     # Reusable widgets: UE4 Bevel Buttons, ModePills, FilterPills, Chips, CardBox, PanelHeader, PropertyRows, MaskRow, TreeRow, AssetTile, FolderTreeRow, Breadcrumbs, HorizontalSplitter, VerticalSplitter, Modal, ScrubberTrack, Toast
-│   │   ├── chat.h/.cpp           # What a chat is drawn with: UserBubble, ChangeRow, PromptButton
+│   │   ├── chat.h/.cpp           # What a chat is drawn with: UserBubble, CopyButton, ChangeRow, PromptButton
 │   │   ├── rich_text.h/.cpp      # Formatted text: bold, code, headings and lists
 │   │   ├── prompt_field.h/.cpp   # PromptField: a text field of several lines that wraps, grows, and sends with Enter
 │   ├── dock/                     # panel_dock.h: where panels are (bottom, side, full), shared by all of them. panel_place.h: what is remembered
@@ -275,7 +275,7 @@ To add a sensor or an engine:
 * **Telemetry & Visual Debugging:** curves of score, goals, exploration and value loss; **watching** 1 to 8 robots side by side, by ID or as the best and worst of the last 100 episodes, as replays of whole episodes. Planned: action saturation histograms and a floating **2D Polar Radar Scope**.
 
 ### F. AI Chat and its tools (`agent/`, `studio/agent/`, `chat_panel.h`)
-* **State:** Claude, ChatGPT, Gemini and Grok can be connected with the API key of the user. Only tried against a pretend provider on this computer until the user has tested real keys (`TESTPAD.md`, section 11). The tools also work without an AI: people can type them, such as `/scene.add kind=piston on=Body`, and `/help` lists them.
+* **State:** Claude, ChatGPT, Gemini, Grok and DeepSeek can be connected with the API key of the user. Only tried against a pretend provider on this computer until the user has tested real keys (`TESTPAD.md`, section 11). The tools also work without an AI: people can type them, such as `/scene.add kind=piston on=Body`, and `/help` lists them.
 * **Dependencies go one way:** `studio` → `agent` → `core`, `internet`, `security`. `internet/` and `security/` use no other part of Boron, not even each other. Nothing in `agent/` includes interface code, and only `agent/connector/` knows the providers. Tests check it.
 * **Tools** are in four areas: `scene`, `settings`, `network`, `training`. Each has a name, a text about it, inputs and a function. The text and the inputs are what an AI gets to read, so keep them short and clear. Errors say what is possible instead, so that an AI can correct itself.
 * **One request is one undo step.** `ToolRunner` lets all its tools work on a copy, then puts the result into the project at once. If the project changed in between, the tools run again on the new one, so nothing of the user is lost.

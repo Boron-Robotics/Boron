@@ -2,6 +2,7 @@
 #include "studio/agent/agent_view.h"
 #include "studio/agent/tool_agent.h"
 #include "studio/panels/chat_panel.h"
+#include "studio/ui/chat.h"
 #include "studio/ui/prompt_field.h"
 #include "tests/chat_workspace.h"
 
@@ -289,4 +290,22 @@ TEST_CASE("The chat is on every screen, in every place, and knows what is open")
     ed.view = WorkspaceView::Scene;
     ed.Select(ed.project.engines.front().id);
     CHECK(LookAtScreen(ed, {}).sees.back() == ed.project.engines.front().name);
+}
+
+TEST_CASE("CopyButton copies and says so for a moment") {
+    boron::tests::HeadlessUiHarness ui;
+    static std::string copied;
+    ImGui::GetPlatformIO().Platform_SetClipboardTextFn = [](ImGuiContext*, const char* text) { copied = text; };
+    ImVec2 at;
+    const auto draw = [&] { ui.RunFrame([&] { at = ImGui::GetCursorScreenPos(); studio::ui::CopyButton("##copy", "All of it\n- a change"); }); };
+    draw();
+    auto& io = ImGui::GetIO();
+    io.AddMousePosEvent(at.x + studio::ui::kCopyButtonSize / 2, at.y + studio::ui::kCopyButtonSize / 2);
+    draw();
+    CHECK(copied.empty());
+    io.AddMouseButtonEvent(0, true);
+    draw();
+    io.AddMouseButtonEvent(0, false);
+    draw();
+    CHECK(copied == "All of it\n- a change");
 }

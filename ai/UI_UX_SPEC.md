@@ -367,10 +367,10 @@ All Studio views assemble exclusively from these tested building blocks:
    * `AI sees` shows what goes along with a question: the screen, what is selected, the state and score of a training. The hint and the three ideas to start with depend on the screen.
    * Everything it changed is one row. One button is for all rows of an answer, on the last one: `Undo`, or `Undo All` when there are several. It is off once something else has changed, so it never takes back the user's own work; `Cmd/Ctrl+Z` still goes back step by step. During a training it only suggests, with `Apply`.
    * A text that starts with `/` runs a tool, without an AI: `/scene.add kind=piston on=Body`. `/help` lists all of them, `/help scene.add` tells more about one.
-   * `Stop` takes the place of `Send` while it thinks. `New Chat` starts over. Right-click on a message copies it.
+   * `Stop` takes the place of `Send` while it thinks. `New Chat` starts over. A small button copies a message (`ui::CopyButton`): beside a question, below an answer, whose changes are copied too. It turns green for a moment. There is no right-click menu.
    * The chip on the right names the model that answers. A click on it opens `Connect AI`.
    * **Without an AI** the empty chat has a `Connect AI` button. Sending a question opens the window and keeps the text. Texts that start with `/` work.
-   * **`Connect AI`** lists Claude, ChatGPT, Gemini and Grok, each with its own key. The chosen one is asked from then on. Without a key it has a field for one, `Connect` and `Get a Key...`, which opens the page of the company. `Connect` asks for the list of models, which also checks the key. With a key it has the model and `Disconnect`, which removes the key.
+   * **`Connect AI`** lists Claude, ChatGPT, Gemini, Grok and DeepSeek, each with its own key. The chosen one is asked from then on. Without a key it has a field for one, `Connect` and `Get a Key...`, which opens the page of the company. `Connect` asks for the list of models, which also checks the key. With a key it has the model and `Disconnect`, which removes the key.
    * The window says that a key is paid by use, where questions go and where the key is kept. The empty chat names the company as well.
    * While it works, the chat says at what: `Reading the scene...`, `Changing settings...`. The answer appears when it is complete. A problem is said in the chat, with what to do about it.
    * Keys typed there never act on the scene.

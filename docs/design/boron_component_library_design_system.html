@@ -495,6 +495,11 @@
   .ai-open:hover { border-color: var(--accent); color: var(--text-primary); }
   .ai-col { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; font-size: 12.5px; line-height: 1.5; }
   .ai-bubble { align-self: flex-end; max-width: 85%; padding: 8px 12px; background: var(--bg-hover); border-radius: 6px; white-space: pre-wrap; }
+  .ai-mine { align-self: flex-end; max-width: 85%; display: flex; align-items: flex-end; gap: 4px; }
+  .ai-mine .ai-bubble { max-width: none; }
+  .ai-copy { width: 22px; height: 22px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: none; border: 0; border-radius: 3px; color: var(--text-secondary); cursor: pointer; }
+  .ai-copy:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .ai-copy.copied { color: var(--success); }
   .ai-text { white-space: pre-line; }
   .ai-change { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 3px; }
   .ai-change .btn { margin-left: auto; }
@@ -1514,13 +1519,14 @@
           <div class="story-stage">
             <button class="ai-open"><span id="st-ai-icon" style="display:flex;"></span>Ask AI about this network</button>
             <div class="ai-col" style="margin-top:14px;">
-              <div class="ai-bubble">Why does the rocket tip over when it brakes?</div>
+              <div class="ai-mine"><button class="ai-copy" title="Copy" aria-label="Copy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z"/><path d="M17 17v2a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2h2"/></svg></button><div class="ai-bubble">Why does the rocket tip over when it brakes?</div></div>
               <div class="ai-text"><b>Main_Engine</b> sits far in front of the center of mass, so the robot tips over as soon as it pushes. Its <code>Max Force</code> is fine.</div>
               <div class="ai-change"><span class="chip chip-green">Done</span><span>Moved Engine 1 back by 0.4 m</span></div>
               <div class="ai-change"><span class="chip chip-green">Done</span><span>Raised its Max Force from 400 N to 500 N</span><button class="btn btn-sm">Undo All</button></div>
               <div class="ai-change"><span class="chip chip-green">Done</span><span>Renamed Engine 3 to Nose_Thruster</span><button class="btn btn-sm" disabled title="The project has changed since then. Use Cmd/Ctrl+Z to go back step by step.">Undo</button></div>
               <div class="ai-change"><span class="chip">Undone</span><span>Added Engine 2 on the other side</span><button class="btn btn-sm">Redo</button></div>
               <div class="ai-change"><span class="chip chip-amber">Suggested</span><span>Raise the crash penalty from 10 to 20</span><button class="btn btn-sm">Apply</button></div>
+              <button class="ai-copy" title="Copy" aria-label="Copy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z"/><path d="M17 17v2a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2h2"/></svg></button>
               <div>
                 <div class="ai-sees">AI sees <span class="chip">3D Viewport</span><span class="chip">Main_Engine</span><span class="chip chip-blue" title="Claude answers. Click to change that.">Claude Opus 5.6</span></div>
                 <div class="ai-send"><textarea class="ai-prompt" rows="1" placeholder="Ask AI about your robot and its world"></textarea><button class="btn btn-primary">Send</button></div>
