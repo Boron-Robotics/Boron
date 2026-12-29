@@ -3,7 +3,7 @@
 #include "core/graph.h"
 #include "core/scene_ops.h"
 #include "core/text.h"
-#include "studio/components/engine_looks.h"
+#include "studio/components/setting_rows.h"
 
 #include <imgui_node_editor.h>
 
@@ -533,15 +533,8 @@ bool EngineChoice(const core::ProjectData& p, core::EngineMount& e) {
     bool changed = PropertyToggle("on", e.name, &e.in_network);
     if (!e.in_network) {
         ImGui::Indent(tokens::SpaceLg);
-        const auto [lo, hi] = core::HoldLimits(e);
-        const EngineLook& look = LookOf(e.kind);
-        const bool slider = !core::Moves(e) || look.slider > 0;
-        const NumberProps props = {.min = lo, .max = hi, .slider_min = slider ? lo : 0, .slider_max = slider ? hi : 0, .unit = core::SpecOf(e.kind).HoldUnit()};
-        float hold = core::HoldValue(e);
-        if (PropertyNumber("hold", Word(look.hold), &hold, props)) {
-            e.hold = hold;
-            changed = true;
-        }
+        SettingRows rows([&] { return core::EngineSettings(p, e); });
+        changed |= rows.Row(core::SpecOf(e.kind).hold);
         ImGui::Unindent(tokens::SpaceLg);
     }
     ImGui::PopID();
@@ -572,8 +565,7 @@ bool LayerDetails(core::GraphNode& node, int inputs) {
             } else if (param.fraction) {
                 edited = PropertyNumber(param.key, Word(param.label), &value, {.min = param.min, .max = param.max, .slider_min = param.min, .slider_max = param.max});
             } else {
-                // A split must leave something for its second part.
-                const double most = node.type == NodeType::Split && inputs > 1 ? std::min(param.max, static_cast<float>(inputs - 1)) : param.max;
+                const double most = core::MostOf(node, param, inputs);
                 int whole = static_cast<int>(value);
                 edited = PropertyNumber(param.key, Word(param.label), &whole, {.min = param.min, .max = most});
                 value = static_cast<float>(whole);

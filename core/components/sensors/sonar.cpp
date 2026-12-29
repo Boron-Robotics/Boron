@@ -34,6 +34,7 @@ constinit const SensorSpec kSonar = {
         s.fov_deg = 30;
         s.max_range = 10;
     },
+    .settings = RaySettings,
     .rays = ConeRays,
     .shape = [](const SensorMount&) -> std::vector<int> { return {1}; },
     .write = WriteNearest,

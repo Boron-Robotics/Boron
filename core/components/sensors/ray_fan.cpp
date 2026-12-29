@@ -9,6 +9,7 @@ constinit const SensorSpec kRayFan = {
     .new_name = "RayFan",
     .name = "kind.ray_fan.name",
     .a = "kind.ray_fan.a",
+    .settings = RaySettings,
     .rays = FanRays,
     .shape = [](const SensorMount& s) -> std::vector<int> { return {RayCount(s)}; },
     .write = WriteDistances,

@@ -15,33 +15,14 @@ namespace {
 using namespace ui;
 using core::Word;
 
-// What it follows: any object or trigger of the scene.
-bool TargetRow(const Editor& ed, core::SensorMount& s) {
-    const core::ProjectData& p = ed.project;
-    std::vector<const char*> names = {Word("field.none")};
-    std::vector<std::string> ids = {""};
-    const auto add = [&](const auto& items) {
-        for (const auto& e : items) {
-            names.push_back(e.name.c_str());
-            ids.push_back(e.id);
-        }
-    };
-    if (std::any_of(p.obstacles.begin(), p.obstacles.end(), [](const auto& o) { return o.mass > 0; }) || core::FollowsNext(s)) {
-        names.push_back(Word("sensor.next_object"));
-        ids.emplace_back(core::kNextObject);
-    }
-    add(p.obstacles);
-    add(p.triggers);
-    const auto at = std::find(ids.begin(), ids.end(), s.target_id);
-    int idx = at == ids.end() ? 0 : static_cast<int>(at - ids.begin());
-    const bool changed = PropertySelect("target", Word("field.follows"), &idx, names, 150);
-    if (changed) s.target_id = ids[static_cast<size_t>(idx)];
-    if (!core::HasTarget(p, s)) Text(TextVariant::Label, TextTone::Warning, Word("inspector.no_target"));
+bool TargetRow(const Editor& ed, SettingRows& rows, const core::SensorMount& s) {
+    const bool changed = rows.Row("field.follows", 150);
+    if (!core::HasTarget(ed.project, s)) Text(TextVariant::Label, TextTone::Warning, Word("inspector.no_target"));
     return changed;
 }
 
-bool Rows(const Editor&, core::SensorMount& s) {
-    const bool c = ViewRow(s);
+bool Rows(const Editor&, SettingRows& rows, const core::SensorMount&) {
+    const bool c = rows.Row("field.field_of_view");
     Paragraph(TextVariant::Label, TextTone::Disabled, Word("inspector.tracker"));
     return c;
 }

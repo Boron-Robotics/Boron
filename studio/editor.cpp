@@ -15,7 +15,7 @@ namespace {
 constexpr size_t kMaxUndo = 64;
 }
 
-Editor::Editor(core::ProjectData opened) : project(std::move(opened)), snapshot_(project) {}
+Editor::Editor(core::ProjectData opened) : project(std::move(opened)), snapshot_{project, 1} {}
 
 bool Editor::Save() {
     std::string err;
@@ -30,9 +30,9 @@ bool Editor::Save() {
     return true;
 }
 
-void Editor::Recover(core::ProjectData recovered) {
+void Editor::Replace(core::ProjectData changed) {
     TickHistory(false);
-    project = std::move(recovered);
+    project = std::move(changed);
     Changed();
     TickHistory(false);
 }
@@ -109,13 +109,8 @@ core::Vec3 Editor::StartPoint(const AssetPlace& place) const {
 void Editor::Place(const std::string& id, const AssetPlace& place) {
     if (place.point || place.parent.empty()) {
         core::MoveEntity(project, id, place.parent, place.before);
-    } else if (core::InRobot(project, place.parent)) {
-        core::DropInRobot(project, id, place.parent, place.before);
-    } else if (const auto frame = core::EntityFrame(project, place.parent); core::MoveEntity(project, id, place.parent, place.before)) {
-        // In a container it stands on the container's position; on an object it goes to the same position.
-        if (const auto ref = core::FindEntity(project, place.parent); ref && ref->kind == core::EntityKind::Obstacle) {
-            core::SetEntityFrame(project, id, *frame);
-        }
+    } else {
+        core::PlaceInside(project, id, place.parent, place.before);
     }
 }
 
@@ -123,7 +118,7 @@ void Editor::TickHistory(bool interacting) {
     if (interacting || revision_ == snapshot_revision_) {
         return;
     }
-    undo_.push_back(std::exchange(snapshot_, project));
+    undo_.push_back(std::exchange(snapshot_, {project, version_}));
     if (undo_.size() > kMaxUndo) {
         undo_.erase(undo_.begin());
     }
@@ -131,15 +126,16 @@ void Editor::TickHistory(bool interacting) {
     snapshot_revision_ = revision_;
 }
 
-void Editor::Restore(std::vector<core::ProjectData>& from, std::vector<core::ProjectData>& to) {
+void Editor::Restore(std::vector<Step>& from, std::vector<Step>& to) {
     TickHistory(false);
     if (from.empty()) {
         return;
     }
-    to.push_back(std::move(project));
-    project = std::move(from.back());
+    to.push_back({std::move(project), version_});
+    project = std::move(from.back().project);
+    version_ = from.back().version;
     from.pop_back();
-    snapshot_ = project;
+    snapshot_ = {project, version_};
     snapshot_revision_ = ++revision_;
 }
 

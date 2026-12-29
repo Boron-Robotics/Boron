@@ -1,3 +1,4 @@
+#include "studio/ui/chat.h"
 #include "studio/ui/components.h"
 #include "studio/ui/icons.h"
 #include "studio/ui/typography.h"
@@ -989,4 +990,96 @@ TEST_CASE("A click on a hierarchy row says what was clicked") {
     CHECK(click(b.x - 32) == TreeRowClick::None);
     row.hidden = row.locked = RowSwitch::None;
     CHECK(click(b.x - 32) == TreeRowClick::Row);
+}
+
+TEST_CASE("What the user wrote is at the right, and wraps inside the chat") {
+    HeadlessUiHarness ui(ImVec2(500, 600));
+    ui.RunFrame([] {
+        const ImVec2 at = ImGui::GetCursorScreenPos();
+        const float room = ImGui::GetContentRegionAvail().x;
+        UserBubble("##short", "Hi");
+        const ImVec2 one = ImGui::GetItemRectSize();
+        CHECK(ImGui::GetItemRectMax().x == doctest::Approx(at.x + room).epsilon(0.01));
+        CHECK(one.x < 60);
+        UserBubble("##long", "Why does the rocket tip over when it brakes, and what should I change so that it lands upright on the pad every time?");
+        CHECK(ImGui::GetItemRectSize().y > one.y * 1.4f);
+        CHECK(ImGui::GetItemRectMin().x > at.x);
+    });
+}
+
+TEST_CASE("A change row is clicked only at its button") {
+    HeadlessUiHarness ui(ImVec2(400, 200));
+    int clicks = 0;
+    const char* action = "Undo";
+    ImVec2 a, b;
+    const auto draw = [&] {
+        if (ChangeRow("##change", {.text = "Moved the engine that has a very long name back by 0.4 m", .status = "Done", .tone = ChipTone::Green, .action = action})) ++clicks;
+        a = ImGui::GetItemRectMin();
+        b = ImGui::GetItemRectMax();
+    };
+    ui.RunFrame(draw);
+    const float y = (a.y + b.y) * 0.5f;
+    CHECK(b.x <= 400);
+    ui.ClickAt({a.x + 80, y}, draw);
+    CHECK(clicks == 0);
+    ui.ClickAt({b.x - 20, y}, draw);
+    CHECK(clicks == 1);
+    action = nullptr;
+    ui.ClickAt({b.x - 20, y}, draw);
+    CHECK(clicks == 1);
+}
+
+TEST_CASE("A prompt button is clicked anywhere on its line") {
+    HeadlessUiHarness ui(ImVec2(400, 100));
+    int clicks = 0;
+    ImVec2 a, b;
+    const auto draw = [&] {
+        if (PromptButton("##ask", "robot", "Ask AI about this network", 300)) ++clicks;
+        a = ImGui::GetItemRectMin();
+        b = ImGui::GetItemRectMax();
+    };
+    ui.RunFrame(draw);
+    CHECK(b.x - a.x == 300);
+    ui.ClickAt({b.x - 5, b.y - 5}, draw);
+    CHECK(clicks == 1);
+}
+
+TEST_CASE("A splitter resizes the panel at its left or at its right") {
+    for (const auto side : {PanelSide::Left, PanelSide::Right}) {
+        HeadlessUiHarness ui(ImVec2(400, 200));
+        float width = 200;
+        ImVec2 at;
+        const auto draw = [&] {
+            VerticalSplitter("##split", 150, &width, 100, 300, 180, side);
+            at = ImVec2((ImGui::GetItemRectMin().x + ImGui::GetItemRectMax().x) * 0.5f, ImGui::GetItemRectMin().y + 40);
+        };
+        ui.RunFrame(draw);
+        auto& io = ImGui::GetIO();
+        const ImVec2 from = at;
+        io.AddMousePosEvent(from.x, from.y);
+        ui.RunFrame(draw);
+        io.AddMouseButtonEvent(0, true);
+        ui.RunFrame(draw);
+        io.AddMousePosEvent(from.x + 30, from.y);
+        ui.RunFrame(draw);
+        io.AddMouseButtonEvent(0, false);
+        ui.RunFrame(draw);
+        CHECK(width == doctest::Approx(side == PanelSide::Left ? 230 : 170));
+    }
+}
+
+TEST_CASE("SecretField shows dots, and its hint while it is empty") {
+    boron::tests::HeadlessUiHarness ui;
+    char text[32] = "";
+    const auto draw = [&] { ui.RunFrame([&] { SecretField("##secret", "Paste it", text, sizeof(text), 200); }); };
+    draw();
+    auto& io = ImGui::GetIO();
+    ui.RunFrame([&] { ImGui::SetKeyboardFocusHere(); SecretField("##secret", "Paste it", text, sizeof(text), 200); });
+    draw();
+    io.AddInputCharactersUTF8("abc");
+    draw();
+    io.AddInputCharactersUTF8("def");  // goes on when the dots begin
+    draw();
+    draw();
+    CHECK(std::string(text) == "abcdef");
 }

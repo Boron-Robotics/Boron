@@ -13,17 +13,14 @@ using namespace ui;
 using core::Say;
 using core::Word;
 
-bool Rows(const Editor& ed, core::SensorMount& s) {
-    bool c = false;
-    const auto [columns, rows] = core::GridOf(s);
-    uint32_t across = columns, down = rows;
-    if (PropertyNumber("cols", Word("field.columns"), &across, {.min = 1, .max = core::kMaxGridSide})) s.num_rays = across, c = true;
-    if (PropertyNumber("rows", Word("field.rows"), &down, {.min = 1, .max = core::kMaxGridSide})) s.rows = down, c = true;
-    if (std::max(columns, rows) > kEditGridSide && ed.mode == StudioMode::Edit) {
+bool Rows(const Editor& ed, SettingRows& settings, const core::SensorMount& s) {
+    bool c = settings.Row("field.columns");
+    c |= settings.Row("field.rows");
+    if (const auto [columns, rows] = core::GridOf(s); std::max(columns, rows) > kEditGridSide && ed.mode == StudioMode::Edit) {
         Paragraph(TextVariant::Label, TextTone::Disabled, Say("mount.fewer_rays", {{"shown", std::min(columns, kEditGridSide) * std::min(rows, kEditGridSide)}, {"count", columns * rows}}));
     }
-    c |= ViewRow(s, 180);
-    c |= PropertyNumber("fovup", Word("field.field_of_view_up"), &s.fov_up_deg, {.min = 1, .max = 180, .slider_min = 1, .slider_max = 180, .unit = "deg"});
+    c |= settings.Row("field.field_of_view");
+    c |= settings.Row("field.field_of_view_up");
     return c;
 }
 

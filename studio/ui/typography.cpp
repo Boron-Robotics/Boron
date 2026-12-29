@@ -196,6 +196,8 @@ std::string ToUppercaseAscii(std::string_view text) {
     return out;
 }
 
+float FontHeight(TextVariant variant) { return ResolveFont(variant)->FontSize * ResolveFont(variant)->Scale * ImGui::GetIO().FontGlobalScale; }
+
 ImVec2 MeasureText(TextVariant variant, std::string_view text) {
     ImFont* font = ResolveFont(variant);
     const std::string upper = (variant == TextVariant::CardTitle) ? ToUppercaseAscii(text) : std::string();

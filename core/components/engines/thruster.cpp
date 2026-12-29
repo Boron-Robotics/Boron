@@ -13,6 +13,7 @@ constinit const EngineSpec kThruster = {
     .moves = false,
     .axis = {0, 0, 1},
     .power_min = 0,  // most cannot push backward
+    .hold = "blueprint.fixed_power",
 };
 
 }  // namespace boron::core::engines

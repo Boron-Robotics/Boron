@@ -436,26 +436,19 @@ void ContentBrowser::FolderInput(const ContentFolder& folder) {
     if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) open_next_ = folder.path;
 }
 
-void ContentBrowser::RenderHeader(Editor& ed, const std::function<void()>& on_import) {
-    const ImVec2 p = ImGui::GetCursorScreenPos();
-    const float w = ImGui::GetContentRegionAvail().x;
-    PanelHeader(Word("view.content"), "");
-    const ImVec2 end = ImGui::GetCursorScreenPos();
-    const float h = MeasureText(TextVariant::Control, "A").y + 6;
-    const float y = std::floor(p.y + (tokens::PanelHeaderHeight - h) * 0.5f);
-
-    ImGui::SetCursorScreenPos(ImVec2(p.x + 9 + MeasureText(TextVariant::Control, Word("view.content")).x + 8, y));
+void ContentBrowser::RenderTools(Editor& ed, const std::function<void()>& on_import, const BarArea& bar) {
+    const float y = bar.CenterY(MeasureText(TextVariant::Control, "A").y + 6);
+    ImGui::SetCursorScreenPos(ImVec2(bar.min.x, y));
     if (Button(Word("content.import"), {.variant = ButtonVariant::Primary, .size = ButtonSize::Sm, .tooltip = Word("content.import_tip")}) && on_import) on_import();
     ImGui::SameLine(0, tokens::SpaceSm);
     if (Button(Word("content.save_all"), {.size = ButtonSize::Sm})) ed.Save();
 
-    const float grid_w = MeasureText(TextVariant::Control, Word("content.grid")).x + 16, list_w = MeasureText(TextVariant::Control, Word("content.list")).x + 16;
+    const float views = ButtonWidth(Word("content.grid"), ButtonSize::Sm) + tokens::SpaceXs + ButtonWidth(Word("content.list"), ButtonSize::Sm);
     const auto variant = [](bool on) { return on ? ButtonVariant::Primary : ButtonVariant::Secondary; };
-    ImGui::SetCursorScreenPos(ImVec2(p.x + w - grid_w - list_w - 12, y));
+    ImGui::SetCursorScreenPos(ImVec2(bar.Right() - views, y));
     if (Button(Word("content.grid"), {.variant = variant(!list_view), .size = ButtonSize::Sm})) list_view = false;
     ImGui::SameLine(0, tokens::SpaceXs);
     if (Button(Word("content.list"), {.variant = variant(list_view), .size = ButtonSize::Sm})) list_view = true;
-    ImGui::SetCursorScreenPos(end);
 }
 
 void ContentBrowser::RenderTree(const std::string& parent, int depth) {
@@ -605,14 +598,12 @@ void ContentBrowser::RenderList(Editor& ed) {
     ImGui::PopStyleColor(5);
 }
 
-void ContentBrowser::Render(Editor& ed, const std::function<void()>& on_import) {
+void ContentBrowser::Render(Editor& ed) {
     if (ImGui::GetTime() >= next_refresh_) {  // picks up files added or removed outside the app
         next_refresh_ = ImGui::GetTime() + 2.0;
         Refresh(ed.project);
     }
     if (!ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows)) key_focus_ = false;
-
-    RenderHeader(ed, on_import);
 
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(tokens::SpaceXs, tokens::SpaceXs));
     ImGui::PushStyleColor(ImGuiCol_ChildBg, tokens::BgInset);
@@ -642,6 +633,17 @@ void ContentBrowser::Render(Editor& ed, const std::function<void()>& on_import) 
     ImGui::PopStyleColor();
 
     if (!open_next_.empty()) Open(std::exchange(open_next_, {}));
+}
+
+DockPanel ContentPanel(ContentBrowser& browser, Editor& ed, std::function<void()> on_import) {
+    return {
+        .id = kContentPanel,
+        .title = Word("view.content"),
+        .here = [&ed] { return ed.mode == StudioMode::Edit && ed.view == WorkspaceView::Scene; },
+        .render = [&browser, &ed] { browser.Render(ed); },
+        .tools = [&browser, &ed, on_import = std::move(on_import)](const BarArea& bar) { browser.RenderTools(ed, on_import, bar); },
+        .has_keys = [&browser] { return browser.HasKeyFocus(); },
+    };
 }
 
 }  // namespace boron::studio

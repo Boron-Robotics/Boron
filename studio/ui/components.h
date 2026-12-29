@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/numbers.h"
 #include "studio/ui/theme.h"
 #include "studio/ui/tokens.h"
 #include "studio/ui/typography.h"
@@ -116,7 +117,8 @@ enum class StudioMode : uint8_t {
 bool ModePills(const char* id, StudioMode* active_mode);
 bool FilterPills(const char* id, std::span<const std::string_view> labels, int* active_index, const LabelLimit& limit = {});
 // Tabs on the top edge of a panel (.dock-tab-bar). Fills the width.
-bool DockTabs(const char* id, std::span<const std::string_view> labels, int* active_index);
+// `end` becomes where the last tab ends (x), for buttons after it.
+bool DockTabs(const char* id, std::span<const std::string_view> labels, int* active_index, float* end = nullptr);
 bool GeomGroupMaskRow(const char* id, uint32_t* mask_bits, int bit_count = 5, float total_width = 0.0f);
 
 // ============================================================================
@@ -244,10 +246,8 @@ bool PropertyNumber(const char* id, std::string_view label, float* value, const 
 bool PropertyNumber(const char* id, std::string_view label, int* value, const NumberProps& props);
 bool PropertyNumber(const char* id, std::string_view label, uint32_t* value, const NumberProps& props);
 
-// "0.25", "0,25", "3e-4" or "0.25 kg" when the unit is kg. Nothing for text that is not clearly one number.
-std::optional<double> ParseNumber(std::string_view text, std::string_view unit = {});
-// As short as possible, without an exponent: 0.0003, 20, 1.5.
-std::string FormatNumber(double value);
+using core::FormatNumber;
+using core::ParseNumber;
 // 5314 -> "5,314"
 std::string GroupedNumber(int64_t n);
 
@@ -310,8 +310,11 @@ bool PropertyToggle(const char* id, std::string_view label, bool* value, const c
 // Text field without a label, for names and paths. A negative width leaves that much room on the right.
 bool TextField(const char* id, const char* placeholder, char* buffer, size_t buffer_size, float width);
 
-// Text to read and copy, such as code. Scrolls in both directions.
-void CodeView(const char* id, const std::string& text, float height);
+// The same for a password or key: it shows dots, and what is in it cannot be copied.
+bool SecretField(const char* id, const char* placeholder, char* buffer, size_t buffer_size, float width);
+
+// Text to read and copy, such as code. Scrolls in both directions. Without a height it is as tall as its text.
+void CodeView(const char* id, const std::string& text, float height = 0);
 
 // One of several things to choose from, with a radio dot: title and value on the first line, `detail` below,
 // a chip on the right. Returns true when it is clicked.
@@ -410,8 +413,9 @@ int Breadcrumbs(const char* id, std::span<const std::string> parts, float height
 // `default_height`. Done is returned once per change, when the mouse is released.
 enum class SplitterEvent : uint8_t { None, Dragging, Done };
 SplitterEvent HorizontalSplitter(const char* id, float width, float* height, float min_height, float max_height, float default_height);
-// The same on the right edge of a panel at the left. Dragging right grows `*width`.
-SplitterEvent VerticalSplitter(const char* id, float height, float* width, float min_width, float max_width, float default_width);
+// The same between two panels side by side. `resized` is on which side of the bar the panel with `*width` is.
+enum class PanelSide : uint8_t { Left, Right };
+SplitterEvent VerticalSplitter(const char* id, float height, float* width, float min_width, float max_width, float default_width, PanelSide resized = PanelSide::Left);
 
 // A line of values over time, newest on the right, over the full width. The scale grows to fit and always
 // includes `lowest` and `highest`. `capacity` is how many values fill the width.

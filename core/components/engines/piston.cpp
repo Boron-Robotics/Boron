@@ -14,6 +14,11 @@ constinit const EngineSpec kPiston = {
     .range = {-0.1f, 0.1f},
     .farthest = 10,
     .gives_all_at = 0.01,
+    .hold = "blueprint.stays_at",
+    .sets = "engine_sets.position",
+    .lowest = "field.shortest",
+    .highest = "field.longest",
+    .longest_range = 100,
 };
 
 }  // namespace boron::core::engines

@@ -19,15 +19,11 @@ using namespace ui;
 using core::Say;
 using core::Word;
 
-bool RayRows(const Editor& ed, core::SensorMount& s) {
-    bool c = PropertyNumber("rays", Word("field.rays"), &s.num_rays, {.min = 1, .max = 1024});
+bool RayRows(const Editor& ed, SettingRows& rows, const core::SensorMount& s) {
+    bool c = rows.Row("field.rays");
     if (s.num_rays > kEditRays && ed.mode == StudioMode::Edit) Paragraph(TextVariant::Label, TextTone::Disabled, Say("mount.fewer_rays", {{"shown", kEditRays}, {"count", s.num_rays}}));
-    c |= ViewRow(s);
+    c |= rows.Row("field.field_of_view");
     return c;
-}
-
-bool ViewRow(core::SensorMount& s, double slider_max) {
-    return PropertyNumber("fov", Word("field.field_of_view"), &s.fov_deg, {.min = 1, .max = 360, .slider_min = 1, .slider_max = slider_max, .unit = "deg"});
 }
 
 void RaysHit(const core::SensorReading& now, size_t hits) { PropertyValue(Word("live.rays_hit"), Say("common.of", {{"now", hits}, {"all", now.rays.size()}})); }

@@ -180,7 +180,7 @@ TEST_CASE("The Content Browser is resized by its top edge and the height is reme
     ui.RunRootFrame(draw);
     ui.RunRootFrame(draw);
 
-    const float bottom = 880 - tokens::StatusBarHeight;
+    const float bottom = 880 - tokens::StatusBarHeight - tokens::DockLineHeight;  // the closed AI chat is below it
     const auto edge = [&](float height) { return ImVec2(600, bottom - height - tokens::SplitterHeight * 0.5f); };
     const auto drag = [&](ImVec2 from, ImVec2 to) {
         io.AddMousePosEvent(from.x, from.y);

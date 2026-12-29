@@ -6,14 +6,16 @@
 #include <filesystem>
 #include <string>
 
-// Tests never read or change the settings of whoever runs them.
+// Tests never read or change the settings of whoever runs them, nor their keys, and never leave this computer.
 int main(int argc, char** argv) {
     const auto dir = std::filesystem::temp_directory_path() / ("boron_test_config_" + std::to_string(std::chrono::system_clock::now().time_since_epoch().count()));
     const bool own = !std::getenv("BORON_CONFIG_DIR");
 #if defined(_WIN32)
     if (own) _putenv_s("BORON_CONFIG_DIR", dir.string().c_str());
+    _putenv_s("BORON_AI_TEST_ADDRESS", "http://127.0.0.1:1");
 #else
     if (own) setenv("BORON_CONFIG_DIR", dir.c_str(), 1);
+    setenv("BORON_AI_TEST_ADDRESS", "http://127.0.0.1:1", 1);
 #endif
     const int result = doctest::Context(argc, argv).run();
     std::error_code ec;

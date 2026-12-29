@@ -28,6 +28,7 @@ constinit const SensorSpec kRadar = {
         s.min_range = 0.6f;
         s.max_range = 35;
     },
+    .settings = RaySettings,
     .rays = FanRays,
     .shape = [](const SensorMount& s) -> std::vector<int> { return {RayCount(s), 2}; },
     .write = Write,

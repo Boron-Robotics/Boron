@@ -50,6 +50,7 @@ These apply to every screen, panel and dialog in `studio/`:
 | **Project Hub** | `#screen-hub`, `.hub-sidebar`, `.hub-nav`, `.filter-bar`, `.proj-grid`, `.proj-card`, `.proj-dashed` | `studio/panels/welcome_panel.h` |
 | **Edit Mode** | `#screen-edit`, `.hierarchy`, `.dock-tab-bar`, `.vp-hud`, `.float-tools`, `.inspector`, `.mask-row` | `studio/panels/hierarchy_panel.h`, `studio/panels/scene_panels.h`, `studio/view/viewport.h` |
 | **Content Browser** (in Edit Mode) | `#cb-dock`, `.cb-tree`, `.cb-toolbar`, `.cb-crumbs`, `.cb-grid`, `.cb-tile`, `.cb-table` | `studio/panels/content_browser.h` |
+| **AI Chat** (every screen of a project) | `#ai-chat`, `#ai-line`, `.ai-bubble`, `.ai-change`, `.ai-prompt` | `studio/panels/chat_panel.h`, `studio/dock/panel_dock.h` |
 | **NN Blueprint** (center tab in Edit Mode) | `#view-blueprint`, `.bp-bar`, `.bp-canvas`, `.bp-group`, `.bp-node`, `.pin-row` | `studio/panels/blueprint_panel.h` (groups, custom code and compiling are planned) |
 | **Preview Mode** | `#screen-preview`, `.mini-bp` | `studio/panels/preview_panel.h`, `studio/preview.h` (the mini Blueprint is planned) |
 | **Train Mode** | `#screen-train`, `.watch-bar`, `.watch-grid`, `.watch-view`, `.playback`, `.train-right` | `studio/panels/train_panel.h`, `studio/panels/watch_view.h` |
@@ -168,6 +169,7 @@ All Studio views assemble exclusively from these tested building blocks:
      * Only numbers can be typed. Pasting replaces the whole number and accepts `0.25`, `0,25`, `3e-4` and `0.25 kg` (the field's own unit); anything that is not clearly one number is ignored. `ui::PropertyVec3` follows the same paste rule.
      * When one setting limits another (Brain and Physics Rate, Mini-Batch and Batch Size, Blind Zone and Max Range), pass the other's value as the limit. Never change it silently.
    * `ui::TextField` — text without a label, for names and paths. `ui::SearchInput` is only for searching.
+   * `ui::SecretField` — the same for passwords and keys. It shows dots, and what is in it cannot be copied. Never show a key that was saved, only its last 4 characters.
    * `ui::ProgressBar(share)` — a thin line that fills the width of its row.
    * `ui::ColorSelect(id, &index, options, width)` — a small choice without a label for tables, each option in its own color.
    * `ui::ShortText(variant, tone, text, max_w)` — one line, shortened to a width, with the full text as tooltip.
@@ -177,7 +179,7 @@ All Studio views assemble exclusively from these tested building blocks:
    * `ui::ChoiceRow(id, props)` — `.choice-row`: one of several things to choose from, with a radio dot, a second line and a chip. Ones that cannot be chosen are greyed out, with the reason as tooltip.
    * `ui::ActionRow(id, props, actions)` — `.action-row`: title, chip and a second line, with buttons on the right.
    * `ui::Paragraph(variant, tone, text)` — text that wraps at the panel's edge.
-   * `ui::CodeView(id, text, height)` — text to read and copy, such as code.
+   * `ui::CodeView(id, text, height)` — text to read and copy, such as code. Without a height it is as tall as its text.
 6. **Navigation, Hierarchy, Assets, Blueprint & Scrubber Primitives:**
    * `ui::HubNavItem(label, active)` — `.hub-nav` with `3px` left accent bar.
    * `ui::HierarchyTreeRow(id, props)` — `.tree-row` with a `14px` type icon, tree lines (`tokens::TreeLine`), a warning icon and the eye and lock buttons, which show while the mouse is over the row or when they are on. It returns what was clicked: row, arrow, eye or lock. Several rows can be selected. Faded: it is hidden, was cut, or only leads to what a search found.
@@ -187,7 +189,11 @@ All Studio views assemble exclusively from these tested building blocks:
      * To add one, copy its SVG there and call `ui::DrawIcon(dl, "file-name", center, size, color)`. To swap an asset's icon, change `ui::AssetIconName`.
      * Icons take their colour from the design tokens and are sharp up to `ui::kIconSize` (26 px).
      * The viewport tools (`M`, `R`, `S`...) and arrow buttons still use letters and should move to Tabler later. The design HTML files show the same icons.
-   * `ui::HorizontalSplitter(...)` / `ui::VerticalSplitter(...)` — `.cb-splitter` / `.side-splitter`: drag bar that resizes a bottom panel or one at the left; double-click restores the default size.
+   * `ui::HorizontalSplitter(...)` / `ui::VerticalSplitter(...)` — `.cb-splitter` / `.side-splitter`: drag bar that resizes a bottom panel or one at its left or right; double-click restores the default size.
+   * `PanelDock` (`studio/dock/panel_dock.h`) — holds panels as tabs at the bottom, at the side or over the whole screen, and remembers where. A new panel goes in there and never makes its own place.
+   * `ui::PromptField` (`prompt_field.h`) — `.ai-prompt`: a text field of up to six lines that wraps. `Enter` sends, `Shift+Enter` starts a new line, `Esc` leaves it and keeps the text.
+   * `ui::UserBubble(id, text)`, `ui::ChangeRow(id, props)`, `ui::PromptButton(id, icon, hint, width)` (`chat.h`) — `.ai-bubble`, `.ai-change` and `#ai-line`: a message of the user, one change with its state and `Undo` or `Apply` (with a reason when the button is off), and the line that opens the chat.
+   * `ui::RichText(text)` (`rich_text.h`) — `.ai-text`: text with **bold**, `code`, headings, lists and code blocks. Everything else, such as links and tables, is shown as it was written.
    * `ui::BlueprintNode(props, on_pin)` — `.bp-node` with coloured header and pin rows, and a red mark when it has a problem. It knows nothing about the canvas library, so the Preview mini-blueprint can use it too.
    * `ui::LinePlot(id, values, props)` — values over time, newest on the right. The scale grows to fit.
    * `ui::PolarScope(id, points, range_label)` — a sensor's surroundings from above, ahead is up.
@@ -204,7 +210,7 @@ All Studio views assemble exclusively from these tested building blocks:
 ## 4. Screen Workflows, Precision Rigging & Blueprint Feature Catalog
 
 ### A. Screens (product UI)
-1. **App shell:** Native window title (`Boron — <project> [<folder>]`), then one bar with the logo, `File` / `Edit` / `View` / `Simulation` / `Help` menus, centered `EDIT` / `PREVIEW` / `TRAIN` pills and the hardware readout. `View` switches between `3D Viewport` and `NN Blueprint`, toggles the `Content Browser`, and has `Reset Layout`. The status bar shows project, physics, trainer, reward, episode, crashes and success rate.
+1. **App shell:** Native window title (`Boron — <project> [<folder>]`), then one bar with the logo, `File` / `Edit` / `View` / `Simulation` / `Help` menus, centered `EDIT` / `PREVIEW` / `TRAIN` pills and the hardware readout. `View` switches between `3D Viewport` and `NN Blueprint`, toggles the `Content Browser` and the `AI Chat`, and has `Reset Layout`. `Ask AI` at the right end opens and closes the AI chat. The status bar shows project, physics, trainer, reward, episode, crashes and success rate.
 2. **Project Hub (`#screen-hub`):** Sidebar (`Recent Projects`, `Starter Templates`, `Settings`; `+ New Project`, `Open Folder...`, `Import .brn Package`), recent project cards that wrap to the window (`All | Local | Imported` filter + search), dashed `+ Create New Project` and `Import .brn Project` tiles, each on its own page: `Starter Templates` shows only the templates (`Aerial RC Flight`, `Ground Rover Maze`, `Rocket Landing`, `Walking Duck`, `Robot Arm`), with the same card and a `Starter` stamp. A new template needs one line in `kStarterTemplates`.
    * **`Create New 1-Scene Project`** (`#new-modal`): name, folder and the starters as `ChoiceButtons`. None is chosen at first, except after a click on a card in `Starter Templates`. Without one the project is flat ground with a start and a goal; there is no `Blank` starter. The suggested name follows the choice until the user types one.
    * **Settings, `Autosave` card:** how often unsaved changes are copied: `Off`, `Every 30 Seconds`, `Every Minute` (at first) or `Every 5 Minutes`.
@@ -301,7 +307,7 @@ All Studio views assemble exclusively from these tested building blocks:
    * **Problems:** the node gets a red border and a `!` mark, wires into it turn red, and the Inspector explains it. The bar shows how many there are. Clicking that count or `Validate Graph` goes to the first one.
    * **Auto-Layout** lines the nodes up in columns along the wires; nodes without wires go in a row below.
    * Every change is one undo step.
-   * The Hierarchy and Inspector stay visible in both tabs; the Content Browser is only under the 3D Viewport.
+   * The Hierarchy and Inspector stay visible in both tabs; the Content Browser is only under the 3D Viewport, the AI chat under both.
    * Delete and the Inspector follow whatever was clicked last, a node or something in the scene, and only that is highlighted. Leaving the tab ends the node selection.
    * Clicking `State & Sensors` lists everything the robot offers in the Inspector, grouped by source, with a checkbox each.
    * Right-drag pans, scroll zooms (50–180%), left-drag on empty space selects several nodes. Dragged nodes snap in 16 px steps; hold Alt to move freely.
@@ -353,6 +359,24 @@ All Studio views assemble exclusively from these tested building blocks:
    * Small differences do not make a row `Different`: a place that moved by at most 10 % of the longest side of the robot, and how often a sensor measures. They are only in the tooltip.
    * `Connect` needs every row filled and none blocked.
    * Below the rows is the summary, and what is different about the whole robot: its weight, the decisions per second, engines that the brain does not know.
+11. **AI Chat (`#ai-chat`):** Help about what is open, on every screen of a project. Not on the Project Hub.
+   * **Closed**, it is one line below the view, such as `Ask AI about this network`. A click on it, `Ask AI` in the top bar or `Cmd/Ctrl+L` opens it, ready to type. A text that was not sent yet stays, also in that line.
+   * **`Bottom`** is below the view, as a tab beside the Content Browser in the 3D Viewport. **`Side`** is a column at the right edge, as wide as half the window at most; in a small window it covers the Inspector. **`Full`** covers the screen and its side panels; going to another screen ends it. `Hide` closes it.
+   * Moving it keeps the conversation. The place and size are remembered, but a project never opens with `Full`.
+   * Text is at most `tokens::ReadingWidth` wide. After a question, the view goes to that question, so the answer reads from its start.
+   * `AI sees` shows what goes along with a question: the screen, what is selected, the state and score of a training. The hint and the three ideas to start with depend on the screen.
+   * Everything it changed is one row. One button is for all rows of an answer, on the last one: `Undo`, or `Undo All` when there are several. It is off once something else has changed, so it never takes back the user's own work; `Cmd/Ctrl+Z` still goes back step by step. During a training it only suggests, with `Apply`.
+   * A text that starts with `/` runs a tool, without an AI: `/scene.add kind=piston on=Body`. `/help` lists all of them, `/help scene.add` tells more about one.
+   * `Stop` takes the place of `Send` while it thinks. `New Chat` starts over. A small button copies a message (`ui::CopyButton`): beside a question, below an answer, whose changes are copied too. It turns green for a moment. There is no right-click menu.
+   * The chip on the right names the model that answers. A click on it opens `Connect AI`.
+   * **Without an AI** the empty chat has a `Connect AI` button. Sending a question opens the window and keeps the text. Texts that start with `/` work.
+   * **`Connect AI`** lists Claude, ChatGPT, Gemini, Grok and DeepSeek, each with its own key. The chosen one is asked from then on. Without a key it has a field for one, `Connect` and `Get a Key...`, which opens the page of the company. `Connect` asks for the list of models, which also checks the key. With a key it has the model and `Disconnect`, which removes the key.
+   * The window says that a key is paid by use, where questions go and where the key is kept. The empty chat names the company as well.
+   * **`Connect Apps`**, beside `Connect AI` in the empty chat and in the bar once there are messages, lets an app such as Antigravity or Claude work on the open project with its own subscription. The window has the switch `Let other apps control Boron` (off at first, remembered), who is connected, and one setup for every app that supports MCP: the settings text to copy, and the plain path for apps that ask for a command.
+   * While an app is connected, a green chip with its name takes the place of the button in the bar. A click on it opens the window. Both are left out when the bar is too narrow; `View > Connect Apps...` always opens it.
+   * What an app changes appears in the chat below `From Antigravity`, as rows with `Undo` like any other. What it only reads is not shown.
+   * While it works, the chat says at what: `Reading the scene...`, `Changing settings...`. The answer appears when it is complete. A problem is said in the chat, with what to do about it.
+   * Keys typed there never act on the scene.
 
 ### Known differences between the design files and the rest of the plan
 These are not decided. Keep the plan as written until they are.

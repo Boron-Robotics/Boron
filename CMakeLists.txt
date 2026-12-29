@@ -337,8 +337,44 @@ else()
     endif()
 endif()
 
+# ------------------------------------------------------------------------------
+# Dependency 10: libcurl (requests to the internet). macOS and Linux have it. On Windows it is built with what Windows
+# uses for encryption itself, and with nothing but HTTP.
+# ------------------------------------------------------------------------------
+if(WIN32)
+    set(BUILD_CURL_EXE OFF CACHE BOOL "" FORCE)
+    set(BUILD_LIBCURL_DOCS OFF CACHE BOOL "" FORCE)
+    set(BUILD_MISC_DOCS OFF CACHE BOOL "" FORCE)
+    set(ENABLE_CURL_MANUAL OFF CACHE BOOL "" FORCE)
+    set(CURL_DISABLE_INSTALL ON CACHE BOOL "" FORCE)
+    set(CURL_USE_SCHANNEL ON CACHE BOOL "" FORCE)
+    set(CURL_USE_LIBPSL OFF CACHE BOOL "" FORCE)
+    set(CURL_USE_LIBSSH2 OFF CACHE BOOL "" FORCE)
+    set(CURL_ZLIB OFF CACHE STRING "" FORCE)
+    set(CURL_BROTLI OFF CACHE STRING "" FORCE)
+    set(CURL_ZSTD OFF CACHE STRING "" FORCE)
+    set(USE_NGHTTP2 OFF CACHE BOOL "" FORCE)
+    set(HTTP_ONLY ON CACHE BOOL "" FORCE)
+    set(shared_before ${BUILD_SHARED_LIBS})
+    set(testing_before ${BUILD_TESTING})
+    set(BUILD_SHARED_LIBS OFF)
+    set(BUILD_TESTING OFF)
+    set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)  # so that these two count inside it
+    FetchContent_Declare(curl
+        URL https://github.com/curl/curl/releases/download/curl-8_24_0/curl-8.24.0.tar.xz
+        URL_HASH SHA256=fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    )
+    FetchContent_MakeAvailable(curl)
+    unset(CMAKE_POLICY_DEFAULT_CMP0077)
+    set(BUILD_SHARED_LIBS ${shared_before})
+    set(BUILD_TESTING ${testing_before})
+else()
+    find_package(CURL 7.85 REQUIRED)
+endif()
+
 # What the app says. On its own, because the interface needs it without the rest of the core.
-add_library(boron_text STATIC core/text.cpp)
+add_library(boron_text STATIC core/text.cpp core/numbers.cpp)
 target_include_directories(boron_text PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_link_libraries(boron_text PRIVATE nlohmann_json::nlohmann_json)
 
@@ -353,6 +389,11 @@ add_library(boron_core STATIC
     core/placing.cpp
     core/graph.cpp
     core/engine_control.cpp
+    core/training_text.cpp
+    core/settings/names.cpp
+    core/settings/setting.cpp
+    core/settings/scene_settings.cpp
+    core/settings/project_settings.cpp
     core/terrain/ground.cpp
     core/terrain/brush.cpp
     core/terrain/stamps.cpp
@@ -384,6 +425,7 @@ add_library(boron_core STATIC
     core/components/sensors/tracker.cpp
     core/scene_compiler.cpp
     core/simulation.cpp
+    core/surroundings.cpp
     core/air.cpp
     core/file_io.cpp
     core/project_files.cpp
@@ -437,6 +479,102 @@ else()
 endif()
 
 # ------------------------------------------------------------------------------
+# Requests to the internet, for any part of Boron. Uses none of the others.
+# ------------------------------------------------------------------------------
+add_library(boron_internet STATIC internet/request.cpp internet/client.cpp)
+target_include_directories(boron_internet PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(boron_internet PRIVATE CURL::libcurl Threads::Threads)
+if(MSVC)
+    target_compile_options(boron_internet PRIVATE /W4)
+else()
+    target_compile_options(boron_internet PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# ------------------------------------------------------------------------------
+# Secrets such as keys, kept by the system. Uses no other part either. One file for each system.
+# ------------------------------------------------------------------------------
+add_library(boron_security STATIC security/memory_store.cpp)
+target_include_directories(boron_security PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+if(APPLE)
+    target_sources(boron_security PRIVATE security/mac_keychain.cpp)
+    target_link_libraries(boron_security PRIVATE "-framework Security" "-framework CoreFoundation")
+elseif(WIN32)
+    target_sources(boron_security PRIVATE security/windows_credentials.cpp)
+    target_link_libraries(boron_security PRIVATE advapi32)
+else()
+    target_sources(boron_security PRIVATE security/linux_secret_service.cpp)
+    target_link_libraries(boron_security PRIVATE ${CMAKE_DL_LIBS})
+endif()
+if(MSVC)
+    target_compile_options(boron_security PRIVATE /W4)
+else()
+    target_compile_options(boron_security PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# ------------------------------------------------------------------------------
+# A private line between two programs on this computer. Uses no other part either.
+# ------------------------------------------------------------------------------
+add_library(boron_local_link STATIC local_link/caller.cpp local_link/host.cpp local_link/line.cpp local_link/note.cpp)
+target_include_directories(boron_local_link PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(boron_local_link PUBLIC Threads::Threads)
+if(WIN32)
+    target_sources(boron_local_link PRIVATE local_link/windows_system.cpp)
+    target_link_libraries(boron_local_link PRIVATE ws2_32)
+else()
+    target_sources(boron_local_link PRIVATE local_link/unix_system.cpp)
+endif()
+if(MSVC)
+    target_compile_options(boron_local_link PRIVATE /W4)
+else()
+    target_compile_options(boron_local_link PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# ------------------------------------------------------------------------------
+# What an AI can do in Boron. It sees the core and nothing of the studio, which connects it to the chat in studio/agent.
+# ------------------------------------------------------------------------------
+add_library(boron_tools STATIC
+    agent/command.cpp
+    agent/instructions.cpp
+    agent/tool.cpp
+    agent/tool_list.cpp
+    agent/tool_runner.cpp
+    agent/tool_schema.cpp
+    agent/tools/things.cpp
+    agent/tools/scene_tools.cpp
+    agent/tools/world_tools.cpp
+    agent/tools/settings_tools.cpp
+    agent/tools/network_tools.cpp
+    agent/tools/training_tools.cpp
+)
+target_link_libraries(boron_tools PUBLIC boron_core)
+
+# The way to an AI with a key of its provider.
+add_library(boron_agent STATIC
+    agent/loop.cpp
+    agent/connector/connector.cpp
+    agent/connector/format_helpers.cpp
+    agent/connector/key_ring.cpp
+    agent/connector/providers.cpp
+    agent/connector/formats/claude_format.cpp
+    agent/connector/formats/gemini_format.cpp
+    agent/connector/formats/responses_format.cpp
+)
+target_link_libraries(boron_agent PUBLIC boron_tools boron_internet boron_security)
+
+# The way to an app such as Claude or Antigravity, which starts boron_mcp to reach the open Boron.
+add_library(boron_mcp_parts STATIC mcp/door.cpp mcp/server.cpp)
+target_link_libraries(boron_mcp_parts PUBLIC boron_tools boron_local_link)
+add_executable(boron_mcp mcp/main.cpp)
+target_link_libraries(boron_mcp PRIVATE boron_mcp_parts)
+foreach(part boron_tools boron_agent boron_mcp_parts boron_mcp)
+    if(MSVC)
+        target_compile_options(${part} PRIVATE /W4)
+    else()
+        target_compile_options(${part} PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+endforeach()
+
+# ------------------------------------------------------------------------------
 # Target 2: studio_ui (Design Tokens, Typography & Reusable Component Library)
 # Pure Dear ImGui — compiles & tests headlessly with zero GPU/Window dependency
 # ------------------------------------------------------------------------------
@@ -445,6 +583,9 @@ add_library(studio_ui STATIC
     studio/ui/typography.cpp
     studio/ui/icons.cpp
     studio/ui/components.cpp
+    studio/ui/chat.cpp
+    studio/ui/prompt_field.cpp
+    studio/ui/rich_text.cpp
 )
 
 target_include_directories(studio_ui
@@ -468,9 +609,26 @@ else()
     target_compile_options(studio_ui PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
+# The chat with an AI, and the dock that holds it and other panels.
+set(BORON_CHAT_AND_DOCK
+    studio/dock/panel_dock.cpp
+    studio/agent/agent_view.cpp
+    studio/agent/conversation.cpp
+    studio/agent/ai_agent.cpp
+    studio/agent/ai_connection.cpp
+    studio/agent/app_requests.cpp
+    studio/agent/change_book.cpp
+    studio/agent/editor_access.cpp
+    studio/agent/tool_agent.cpp
+    studio/panels/chat_panel.cpp
+    studio/panels/connect_ai_panel.cpp
+    studio/panels/connect_apps_panel.cpp
+)
+
 # What the studio shows of every sensor, engine, trigger and shape. What they do is in core/components.
 set(BORON_COMPONENT_LOOKS
     studio/components/assets.cpp
+    studio/components/setting_rows.cpp
     studio/components/shape_looks.cpp
     studio/components/trigger_looks.cpp
     studio/components/engine_looks.cpp
@@ -531,6 +689,7 @@ add_executable(boron_studio
     studio/serializer.cpp
     ${BORON_STARTERS}
     ${BORON_COMPONENT_LOOKS}
+    ${BORON_CHAT_AND_DOCK}
     ${BORON_TERRAIN_EDITOR}
     studio/package.cpp
     studio/panels/welcome_panel.cpp
@@ -583,6 +742,8 @@ target_include_directories(boron_studio
 
 target_link_libraries(boron_studio
     PRIVATE
+        boron_agent
+        boron_mcp_parts
         boron_core
         studio_ui
         miniz_lib
@@ -609,7 +770,7 @@ if(MSVC)
 else()
     target_compile_options(boron_trainer PRIVATE -Wall -Wextra -Wpedantic)
 endif()
-add_dependencies(boron_studio boron_trainer)
+add_dependencies(boron_studio boron_trainer boron_mcp)
 
 if(APPLE)
     boron_ship_starter_models(boron_studio $<TARGET_BUNDLE_CONTENT_DIR:boron_studio>/Resources/starter_models)
@@ -619,7 +780,7 @@ endif()
 
 # The app icon (assets/brand/app).
 if(APPLE)
-    # Boron.app, with the trainer beside the studio in it.
+    # Boron.app, with the other programs beside the studio in it.
     set(app_icon ${CMAKE_CURRENT_SOURCE_DIR}/assets/brand/app/boron.icns)
     target_sources(boron_studio PRIVATE ${app_icon})
     set_source_files_properties(${app_icon} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
@@ -632,7 +793,7 @@ if(APPLE)
         MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION}
         MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
         MACOSX_BUNDLE_COPYRIGHT "Copyright (C) 2026 Ozan Honamlioglu. GPL-3.0-or-later.")
-    set_target_properties(boron_trainer PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/Boron.app/Contents/MacOS)
+    set_target_properties(boron_trainer boron_mcp PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/Boron.app/Contents/MacOS)
     # So that ./boron_studio works in a terminal, as on the other systems. Not a link: started through one, the
     # app would not find its own folder.
     set(starter ${CMAKE_CURRENT_BINARY_DIR}/generated/boron_studio)
@@ -701,13 +862,29 @@ if(BUILD_TESTING)
         tests/test_component_kinds.cpp
         tests/test_terrain.cpp
         tests/test_content_browser.cpp
+        tests/test_dock.cpp
+        tests/test_agent.cpp
+        tests/test_agent_tools.cpp
+        tests/fake_server.cpp
+        tests/test_internet.cpp
+        tests/test_security.cpp
+        tests/test_connector.cpp
+        tests/test_connect_ai.cpp
+        tests/test_world_tools.cpp
+        tests/test_local_link.cpp
+        tests/test_mcp.cpp
+        tests/test_connect_apps.cpp
+        tests/test_chat.cpp
+        tests/test_rich_text.cpp
         tests/test_starters.cpp
         tests/test_way_map.cpp
+        tests/test_settings.cpp
         tests/test_settings_help.cpp
         studio/app_config.cpp
         studio/serializer.cpp
         ${BORON_STARTERS}
     ${BORON_COMPONENT_LOOKS}
+    ${BORON_CHAT_AND_DOCK}
     ${BORON_TERRAIN_EDITOR}
         studio/package.cpp
         studio/panels/welcome_panel.cpp
@@ -760,6 +937,8 @@ if(BUILD_TESTING)
 
     target_link_libraries(boron_tests
         PRIVATE
+            boron_agent
+            boron_mcp_parts
             boron_core
             studio_ui
             miniz_lib
@@ -769,6 +948,7 @@ if(BUILD_TESTING)
             node_editor_lib
             SDL3::SDL3-static
             doctest::doctest
+            $<$<PLATFORM_ID:Windows>:ws2_32>
     )
 
     target_compile_definitions(boron_tests PRIVATE DOCTEST_CONFIG_USE_STD_HEADERS)  # what it declares itself is not enough for MSVC
@@ -778,9 +958,9 @@ if(BUILD_TESTING)
         target_compile_options(boron_tests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
 
-    add_dependencies(boron_tests boron_trainer)
+    add_dependencies(boron_tests boron_trainer boron_mcp)
     boron_ship_starter_models(boron_tests $<TARGET_FILE_DIR:boron_tests>/starter_models)
-    target_compile_definitions(boron_tests PRIVATE BORON_TRAINER="$<TARGET_FILE:boron_trainer>" BORON_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}" BORON_UV="${uv_SOURCE_DIR}/uv${CMAKE_EXECUTABLE_SUFFIX}")
+    target_compile_definitions(boron_tests PRIVATE BORON_TRAINER="$<TARGET_FILE:boron_trainer>" BORON_MCP="$<TARGET_FILE:boron_mcp>" BORON_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}" BORON_UV="${uv_SOURCE_DIR}/uv${CMAKE_EXECUTABLE_SUFFIX}")
 
     if(own_python AND APPLE)
         # The installer is inside Boron.app, and the tests look next to themselves.
@@ -793,7 +973,7 @@ endif()
 
 # Windows looks for DLLs next to the program, and uses UTF-8 only for programs that say so.
 if(WIN32)
-    foreach(program boron_studio boron_trainer boron_tests)
+    foreach(program boron_studio boron_trainer boron_mcp boron_tests)
         if(TARGET ${program})
             target_sources(${program} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/assets/windows/boron.manifest)
             add_custom_command(TARGET ${program} POST_BUILD

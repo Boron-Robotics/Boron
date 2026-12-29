@@ -34,6 +34,16 @@ struct EngineSpec {
     // Told to go somewhere, it gives all its force when it is this far from there, in degrees or metres.
     double gives_all_at = 0;
 
+    // How its settings are called, as keys of their texts, and their limits. One that moves nothing has no places.
+    const char* max_force = "field.max_force";
+    const char* hold;                 // what it does while the network does not control it
+    const char* sets = nullptr;       // "the brain sets its ...", when that is a place
+    const char* lowest = nullptr;
+    const char* highest = nullptr;
+    double most_force = 100000;
+    double longest_range = 0;         // how far from 0 its limits may be
+    double range_slider = 0;          // how far the sliders of its places go, 0 = only a field
+
     // Units in the program and in the manifest.
     const char* PlaceUnit() const { return turns ? "deg" : "m"; }
     const char* ForceUnit() const { return turns ? "Nm" : "N"; }

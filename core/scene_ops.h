@@ -55,6 +55,9 @@ bool MoveEntity(ProjectData& p, std::string_view id, std::string_view new_parent
 // For something new dropped on `parent` in the robot: moves it there and puts it exactly on the
 // parent's position. The first object stands where the robot was, and the robot's origin fits to it.
 void DropInRobot(ProjectData& p, std::string_view id, std::string_view parent, std::string_view before = {});
+// Puts something new, created at the end of the environment, below `parent`. In the robot and on an object it goes to the
+// same position, in a container it stays where it is.
+void PlaceInside(ProjectData& p, std::string_view id, std::string_view parent, std::string_view before = {});
 // Detaches entities with a missing, wrong or circular parent. For files edited outside the app.
 void RepairHierarchy(ProjectData& p);
 // Engines and sensors on `id` or anything below it.

@@ -1,4 +1,5 @@
 #include "core/scene_data.h"
+#include "core/text.h"
 #include "studio/app_config.h"
 #include "studio/panels/welcome_panel.h"
 #include "studio/play.h"
@@ -167,6 +168,8 @@ int main(int argc, char* argv[]) {
         std::cerr << "Set BORON_CONFIG_DIR to an empty folder first, so that --play cannot change your own settings.\n";
         return 1;
     }
+
+    if (play && !std::getenv("BORON_AI_TEST_ADDRESS")) SDL_setenv_unsafe("BORON_AI_TEST_ADDRESS", "http://127.0.0.1:1", 1);  // nor use your keys
 
     const auto info = boron::core::GetBuildInfo();
 
@@ -387,6 +390,14 @@ int main(int argc, char* argv[]) {
     player.on_drop = drop_file;
     if (play) player.ReadStandardInput();
 
+    // What apps ask for happens between two frames, and never while the user is dragging something.
+    const auto serve_apps = [&] {
+        if (ImGui::IsAnyMouseDown()) return;
+        app_config.Apps().Serve([&](const std::string& app, const boron::agent::ToolCall& call) {
+            return workspace ? workspace->RunForApp(app, call) : boron::mcp::ToolReply{false, boron::core::Word("mcp.no_project")};
+        });
+    };
+
     bool running = true;
     int rendered_frames = 0;
 
@@ -410,6 +421,7 @@ int main(int argc, char* argv[]) {
 
         if (SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED) {
             if (workspace) workspace->KeepCopy();
+            serve_apps();
             SDL_Delay(16);
             continue;
         }
@@ -442,6 +454,7 @@ int main(int argc, char* argv[]) {
         }
 
         if (play && !player.BeforeFrame()) break;
+        serve_apps();
 
         ImGui_ImplSDLGPU3_NewFrame();
         ImGui_ImplSDL3_NewFrame();

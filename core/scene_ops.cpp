@@ -672,6 +672,16 @@ void DropInRobot(ProjectData& p, std::string_view id_view, std::string_view pare
     if (const auto box = BoundsOf(p, id); first && box) p.robot_pose.pos[2] += at->pos[2] - box->lo[2];
 }
 
+void PlaceInside(ProjectData& p, std::string_view id_view, std::string_view parent_view, std::string_view before) {
+    const std::string id(id_view), parent(parent_view);
+    if (InRobot(p, parent)) {
+        DropInRobot(p, id, parent, before);
+    } else if (const auto frame = EntityFrame(p, parent); MoveEntity(p, id, parent, before)) {
+        // In a container it stands on the container's position; on an object it goes to the same position.
+        if (const auto ref = FindEntity(p, parent); frame && ref && ref->kind == EntityKind::Obstacle) SetEntityFrame(p, id, *frame);
+    }
+}
+
 std::optional<Box> BoundsOf(const ProjectData& p, std::string_view id) {
     std::vector<Rigid> parts, obstacles;
     for (const auto& part : p.parts) parts.push_back(*EntityFrame(p, part.id));

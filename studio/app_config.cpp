@@ -1,6 +1,7 @@
 #include "studio/app_config.h"
 
 #include "core/text.h"
+#include "studio/agent/ai_connection.h"
 
 #include <cmath>
 #include <SDL3/SDL.h>
@@ -77,13 +78,38 @@ std::optional<ProjectView> ViewFromJson(const nlohmann::json& j) {
     }
 }
 
+nlohmann::json AccountsToJson(const agent::Accounts& a) {
+    nlohmann::json connected = nlohmann::json::object();
+    for (const auto& [id, account] : a.connected) {
+        if (account.until_closed) continue;  // its key is gone the next time
+        connected[id] = {{"model", account.model}, {"model_name", account.model_name}, {"key_end", account.key_end}};
+    }
+    return {{"provider", a.provider}, {"connected", std::move(connected)}};
+}
+
+agent::Accounts AccountsFromJson(const nlohmann::json& j) {
+    agent::Accounts out;
+    try {
+        out.provider = j.at("provider").get<std::string>();
+        for (const auto& [id, account] : j.at("connected").items()) {
+            out.connected[id] = {.model = account.at("model").get<std::string>(), .model_name = account.at("model_name").get<std::string>(), .key_end = account.at("key_end").get<std::string>()};
+        }
+    } catch (const nlohmann::json::exception&) {
+        return {};  // damaged: the user connects again
+    }
+    return out;
+}
+
 }  // namespace
 
 AppConfigManager::AppConfigManager()
     : config_dir_(ResolveConfigDir()),
       config_file_path_(config_dir_ / "recent_projects.json"),
       default_projects_dir_(ResolveDefaultProjectsDir().string()),
-      python_(config_dir_ / "temp", OwnPythonDir()) {}
+      python_(config_dir_ / "temp", OwnPythonDir()),
+      ai_(MakeConnector()) {
+    ai_->OnChange([this] { Save(); });
+}
 
 std::filesystem::path AppConfigManager::OwnPythonDir() const {
 #if defined(BORON_PLATFORM_WINDOWS)
@@ -188,6 +214,17 @@ bool AppConfigManager::Load() {
 
     if (const auto it = j.find("hierarchy_width"); it != j.end() && it->is_number()) hierarchy_width_ = std::clamp(it->get<float>(), 50.0f, 4000.0f);
 
+    if (const auto it = j.find("side_panel_width"); it != j.end() && it->is_number()) side_panel_width_ = std::clamp(it->get<float>(), 50.0f, 4000.0f);
+
+    panels_.clear();
+    if (const auto it = j.find("panels"); it != j.end() && it->is_object()) {
+        for (const auto& [id, panel] : it->items()) {
+            if (!panel.is_object() || !panel.contains("place") || !panel["place"].is_number_unsigned() || !panel.contains("open") || !panel["open"].is_boolean()) continue;
+            const unsigned place = panel["place"].get<unsigned>();
+            if (place <= static_cast<unsigned>(DockPlace::Full)) panels_[id] = {static_cast<DockPlace>(place), panel["open"].get<bool>()};
+        }
+    }
+
     if (const auto it = j.find("autosave_seconds"); it != j.end() && it->is_number_integer()) {
         const int seconds = it->get<int>();
         if (std::find(kAutosaveChoices.begin(), kAutosaveChoices.end(), seconds) != kAutosaveChoices.end()) autosave_seconds_ = seconds;
@@ -197,6 +234,12 @@ bool AppConfigManager::Load() {
         const int count = j["train_views"].get<int>();
         if (count == 1 || count == 2 || count == 4 || count == 8) train_views_ = count;
     }
+
+    const auto apps = j.find("other_apps");
+    apps_wanted_ = apps != j.end() && apps->is_boolean() && apps->get<bool>();
+    apps_.Open(apps_wanted_);
+
+    if (const auto it = j.find("ai"); it != j.end()) ai_->Remember(AccountsFromJson(*it));
 
     recent_projects_.clear();
     if (j.contains("recent_projects") && j["recent_projects"].is_array()) {
@@ -235,8 +278,13 @@ bool AppConfigManager::Save() const {
     j["python_paths"] = python_.added;
     j["content_browser_height"] = content_browser_height_;
     j["hierarchy_width"] = hierarchy_width_;
+    j["side_panel_width"] = side_panel_width_;
+    j["panels"] = nlohmann::json::object();
+    for (const auto& [id, panel] : panels_) j["panels"][id] = {{"place", static_cast<unsigned>(panel.place)}, {"open", panel.open}};
     j["train_views"] = train_views_;
     j["autosave_seconds"] = autosave_seconds_;
+    j["other_apps"] = apps_wanted_;
+    j["ai"] = AccountsToJson(ai_->Known());
 
     nlohmann::json arr = nlohmann::json::array();
     for (const auto& item : recent_projects_) {
@@ -392,6 +440,23 @@ void AppConfigManager::SetHierarchyWidth(float width) {
     Save();
 }
 
+void AppConfigManager::SetSidePanelWidth(float width) {
+    if (width == side_panel_width_) return;
+    side_panel_width_ = width;
+    Save();
+}
+
+std::optional<PanelPlace> AppConfigManager::PanelAt(std::string_view id) const {
+    const auto it = panels_.find(id);
+    return it == panels_.end() ? std::nullopt : std::optional(it->second);
+}
+
+void AppConfigManager::SetPanelAt(std::string_view id, PanelPlace place) {
+    if (PanelAt(id) == place) return;
+    panels_.insert_or_assign(std::string(id), place);
+    Save();
+}
+
 void AppConfigManager::SetTrainViews(int count) {
     if (count == train_views_) return;
     train_views_ = count;
@@ -402,6 +467,13 @@ void AppConfigManager::SetAutosaveSeconds(int seconds) {
     if (seconds == autosave_seconds_) return;
     autosave_seconds_ = seconds;
     Save();
+}
+
+bool AppConfigManager::AllowApps(bool allow) {
+    if (!apps_.Open(allow)) return false;
+    apps_wanted_ = allow;
+    Save();
+    return true;
 }
 
 void AppConfigManager::ChoosePython(const std::string& path) {

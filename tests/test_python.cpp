@@ -319,6 +319,22 @@ TEST_CASE("Rows to choose from react to clicks, except disabled ones") {
     CHECK(clicks[1] == 0);
 }
 
+TEST_CASE("A text to copy without a height is as tall as its lines, with the same room above and below") {
+    using namespace boron::studio::ui;
+    tests::HeadlessUiHarness ui;
+    float one = 0, three = 0, line = 0, padding = 0;
+    ui.RunFrame([&] {
+        CodeView("##one", "boron_mcp");
+        one = ImGui::GetItemRectSize().y;
+        CodeView("##three", "{\n  1\n}");
+        three = ImGui::GetItemRectSize().y;
+        line = MeasureText(TextVariant::MonoValue, "Ag").y;
+        padding = ImGui::GetStyle().FramePadding.y;
+    });
+    CHECK(one == doctest::Approx(line + padding * 2));
+    CHECK(three == doctest::Approx(line * 3 + padding * 2));
+}
+
 TEST_CASE("Compile to PyTorch opens from the toolbar and can be closed at any time") {
     TempFolder t;
     const tests::ConfigFolder settings(t.path);

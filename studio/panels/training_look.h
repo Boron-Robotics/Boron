@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/training.h"
+#include "core/training_text.h"
 #include "studio/ui/components.h"
 
 #include <optional>
@@ -14,9 +14,9 @@ struct StateLook {
     ui::ChipTone tone;
 };
 StateLook LookOf(core::TrainingState state);
-std::string TimeText(double seconds);              // "2 h 5 min"
-std::string ScoreText(double score);               // "+26.1"
-std::string GoalsText(double share);               // "40 %"
+using core::GoalsText;
+using core::ScoreText;
+using core::TimeText;
 
 // The state in a few words that make sense anywhere: "Training", "Training Paused", "Training Failed".
 std::string TrainingLabel(core::TrainingState state);

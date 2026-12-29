@@ -740,7 +740,7 @@ bool FilterPills(const char* id, std::span<const std::string_view> whole, int* a
     return changed;
 }
 
-bool DockTabs(const char* id, std::span<const std::string_view> labels, int* active_index) {
+bool DockTabs(const char* id, std::span<const std::string_view> labels, int* active_index, float* end) {
     constexpr float kTabH = 25.0f, kPadX = 12.0f;
     const ImVec2 at = ImGui::GetCursorScreenPos();
     const float w = ImGui::GetContentRegionAvail().x, bottom = at.y + tokens::DockTabBarHeight;
@@ -774,6 +774,7 @@ bool DockTabs(const char* id, std::span<const std::string_view> labels, int* act
         }
         x = b.x + 2;
     }
+    if (end) *end = x;
     ImGui::PopID();
     ImGui::SetCursorScreenPos(at);
     ImGui::Dummy(ImVec2(w, tokens::DockTabBarHeight));
@@ -1215,53 +1216,10 @@ void ModalCard(
 // ============================================================================
 // 5. Inspector Property Rows & Form Inputs
 // ============================================================================
-std::optional<double> ParseNumber(std::string_view text, std::string_view unit) {
-    const auto trim = [](std::string_view s) {
-        while (!s.empty() && std::isspace(static_cast<unsigned char>(s.front()))) s.remove_prefix(1);
-        while (!s.empty() && std::isspace(static_cast<unsigned char>(s.back()))) s.remove_suffix(1);
-        return s;
-    };
-    text = trim(text);
-    if (!unit.empty() && text.size() > unit.size()) {
-        const std::string_view tail = text.substr(text.size() - unit.size());
-        if (std::equal(tail.begin(), tail.end(), unit.begin(), [](unsigned char a, unsigned char b) { return std::tolower(a) == std::tolower(b); })) {
-            text = trim(text.substr(0, text.size() - unit.size()));
-        }
-    }
-    if (text.empty() || text.size() > 40 || text.find_first_not_of("0123456789+-.,eE") != std::string_view::npos) return std::nullopt;
-    std::string number(text);
-    if (const size_t comma = number.find(','); comma != std::string::npos) {
-        // A decimal comma. "1,500" could also be one thousand five hundred, so it is not accepted.
-        const std::string_view whole = std::string_view(number).substr(0, comma);
-        const bool zero = whole.find_first_of("123456789") == std::string_view::npos;
-        if (number.find_first_of(".,", comma + 1) != std::string::npos || whole.find('.') != std::string_view::npos) return std::nullopt;
-        if (!zero && number.size() - comma - 1 == 3) return std::nullopt;
-        number[comma] = '.';
-    }
-    char* end = nullptr;
-    const double value = std::strtod(number.c_str(), &end);
-    if (end != number.c_str() + number.size() || !std::isfinite(value)) return std::nullopt;
-    return value;
-}
-
 std::string GroupedNumber(int64_t n) {
     std::string text = std::to_string(n);
     for (int at = static_cast<int>(text.size()) - 3; at > 0; at -= 3) text.insert(static_cast<size_t>(at), ",");
     return text;
-}
-
-std::string FormatNumber(double value) {
-    if (value == 0 || !std::isfinite(value)) return "0";
-    // Six digits that matter, which is what a float can hold.
-    const int decimals = std::clamp(5 - static_cast<int>(std::floor(std::log10(std::abs(value)))), 0, 12);
-    char buf[64];
-    std::snprintf(buf, sizeof(buf), "%.*f", decimals, value);
-    std::string out = buf;
-    if (out.find('.') != std::string::npos) {
-        out.erase(out.find_last_not_of('0') + 1);
-        if (out.back() == '.') out.pop_back();
-    }
-    return out == "-0" ? "0" : out;
 }
 
 namespace {
@@ -1645,18 +1603,32 @@ bool PropertyToggle(const char* id, std::string_view label, bool* value, const c
     return changed;
 }
 
-bool TextField(const char* id, const char* placeholder, char* buffer, size_t buffer_size, float width) {
+namespace {
+
+bool FieldWithHint(const char* id, const char* placeholder, char* buffer, size_t buffer_size, float width, ImGuiInputTextFlags flags) {
     ImFont* mono = ResolveFont(TextVariant::MonoValue);
     if (mono) ImGui::PushFont(mono);
     if (width != 0.0f) ImGui::SetNextItemWidth(width);
-    const bool changed = ImGui::InputTextWithHint(id, placeholder ? placeholder : "", buffer, buffer_size);
+    const bool changed = ImGui::InputTextWithHint(id, placeholder ? placeholder : "", buffer, buffer_size, flags);
     if (mono) ImGui::PopFont();
     return changed;
+}
+
+}  // namespace
+
+bool TextField(const char* id, const char* placeholder, char* buffer, size_t buffer_size, float width) {
+    return FieldWithHint(id, placeholder, buffer, buffer_size, width, ImGuiInputTextFlags_None);
+}
+
+bool SecretField(const char* id, const char* placeholder, char* buffer, size_t buffer_size, float width) {
+    // While it is empty the hint is shown, which would be dots too.
+    return FieldWithHint(id, placeholder, buffer, buffer_size, width, buffer[0] ? ImGuiInputTextFlags_Password : ImGuiInputTextFlags_None);
 }
 
 void CodeView(const char* id, const std::string& text, float height) {
     ImFont* mono = ResolveFont(TextVariant::MonoValue);
     if (mono) ImGui::PushFont(mono);
+    if (height <= 0) height = ImGui::CalcTextSize(text.c_str()).y + ImGui::GetStyle().FramePadding.y * 2;
     // Read-only, so the text is never written to.
     ImGui::InputTextMultiline(id, const_cast<char*>(text.c_str()), text.size() + 1, ImVec2(-FLT_MIN, height), ImGuiInputTextFlags_ReadOnly);
     if (mono) ImGui::PopFont();
@@ -2257,7 +2229,7 @@ int Breadcrumbs(const char* id, std::span<const std::string> parts, float height
 }
 
 namespace {
-// `size` is how large the panel beside the bar is. It grows when the mouse goes towards `grows`: 1 = right, -1 = up.
+// `size` is how large the panel beside the bar is. It grows when the mouse goes towards `grows`: 1 = right, -1 = up or left.
 SplitterEvent SplitterBar(const char* id, ImVec2 bar, bool upright, float grows, float* size, float lowest, float highest, float usual) {
     ImGui::InvisibleButton(id, bar);
     const bool active = ImGui::IsItemActive();
@@ -2297,8 +2269,8 @@ SplitterEvent HorizontalSplitter(const char* id, float width, float* height, flo
     return SplitterBar(id, ImVec2(std::max(1.0f, width), tokens::SplitterHeight), false, -1, height, min_height, max_height, default_height);
 }
 
-SplitterEvent VerticalSplitter(const char* id, float height, float* width, float min_width, float max_width, float default_width) {
-    return SplitterBar(id, ImVec2(tokens::SplitterHeight, std::max(1.0f, height)), true, 1, width, min_width, max_width, default_width);
+SplitterEvent VerticalSplitter(const char* id, float height, float* width, float min_width, float max_width, float default_width, PanelSide resized) {
+    return SplitterBar(id, ImVec2(tokens::SplitterHeight, std::max(1.0f, height)), true, resized == PanelSide::Left ? 1.0f : -1.0f, width, min_width, max_width, default_width);
 }
 
 void LinePlot(const char* id, std::span<const float> values, const LinePlotProps& props) {

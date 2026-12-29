@@ -1,8 +1,10 @@
 #pragma once
 
 #include "core/scene_data.h"
+#include "core/settings/setting.h"
 
 #include <span>
+#include <vector>
 
 // Every kind of trigger has one description, in trigger_kinds.cpp. What it looks like and its Inspector rows are in
 // studio/components/trigger_looks.cpp. What happens in one is up to what uses it: the start, the rewards, the way map.
@@ -14,6 +16,8 @@ struct TriggerSpec {
     const char* new_name;  // of a new one
     const char* name;      // the key of its text, "Goal Zone"
     Vec3 half_extents;     // of a new one
+    // Its own settings, besides those that every trigger has. May be null.
+    std::vector<Setting> (*settings)(TriggerVolume&) = nullptr;
 };
 
 const TriggerSpec& SpecOf(TriggerKind kind);

@@ -707,6 +707,38 @@
   .side-splitter::after { content: ""; position: absolute; top: 50%; left: 2px; height: 34px; width: 2px; margin-top: -17px; background: var(--border); }
   .side-splitter:hover::after { background: var(--accent); }
   .cb-splitter.hidden { display: none; }
+
+  /* ==================== AI CHAT ==================== */
+  .ai-tab { display: none; }
+  .ai-tab.show { display: inline-block; }
+  #ai-line { height: 38px; flex-shrink: 0; padding: 5px 10px; background: var(--bg-panel); border-top: 1px solid var(--border); }
+  .ai-open { width: 100%; height: 27px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: var(--bg-void); border: 1px solid var(--border); border-radius: 3px; color: var(--text-secondary); font: inherit; font-size: 12px; cursor: pointer; }
+  .ai-open:hover { border-color: var(--accent); color: var(--text-primary); }
+  #ai-chat { background: var(--bg-void); display: flex; flex-direction: column; min-width: 0; min-height: 0; flex-shrink: 0; }
+  #ai-chat.bottom { height: 260px; border-top: 1px solid var(--border); }
+  #ai-chat.side { width: 400px; max-width: 50%; border-left: 1px solid var(--border); }
+  #ai-chat.full { position: absolute; inset: 0; z-index: 20; }
+  .ai-bar { display: flex; align-items: center; gap: 6px; padding: 4px 8px 0; background: var(--bg-panel); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .ai-bar .filter-bar { margin: 0 0 4px auto; }
+  .ai-bar .btn { margin-bottom: 4px; }
+  .ai-msgs { flex: 1; overflow-y: auto; padding: 10px 16px; min-height: 0; }
+  .ai-col { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; font-size: 12.5px; line-height: 1.5; }
+  .ai-bubble { align-self: flex-end; max-width: 85%; padding: 8px 12px; background: var(--bg-hover); border-radius: 6px; white-space: pre-wrap; }
+  .ai-mine { align-self: flex-end; max-width: 85%; display: flex; align-items: flex-end; gap: 4px; }
+  .ai-mine .ai-bubble { max-width: none; }
+  .ai-copy { width: 22px; height: 22px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: none; border: 0; border-radius: 3px; color: var(--text-secondary); cursor: pointer; }
+  .ai-copy:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .ai-copy.copied { color: var(--success); }
+  .ai-text { white-space: pre-line; }
+  .ai-change { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 3px; }
+  .ai-change .btn { margin-left: auto; }
+  .ai-foot { background: var(--bg-panel); padding: 8px 16px; flex-shrink: 0; }
+  .ai-foot > div { max-width: 760px; margin: 0 auto; }
+  .ai-sees { display: flex; align-items: center; gap: 4px; margin-bottom: 6px !important; font-size: 11px; color: var(--text-secondary); }
+  .ai-sees .chip:last-child { margin-left: auto; }
+  .ai-send { display: flex; align-items: flex-end; gap: 8px; }
+  .ai-prompt { flex: 1; resize: none; min-height: 28px; max-height: 112px; padding: 5px 8px; font: inherit; font-size: 12.5px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 3px; color: var(--text-primary); }
+  .ai-ideas { display: flex; flex-wrap: wrap; gap: 8px; }
   .ctx-menu { position: fixed; z-index: 60; min-width: 120px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 3px; padding: 4px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5); }
   #bp-add { position: fixed; z-index: 60; display: none; }
   #bp-add.open { display: block; }
@@ -769,6 +801,9 @@
         <div class="menu-item" onclick="setAppMode('edit'); setCenterTab('viewport')"><span>3D Viewport</span></div>
         <div class="menu-item" onclick="setAppMode('edit'); setCenterTab('blueprint')"><span>NN Blueprint</span></div>
         <div class="menu-item" onclick="toggleContentBrowser()"><span><span class="menu-check" id="chk-cb">&#10003;</span>Content Browser</span></div>
+        <div class="menu-item" onclick="toggleAi()"><span><span class="menu-check" id="chk-ai">&nbsp;</span>AI Chat</span><span class="sc">Cmd/Ctrl+L</span></div>
+        <div class="menu-sep"></div>
+        <div class="menu-item" onclick="closeMenus(); openApps()"><span><span class="menu-check">&nbsp;</span>Connect Apps...</span></div>
         <div class="menu-item" onclick="setAppMode('train')"><span>Training Telemetry</span></div>
         <div class="menu-item" onclick="setAppMode('preview')"><span>2D Polar Radar Scope</span></div>
         <div class="menu-sep"></div>
@@ -822,6 +857,7 @@
     </div></div>
   </div>
   <div class="hw-readout" id="hw-readout">MuJoCo: Offline | metal | 118 FPS</div>
+  <button class="btn btn-sm" id="btn-ai" style="margin:0 8px;" title="Open or close the AI chat (Cmd/Ctrl+L)" onclick="toggleAi()">Ask AI</button>
 </div>
 
 <!-- APP SHELL -->
@@ -869,7 +905,8 @@
           <div class="cb-dock" id="cb-dock">
             <div class="panel-hdr">
               <div style="display:flex;align-items:center;gap:8px;">
-                <span>Content Browser</span>
+                <button class="dock-tab active">Content Browser</button>
+                <button class="dock-tab ai-tab" id="cb-ai-tab" onclick="showAi(true)">AI Chat</button>
                 <button class="btn btn-sm btn-primary" title="Import a .glb, .gltf, .obj or .stl model into this project" onclick="importModel()">+ Import...</button>
                 <button class="btn btn-sm" onclick="toast('Saved all modified assets')">Save All</button>
               </div>
@@ -1221,6 +1258,26 @@
   </div>
 
   <!-- BOTTOM STATUS BAR -->
+  <!-- AI CHAT: one panel, moved by placeAi() to where it is shown -->
+  <div id="ai-line"><button class="ai-open" onclick="toggleAi()"><span id="ai-line-icon" style="display:flex;"></span><span id="ai-line-hint"></span></button></div>
+  <div id="ai-chat" class="bottom">
+    <div class="ai-bar">
+      <button class="dock-tab ai-cb-tab" onclick="showAi(false)">Content Browser</button>
+      <button class="dock-tab active">AI Chat</button>
+      <button class="btn btn-sm" id="ai-new" onclick="aiSaid=[]; renderAi()">New Chat</button><span id="ai-apps"></span>
+      <div class="filter-bar" id="ai-places">
+        <button class="filter-pill" onclick="moveAi('bottom')">Bottom</button>
+        <button class="filter-pill" onclick="moveAi('side')">Side</button>
+        <button class="filter-pill" onclick="moveAi('full')">Full</button>
+      </div>
+      <button class="btn btn-sm" onclick="toggleAi()">Hide</button>
+    </div>
+    <div class="ai-msgs" id="ai-msgs"></div>
+    <div class="ai-foot">
+      <div class="ai-sees" id="ai-sees"></div>
+      <div class="ai-send"><textarea class="ai-prompt" id="ai-prompt" rows="1" onkeydown="aiKey(event)"></textarea><button class="btn btn-primary" onclick="sendAi()">Send</button></div>
+    </div>
+  </div>
   <div id="status-bar">
     <span>Project: <strong id="sb-proj">Forest_RC_Plane</strong></span>
     <span>Physics: <strong>C++ libmujoco 4.2</strong></span>
@@ -1318,6 +1375,38 @@
       <div class="row"><span class="lbl">Physics</span><span class="val">MuJoCo 4.2.0</span></div>
       <div class="row"><span class="lbl">Learning</span><span class="val">PyTorch</span></div>
       <div class="row"><span class="lbl">Interface</span><span class="val">SDL, Dear ImGui, Tabler Icons</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CONNECT AI -->
+<div class="backdrop" id="connect-modal">
+  <div class="modal-card" style="width:560px;">
+    <div class="modal-hdr"><span>Connect AI</span><button class="btn btn-sm" onclick="closeModals()">&times;</button></div>
+    <div class="modal-body">
+      <div style="color:var(--text-secondary);margin-bottom:10px;">Choose who answers in the AI Chat. You need an API key from that company. It is paid by use, and is not part of a subscription such as ChatGPT Plus or Claude Pro.</div>
+      <div id="connect-rows"></div>
+      <div id="connect-form" style="margin:10px 0;"></div>
+      <div id="connect-privacy" style="color:var(--text-secondary);font-size:11px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CONNECT APPS -->
+<div class="backdrop" id="apps-modal">
+  <div class="modal-card" style="width:620px;">
+    <div class="modal-hdr"><span>Connect Apps</span><button class="btn btn-sm" onclick="closeModals()">&times;</button></div>
+    <div class="modal-body">
+      <div style="color:var(--text-secondary);margin-bottom:12px;">AI apps such as Antigravity and Claude can see and change the project that is open here. Any app that supports MCP works. They use the subscription you have there, so you need no API key.</div>
+      <div class="row"><span class="lbl">Let other apps control Boron</span><input type="checkbox" id="apps-on" aria-label="Let other apps control Boron" onchange="allowApps(this.checked)"></div>
+      <div id="apps-state" style="margin:10px 0 16px;color:var(--text-secondary);"></div>
+      <div style="margin-bottom:8px;">Add Boron to an app</div>
+      <div style="color:var(--text-secondary);">Open the MCP settings of your app, such as Antigravity, Claude, Cursor or another one, and put this in. If there are servers in it already, add only the part called boron. Then start the app again.</div>
+      <pre class="mono" id="apps-text" style="background:var(--bg-void);border:1px solid var(--border);border-radius:3px;padding:10px;margin:6px 0 12px;font-size:11.5px;overflow-x:auto;"></pre>
+      <div style="color:var(--text-secondary);">If your app asks for a command instead, give it this one, without arguments. Its kind is local, also called stdio.</div>
+      <pre class="mono" id="apps-command" style="background:var(--bg-void);border:1px solid var(--border);border-radius:3px;padding:10px;margin:6px 0 12px;font-size:11.5px;overflow-x:auto;"></pre>
+      <div style="color:var(--text-secondary);font-size:11px;margin-bottom:12px;">Do this again if you move Boron to another folder.</div>
+      <div style="color:var(--text-secondary);font-size:11px;">Only apps that you start on this computer can connect, never someone on the internet. What they read about your project goes to the company behind the app. You see every change in the AI Chat and can undo it.</div>
     </div>
   </div>
 </div>
@@ -2186,6 +2275,8 @@ function setAppMode(mode) {
     hw.textContent = 'MuJoCo: Offline | metal | 118 FPS';
   }
   updateTitleBar();
+  if (aiPlace === 'full') aiPlace = aiBack;
+  placeAi();
 }
 
 function openHub() { setAppMode('hub'); }
@@ -2200,21 +2291,22 @@ function setCenterTab(tab) {
   document.getElementById('view-blueprint').classList.toggle('active', tab === 'blueprint');
   if (tab === 'blueprint') { bpReset(); renderBp(); }
   else { if (bpSel) selectHierarchy('doppler'); drawEditCanvas(); }
+  if (aiPlace === 'full') aiPlace = aiBack;
+  placeAi();
 }
 
 function toggleContentBrowser() {
   closeMenus();
   cbVisible = !cbVisible;
-  document.getElementById('cb-dock').classList.toggle('hidden', !cbVisible);
-  document.getElementById('cb-splitter').classList.toggle('hidden', !cbVisible);
+  aiFront = !cbVisible;
   document.getElementById('chk-cb').innerHTML = cbVisible ? '&#10003;' : '&nbsp;';
-  drawEditCanvas();
+  placeAi();
 }
 
 function resetLayout() {
   cbVisible = true;
-  document.getElementById('cb-dock').classList.remove('hidden');
-  document.getElementById('cb-splitter').classList.remove('hidden');
+  aiOpen = false;
+  aiPlace = 'bottom';
   document.getElementById('cb-dock').style.height = '';
   document.getElementById('chk-cb').innerHTML = '&#10003;';
   orbitYaw = 0; panX = 0; panY = 0; zoom = 1.0;
@@ -3221,6 +3313,146 @@ function applyCode() {
 function setHubFilter(k, btn) { hubFilter = k; btn.parentElement.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active')); btn.classList.add('active'); filterHub(); }
 function filterHub() { const q = document.getElementById('hub-search').value.toLowerCase(); document.querySelectorAll('#hub-grid .proj-card[data-kind]').forEach(c => { c.style.display = ((hubFilter === 'all' || c.dataset.kind === hubFilter) && c.dataset.name.includes(q)) ? 'flex' : 'none'; }); }
 
+// ===================== AI CHAT =====================
+// The answers are examples. In the app they come from the AI that the user connected.
+const AI = {
+  viewport: { sees: '3D Viewport', hint: 'Ask AI about your robot and its world', ideas: ['Explain what I selected', 'Is my robot missing something?', 'What should I do next?'],
+    text: '<b>Engine 1</b> sits far in front of the center of mass, so the robot tips over as soon as it pushes. I moved it back and added a second one on the other side.', changes: [['Done', 'Moved Engine 1 back by 0.4 m'], ['Done', 'Added Engine 2 on the other side']] },
+  blueprint: { sees: 'NN Blueprint', hint: 'Ask AI about this network', ideas: ['Explain this network', 'Is it large enough?', 'Is anything not connected?'],
+    text: 'The network never got the height of the robot, so it could not know when to brake. I connected it to the first layer.', changes: [['Done', 'Connected Height to the first layer']] },
+  preview: { sees: 'Preview Mode', hint: 'Ask AI about what the robot is doing', ideas: ['What am I looking at?', 'Why does it fall over?', 'What should I try here?'],
+    text: 'The robot stands with its motors off. Move a slider on the right to see what each of them does.', changes: [] },
+  train: { sees: 'Train Mode', hint: 'Ask AI about this training', ideas: ['Is it still getting better?', 'How can it learn faster?', 'How long will it take?'],
+    text: 'The score has been flat for a while, and most episodes end with a crash. A larger penalty could help.', changes: [['Suggested', 'Raise the crash penalty from 10 to 20']] }
+};
+// What starts with / runs a tool without an AI. The app has 20 of them; these show what the answers look like.
+const AI_TOOLS = {
+  '/help': { text: 'Type a tool with what it needs, such as <code>/scene.add kind=piston on=Body</code>.\n<b>Scene</b>\n&bull; <code>/scene.list</code> Shows everything in the scene and the robot.\n&bull; <code>/scene.add</code> Adds an object, container, robot, trigger, engine or sensor.\n<b>Settings</b>\n&bull; <code>/settings.set</code> Changes one setting.', changes: [] },
+  '/scene.add': { text: '', changes: [['Done', 'Added Piston to Body']] },
+  '/settings.set': { text: '', changes: [['Done', 'Set Max Force of Main_Engine from 2100 N to 500 N']] }
+};
+let aiSaid = [], aiOpen = false, aiPlace = 'bottom', aiBack = 'bottom', aiFront = true;
+const aiScreen = () => appMode === 'edit' ? centerTab : appMode;
+const aiEl = id => document.getElementById(id);
+// Connect AI. Here every key of 8 characters or more is right, and nothing is sent or kept.
+const AI_PROVIDERS = {
+  claude: { name: 'Claude', company: 'Anthropic', models: ['Claude Opus 5.6', 'Claude Sonnet 5.6', 'Claude Haiku 5.5'] },
+  chatgpt: { name: 'ChatGPT', company: 'OpenAI', models: ['gpt-6.2-sol', 'gpt-6.1-terra'] },
+  gemini: { name: 'Gemini', company: 'Google', models: ['Gemini 3.8 Flash', 'Gemini 3.6 Flash'] },
+  grok: { name: 'Grok', company: 'xAI', models: ['grok-4.7', 'grok-4.6'] },
+  deepseek: { name: 'DeepSeek', company: 'DeepSeek', models: ['DeepSeek-V4.1-Flash', 'DeepSeek-V4-Pro'] }
+};
+let aiWho = 'claude', aiAccounts = {}, aiProblem = '';
+function openConnect() { aiProblem = ''; renderConnect(); aiEl('connect-modal').classList.add('open'); }
+function chooseAi(id) { aiWho = id; aiProblem = ''; renderConnect(); renderAi(); }
+function connectAi() {
+  const f = aiEl('ai-key'), key = f.value; f.value = '';
+  if (key.length < 8) aiProblem = AI_PROVIDERS[aiWho].company + ' does not accept this key. Copy the whole key again, or make a new one.';
+  else { aiProblem = ''; aiAccounts[aiWho] = { model: AI_PROVIDERS[aiWho].models[0], end: key.slice(-4) }; }
+  renderConnect(); renderAi();
+}
+function disconnectAi() { delete aiAccounts[aiWho]; renderConnect(); renderAi(); }
+function renderConnect() {
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;'), p = AI_PROVIDERS[aiWho], mine = aiAccounts[aiWho];
+  aiEl('connect-rows').innerHTML = Object.entries(AI_PROVIDERS).map(([id, q]) => { const a = aiAccounts[id]; return '<div class="choice-row' + (id === aiWho ? ' on' : '') + '" onclick="chooseAi(\'' + id + '\')"><span class="choice-dot"></span><div><div class="choice-title">' + q.name + '</div><div class="choice-soft" style="font-size:11px;">' + (a ? a.model + ', key ending in ' + esc(a.end) : q.company) + '</div></div><span class="chip' + (a ? ' chip-green' : '') + '" style="margin-left:auto;">' + (!a ? 'Not connected' : id === aiWho ? 'Answers now' : 'Connected') + '</span></div>'; }).join('');
+  aiEl('connect-form').innerHTML = mine
+    ? '<div class="row"><span class="lbl">Model</span><select onchange="aiAccounts[aiWho].model = this.value; renderConnect(); renderAi()">' + p.models.map(m => '<option' + (m === mine.model ? ' selected' : '') + '>' + m + '</option>').join('') + '</select></div><button class="btn btn-sm" style="margin-top:8px;" title="Removes the key from the Keychain" onclick="disconnectAi()">Disconnect</button>'
+    : '<div style="display:flex;gap:6px;align-items:center;"><input class="input" id="ai-key" type="password" autocomplete="off" style="width:320px;text-align:left;" placeholder="Paste your key from ' + p.company + '" onkeydown="if (event.key === \'Enter\') connectAi()"><button class="btn btn-sm btn-primary" onclick="connectAi()">Connect</button><button class="btn btn-sm" onclick="toast(\'Opens the page of ' + p.company + ' in the browser\')">Get a Key...</button></div>';
+  aiEl('connect-form').innerHTML += aiProblem ? '<div class="banner-err" style="margin-top:10px;">' + aiProblem + '</div>' : '';
+  aiEl('connect-privacy').textContent = 'Your questions go to ' + p.company + ' over an encrypted connection, with the details of your project that are needed to answer. The key is sent to nobody else and is never part of a project. It is kept in the Keychain of this computer.';
+}
+// Connect Apps. Here an app connects and adds something shortly after the switch is turned on.
+const APPS_PROGRAM = '/Applications/Boron.app/Contents/MacOS/boron_mcp', APPS_JSON = JSON.stringify({ mcpServers: { boron: { command: APPS_PROGRAM } } }, null, 2);
+let appsOn = false, appThere = '', appTimer = 0;
+function openApps() { renderApps(); aiEl('apps-modal').classList.add('open'); }
+function allowApps(on) {
+  appsOn = on; appThere = ''; clearTimeout(appTimer);
+  if (on) appTimer = setTimeout(() => { appThere = 'Antigravity'; aiSaid.push({ from: appThere, text: '', changes: [['Done', 'Added Spawn_Point']] }); renderApps(); renderAi(); }, 1500);
+  renderApps(); renderAi();
+}
+function renderApps() {
+  aiEl('apps-on').checked = appsOn;
+  aiEl('apps-state').innerHTML = !appsOn ? 'Off. No app can reach Boron.' : appThere ? '<span class="chip chip-green">' + appThere + ' is connected</span>' : 'No app is connected yet. It is shown here as soon as it is, which can take a new start of that app.';
+  aiEl('apps-text').textContent = APPS_JSON;
+  aiEl('apps-command').textContent = APPS_PROGRAM;
+}
+function showAi(front) { aiFront = front; placeAi(); }
+function toggleAi() {
+  closeMenus();
+  if (aiOpen && (aiFront || aiPlace !== 'bottom' || aiScreen() !== 'viewport')) { aiOpen = false; if (aiPlace === 'full') aiPlace = aiBack; }
+  else { aiOpen = aiFront = true; }
+  placeAi();
+  if (aiOpen) aiEl('ai-prompt').focus();
+}
+function moveAi(place) { if (place === 'full' && aiPlace !== 'full') aiBack = aiPlace; aiPlace = place; aiFront = true; placeAi(); }
+function placeAi() {
+  const chat = aiEl('ai-chat'), line = aiEl('ai-line'), on = appMode !== 'hub', scene = aiScreen() === 'viewport';
+  aiEl('btn-ai').style.display = on ? '' : 'none';
+  const screen = document.querySelector('.screen.active');
+  const column = scene ? aiEl('view-viewport') : aiScreen() === 'blueprint' ? aiEl('view-blueprint') : screen.querySelector('.center-col');
+  const tabs = scene && aiOpen && aiPlace === 'bottom', behind = tabs && !aiFront && cbVisible;
+  line.style.display = on && !aiOpen ? '' : 'none';
+  chat.style.display = on && aiOpen && !behind ? '' : 'none';
+  chat.className = aiPlace;
+  if (on) {
+    column.appendChild(line);
+    (aiPlace === 'bottom' ? column : aiPlace === 'side' ? screen : aiEl('workspace')).appendChild(chat);
+  }
+  const showCb = cbVisible && !(tabs && !behind);
+  cbDock.classList.toggle('hidden', !showCb);
+  cbSplit.classList.toggle('hidden', !showCb);
+  aiEl('cb-ai-tab').classList.toggle('show', behind);
+  document.querySelector('.ai-cb-tab').style.display = tabs && cbVisible ? '' : 'none';
+  aiEl('btn-ai').classList.toggle('btn-toggle-on', aiOpen && !behind);
+  aiEl('chk-ai').innerHTML = aiOpen ? '&#10003;' : '&nbsp;';
+  [...aiEl('ai-places').children].forEach((b, i) => b.classList.toggle('active', ['bottom', 'side', 'full'][i] === aiPlace));
+  renderAi();
+  if (appMode === 'edit') drawEditCanvas();
+}
+function renderAi() {
+  if (appMode === 'hub') return;
+  const now = AI[aiScreen()], esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  aiEl('ai-line-icon').innerHTML = icon('robot', '#55A2F6', 16);
+  aiEl('ai-line-hint').textContent = aiEl('ai-prompt').placeholder = now.hint;
+  const who = aiAccounts[aiWho];
+  aiEl('ai-sees').innerHTML = 'AI sees <span class="chip">' + now.sees + '</span>' + (who || aiSaid.length ? '<span class="chip ' + (who ? 'chip-blue' : 'chip-amber') + '" style="cursor:pointer;" title="' + (who ? AI_PROVIDERS[aiWho].name + ' answers. Click to change that.' : 'No AI is connected yet. Click to choose one.') + '" onclick="openConnect()">' + (who ? who.model : 'Connect AI') + '</span>' : '<span></span>');
+  aiEl('ai-new').style.display = aiSaid.length ? '' : 'none';
+  aiEl('ai-apps').innerHTML = appThere ? '<span class="chip chip-green" style="cursor:pointer;" title="This app is connected. Click to change that." onclick="openApps()">' + appThere + '</span>' : aiSaid.length || who ? '<button class="btn btn-sm" onclick="openApps()">Connect Apps</button>' : '';
+  aiEl('ai-msgs').innerHTML = '<div class="ai-col">' + (aiSaid.length ? aiSaid.map((m, i) => m.mine ? '<div class="ai-mine">' + copyBtn(i) + '<div class="ai-bubble">' + esc(m.text) + '</div></div>' : (m.from ? '<div style="color:var(--text-secondary);font-size:11px;">From ' + m.from + '</div>' : '') + (m.text ? '<div class="ai-text">' + m.text + '</div>' : '') + m.changes.map((c, k) => {
+    // One button for all changes of an answer, on the last one. It is off once a later answer changed something.
+    const waits = c[0] === 'Suggested' || c[0] === 'Undone', tone = c[0] === 'Suggested' ? ' chip-amber' : waits ? '' : ' chip-green';
+    const last = k + 1 === m.changes.length, late = !waits && aiSaid.slice(i + 1).some(n => !n.mine && n.changes.some(x => x[0] === 'Done' || x[0] === 'Applied'));
+    const label = (c[0] === 'Suggested' ? 'Apply' : waits ? 'Redo' : 'Undo') + (m.changes.length > 1 ? ' All' : '');
+    return '<div class="ai-change"><span class="chip' + tone + '">' + c[0] + '</span><span>' + c[1] + '</span>' + (last ? '<button class="btn btn-sm"' + (late ? ' disabled title="The project has changed since then. Use Cmd/Ctrl+Z to go back step by step."' : '') + ' onclick="toggleAiChange(' + i + ')">' + label + '</button>' : '') + '</div>';
+  }).join('') + (m.from ? '' : copyBtn(i))).join('') : !who ? '<div style="color:var(--text-secondary);">Connect AI lets an AI answer here, with an API key. Connect Apps lets an app that you already use, such as Claude or Antigravity, work on this project instead. What you type with a / works without any of them: /help lists everything.</div><div style="display:flex;gap:6px;"><button class="btn btn-primary" onclick="openConnect()">Connect AI</button><button class="btn" onclick="openApps()">Connect Apps</button></div></div>' : '<div style="color:var(--text-secondary);">Ask about what you see, or say what you want to change. Type /help to see everything that can be done here. You can also start with one of these:</div><div style="color:var(--text-secondary);font-size:11px;">What you ask goes to ' + AI_PROVIDERS[aiWho].company + ', with the details of your project that are needed to answer.</div><div class="ai-ideas">' +
+    now.ideas.map(t => '<button class="btn" onclick="askAi(this.textContent)">' + t + '</button>').join('') + '</div>') + '</div>';
+}
+const copyBtn = i => '<button class="ai-copy" title="Copy" aria-label="Copy" onclick="copyAi(' + i + ', this)">' + COPY_ICON + '</button>';
+const COPY_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z"/><path d="M17 17v2a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2h2"/></svg>';
+function copyAi(i, btn) {
+  const m = aiSaid[i], plain = document.createElement('div');
+  plain.innerHTML = m.mine ? '' : m.text;
+  navigator.clipboard?.writeText([m.mine ? m.text : plain.textContent, ...(m.changes || []).map(c => '- ' + c[1])].filter(Boolean).join('\n')).catch(() => {});
+  btn.classList.add('copied'); btn.title = 'Copied';
+  setTimeout(() => { btn.classList.remove('copied'); btn.title = 'Copy'; }, 1500);
+}
+function toggleAiChange(i) { aiSaid[i].changes.forEach(c => { c[0] = { Done: 'Undone', Undone: 'Done', Suggested: 'Applied', Applied: 'Suggested' }[c[0]]; }); renderAi(); }
+function askAi(text) {
+  if (!aiAccounts[aiWho] && !/^\/\w/.test(text)) { aiEl('ai-prompt').value = text; openConnect(); return false; }
+  const word = text.split(' ')[0], now = /^\/\w/.test(text) ? AI_TOOLS[word] || { text: 'There is no tool called ' + word.slice(1).replace(/</g, '&lt;') + '. <code>/help</code> lists them all.', changes: [] } : AI[aiScreen()];
+  aiSaid.push({ mine: true, text }, { text: now.text, changes: now.changes.map(c => [...c]) });
+  renderAi();
+  const bubbles = aiEl('ai-msgs').querySelectorAll('.ai-bubble');
+  bubbles[bubbles.length - 1].scrollIntoView({ block: 'start' });
+}
+function sendAi() { const f = aiEl('ai-prompt'), text = f.value.trim(); if (text && askAi(text) === false) return; f.value = ''; f.style.height = ''; f.focus(); }
+function aiKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAi(); }
+  else if (e.key === 'Escape') e.target.blur();
+  else setTimeout(() => { e.target.style.height = ''; e.target.style.height = e.target.scrollHeight + 'px'; });
+}
+window.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'l' && appMode !== 'hub') { e.preventDefault(); toggleAi(); } });
+
 // ===================== KEYBOARD SHORTCUTS =====================
 window.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
@@ -3257,6 +3489,7 @@ window.addEventListener('resize', () => {
 });
 
 updateTitleBar();
+placeAi();
 selectHierarchy('doppler');
 cbRender();
 drawEditCanvas();

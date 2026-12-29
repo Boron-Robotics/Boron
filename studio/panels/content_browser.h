@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/scene_ops.h"
+#include "studio/dock/panel_dock.h"
 #include "studio/editor.h"
 
 #include <cstdint>
@@ -67,7 +68,9 @@ public:
     // Re-reads the project's own files. Built-in assets are always listed.
     void Refresh(const core::ProjectData& p);
 
-    void Render(Editor& ed, const std::function<void()>& on_import);
+    void Render(Editor& ed);
+    // Import and save, and how the assets are listed: in the bar above it.
+    void RenderTools(Editor& ed, const std::function<void()>& on_import, const ui::BarArea& bar);
 
     void Open(const std::string& folder);
     void Back();
@@ -96,7 +99,6 @@ public:
 
 private:
     void Show(const std::string& folder);
-    void RenderHeader(Editor& ed, const std::function<void()>& on_import);
     void RenderTree(const std::string& parent, int depth);
     void RenderToolbar();
     void RenderGrid(Editor& ed);
@@ -119,5 +121,9 @@ private:
     bool key_focus_ = false;
     double next_refresh_ = 0;
 };
+
+// The same as a panel of the project window. Only the 3D Viewport has it.
+inline constexpr std::string_view kContentPanel = "content_browser";
+DockPanel ContentPanel(ContentBrowser& browser, Editor& ed, std::function<void()> on_import);
 
 }  // namespace boron::studio
