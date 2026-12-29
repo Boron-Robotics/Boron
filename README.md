@@ -10,14 +10,16 @@
 ![Status: alpha](https://img.shields.io/badge/status-alpha-orange)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
+![macOS: tested](https://img.shields.io/badge/macOS-tested-brightgreen)
+![Windows: upcoming](https://img.shields.io/badge/Windows-upcoming-lightgrey)
+![Linux: upcoming](https://img.shields.io/badge/Linux-upcoming-lightgrey)
+
 ### Bring your 3D model. Train its brain. On the computer you already have.
 
 Boron is a desktop studio for engineers who build machines that move.<br>
 Import a 3D model with no motors, snap on virtual ones, draw its neural network and train it.<br>
 Do it yourself or together with your AI agent, and see every step it takes.<br>
 No robot code to write, and no high-end GPU to buy.
-
-**macOS · Windows · Linux**
 
 [AI agents](#work-side-by-side-with-your-ai-agent) · [How it works](#how-it-works) · [Terrains](#give-it-a-world-to-learn-in) · [Motor agnostic](#motor-agnostic-by-design) · [Under the hood](#under-the-hood) · [Build it](#build-it)
 
