@@ -337,6 +337,42 @@ else()
     endif()
 endif()
 
+# ------------------------------------------------------------------------------
+# Dependency 10: libcurl (requests to the internet). macOS and Linux have it. On Windows it is built with what Windows
+# uses for encryption itself, and with nothing but HTTP.
+# ------------------------------------------------------------------------------
+if(WIN32)
+    set(BUILD_CURL_EXE OFF CACHE BOOL "" FORCE)
+    set(BUILD_LIBCURL_DOCS OFF CACHE BOOL "" FORCE)
+    set(BUILD_MISC_DOCS OFF CACHE BOOL "" FORCE)
+    set(ENABLE_CURL_MANUAL OFF CACHE BOOL "" FORCE)
+    set(CURL_DISABLE_INSTALL ON CACHE BOOL "" FORCE)
+    set(CURL_USE_SCHANNEL ON CACHE BOOL "" FORCE)
+    set(CURL_USE_LIBPSL OFF CACHE BOOL "" FORCE)
+    set(CURL_USE_LIBSSH2 OFF CACHE BOOL "" FORCE)
+    set(CURL_ZLIB OFF CACHE STRING "" FORCE)
+    set(CURL_BROTLI OFF CACHE STRING "" FORCE)
+    set(CURL_ZSTD OFF CACHE STRING "" FORCE)
+    set(USE_NGHTTP2 OFF CACHE BOOL "" FORCE)
+    set(HTTP_ONLY ON CACHE BOOL "" FORCE)
+    set(shared_before ${BUILD_SHARED_LIBS})
+    set(testing_before ${BUILD_TESTING})
+    set(BUILD_SHARED_LIBS OFF)
+    set(BUILD_TESTING OFF)
+    set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)  # so that these two count inside it
+    FetchContent_Declare(curl
+        URL https://github.com/curl/curl/releases/download/curl-8_24_0/curl-8.24.0.tar.xz
+        URL_HASH SHA256=fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    )
+    FetchContent_MakeAvailable(curl)
+    unset(CMAKE_POLICY_DEFAULT_CMP0077)
+    set(BUILD_SHARED_LIBS ${shared_before})
+    set(BUILD_TESTING ${testing_before})
+else()
+    find_package(CURL 7.85 REQUIRED)
+endif()
+
 # What the app says. On its own, because the interface needs it without the rest of the core.
 add_library(boron_text STATIC core/text.cpp core/numbers.cpp)
 target_include_directories(boron_text PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
@@ -439,6 +475,18 @@ if(MSVC)
     target_compile_options(boron_core PRIVATE /W4)
 else()
     target_compile_options(boron_core PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# ------------------------------------------------------------------------------
+# Requests to the internet, for any part of Boron. Uses none of the others.
+# ------------------------------------------------------------------------------
+add_library(boron_internet STATIC internet/request.cpp internet/client.cpp)
+target_include_directories(boron_internet PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(boron_internet PRIVATE CURL::libcurl Threads::Threads)
+if(MSVC)
+    target_compile_options(boron_internet PRIVATE /W4)
+else()
+    target_compile_options(boron_internet PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
 # ------------------------------------------------------------------------------
@@ -747,6 +795,8 @@ if(BUILD_TESTING)
         tests/test_dock.cpp
         tests/test_agent.cpp
         tests/test_agent_tools.cpp
+        tests/fake_server.cpp
+        tests/test_internet.cpp
         tests/test_chat.cpp
         tests/test_rich_text.cpp
         tests/test_starters.cpp
@@ -811,6 +861,7 @@ if(BUILD_TESTING)
     target_link_libraries(boron_tests
         PRIVATE
             boron_agent
+            boron_internet
             boron_core
             studio_ui
             miniz_lib
@@ -820,6 +871,7 @@ if(BUILD_TESTING)
             node_editor_lib
             SDL3::SDL3-static
             doctest::doctest
+            $<$<PLATFORM_ID:Windows>:ws2_32>
     )
 
     target_compile_definitions(boron_tests PRIVATE DOCTEST_CONFIG_USE_STD_HEADERS)  # what it declares itself is not enough for MSVC
