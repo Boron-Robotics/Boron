@@ -123,7 +123,8 @@ void ChatPanel::RenderEmpty(const AgentView& view) {
     const auto who = talk_.Who().Who();
     Paragraph(TextVariant::Body, TextTone::Secondary, who.name.empty() ? Word("ai.welcome_alone") : Word("ai.welcome"));
     if (who.name.empty()) {
-        if (Button(Word("ai.connect.title"), {.variant = ButtonVariant::Primary})) connect_();
+        ControlRow("##ways", {[&] { if (Button(Word("ai.connect.title"), {.variant = ButtonVariant::Primary})) connect_(); },
+                              [&] { if (Button(Word("ai.apps.title"), {.tooltip = Word("ai.apps.tip")})) apps_.open(); }});
         return;
     }
     Paragraph(TextVariant::Label, TextTone::Secondary, Say("ai.goes_to", {{"company", who.company}}));
@@ -137,16 +138,22 @@ void ChatPanel::RenderEmpty(const AgentView& view) {
 void ChatPanel::RenderMessages() {
     int i = 0;
     ChatMessage* toggled = nullptr;  // after drawing, as that can add an answer
+    std::string from;  // of the message before
     for (auto& m : talk_.Messages()) {
         ImGui::PushID(i++);
         if (m.mine) {
             question_y_ = ImGui::GetCursorPosY();
             UserBubble("##mine", m.text);
+        } else if (!m.from.empty()) {
+            question_y_ = ImGui::GetCursorPosY();
+            if (m.from != from) Text(TextVariant::Label, TextTone::Secondary, Say("ai.from", {{"app", m.from}}));
+            if (ChangeRows(m.changes)) toggled = &m;
         } else {
             if (!m.text.empty()) RichText(m.text);
             if (ChangeRows(m.changes)) toggled = &m;
             CopyButton("##copy", AllOf(m));
         }
+        from = m.from;
         ImGui::PopID();
     }
     if (toggled) talk_.Toggle(*toggled);
@@ -198,13 +205,31 @@ void ChatPanel::RenderPrompt(const AgentView& view, float width) {
 }
 
 void ChatPanel::RenderTools(const BarArea& bar) {
-    const char* label = Word("ai.new");
-    if (talk_.Messages().empty() || bar.width < ButtonWidth(label, ButtonSize::Sm)) return;
-    ImGui::SetCursorScreenPos(ImVec2(bar.min.x, bar.CenterY(MeasureText(TextVariant::Control, label).y + 6)));
-    if (Button(label, {.size = ButtonSize::Sm, .tooltip = Word("ai.new_tip")})) {
-        talk_.StartOver();
-        prompt_.Focus();
+    const char *start_over = Word("ai.new"), *connect = Word("ai.apps.title");
+    const float button_y = bar.CenterY(MeasureText(TextVariant::Control, start_over).y + 6);
+    float x = bar.min.x;
+    const float end = bar.min.x + bar.width;
+    if (!talk_.Messages().empty() && x + ButtonWidth(start_over, ButtonSize::Sm) <= end) {
+        ImGui::SetCursorScreenPos(ImVec2(x, button_y));
+        if (Button(start_over, {.size = ButtonSize::Sm, .tooltip = Word("ai.new_tip")})) {
+            talk_.StartOver();
+            prompt_.Focus();
+        }
+        x += ButtonWidth(start_over, ButtonSize::Sm) + tokens::SpaceSm;
     }
+    const auto apps = apps_.connected();
+    if (apps.empty()) {
+        const bool below = talk_.Messages().empty() && talk_.Who().Who().name.empty();  // there is one in the empty chat
+        if (below || x + ButtonWidth(connect, ButtonSize::Sm) > end) return;
+        ImGui::SetCursorScreenPos(ImVec2(x, button_y));
+        if (Button(connect, {.size = ButtonSize::Sm, .tooltip = Word("ai.apps.tip")})) apps_.open();
+        return;
+    }
+    const std::string label = apps.size() == 1 ? apps.front() : Say("ai.apps.count", {{"count", apps.size()}});
+    if (x + ChipSize(label).x > end) return;
+    ImGui::SetCursorScreenPos(ImVec2(x, bar.CenterY(ChipSize(label).y)));
+    if (Chip(label, ChipTone::Green, true)) apps_.open();
+    if (ImGui::IsItemHovered()) Tooltip(Word("ai.apps.connected_tip"));
 }
 
 bool ChatPanel::RenderLine(AgentScreen screen) {

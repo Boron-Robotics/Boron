@@ -101,7 +101,7 @@
     "ask": "Ask AI",
     "ask_tip": "Open or close the AI chat (Cmd/Ctrl+L)",
     "welcome": "Ask about what you see, or say what you want to change. Type /help to see everything that can be done here. You can also start with one of these:",
-    "welcome_alone": "Connect an AI to ask about your project or let it change something for you. What you type with a / works without one: /help lists everything.",
+    "welcome_alone": "Connect AI lets an AI answer here, with an API key. Connect Apps lets an app that you already use, such as Claude or Antigravity, work on this project instead. What you type with a / works without any of them: /help lists everything.",
     "goes_to": "What you ask goes to {company}, with the details of your project that are needed to answer.",
     "sees": "AI sees",
     "selected": {"one": "{count} selected", "other": "{count} selected"},
@@ -111,6 +111,7 @@
     "stop": "Stop",
     "thinking": "Thinking...",
     "copied": "Copied",
+    "from": "From {app}",
     "new": "New Chat",
     "new_tip": "Clear this conversation and start over",
     "hint": {
@@ -180,6 +181,24 @@
         "windows": "Credential Manager",
         "linux": "password storage"
       }
+    },
+    "apps": {
+      "title": "Connect Apps",
+      "tip": "Let an app such as Claude or Antigravity control Boron, with the subscription you already have",
+      "about": "Apps such as Antigravity and Claude can see and change the project that is open here. They use the subscription you have there, so you need no API key.",
+      "allow": "Let other apps control Boron",
+      "off": "Off. No app can reach Boron.",
+      "nobody": "No app is connected yet. It is shown here as soon as it is, which can take a new start of that app.",
+      "connected": "{app} is connected",
+      "connected_tip": "These apps can change your project. Click to see them or to stop that.",
+      "count": {"one": "{count} app", "other": "{count} apps"},
+      "failed": "Boron could not get ready for other apps. Check that there is free space on this computer, then try again.",
+      "add": "Add Boron to an app",
+      "steps_antigravity": "In the menu of the agent panel, choose MCP Servers, then Manage MCP Servers and View Raw Config. Put this in the file and save it. If there are servers in it already, add only the part called boron.",
+      "steps_claude": "In the Claude app, open Settings, then Developer, and click Edit Config. Put this in the file, save it and start Claude again. If there are servers in it already, add only the part called boron.",
+      "steps_claude_code": "Run this in a terminal, once. It then works in every folder.",
+      "copy": "Copy this. Do it again if you move Boron to another folder.",
+      "privacy": "Only apps that you start on this computer can connect, never someone on the internet. What they read about your project goes to the company behind the app. You see every change in the AI Chat and can undo it."
     },
     "problem": {
       "not_connected": "No AI is connected. Click Connect AI to choose one.",
@@ -268,7 +287,9 @@
     "several": "Boron is open more than once, so it is not clear which one is meant. Ask the user to close all but one.",
     "lost": "Boron was closed, or the user turned off \"Let other apps control Boron\", before it answered.",
     "no_answer": "Boron does not answer. It may be busy, or a window in it waits for the user. Nothing was done.",
-    "not_understood": "This Boron does not understand the request. The app may have to be restarted after an update of Boron."
+    "not_understood": "This Boron does not understand the request. The app may have to be restarted after an update of Boron.",
+    "no_project": "No project is open. Ask the user to open or create one in Boron first.",
+    "training": "A training is running, so nothing in the project can be changed now. Ask the user to wait for it or to stop it in Boron."
   },
   "ai_tool": {
     "help": {

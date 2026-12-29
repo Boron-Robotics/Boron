@@ -1,6 +1,7 @@
 #pragma once
 
 #include "agent/connector/connector.h"
+#include "mcp/door.h"
 #include "studio/dock/panel_place.h"
 #include "studio/python_setup.h"
 
@@ -89,6 +90,12 @@ public:
     // The connection to the AI that answers in the chat, the same one for every project. Its keys are never in the settings.
     agent::Connector& Ai() noexcept { return *ai_; }
 
+    // Other apps on this computer that use the tools of the open project. Only once the user allows it, which is remembered.
+    // Returns false when it does not work.
+    mcp::Door& Apps() noexcept { return apps_; }
+    bool AppsAllowed() const noexcept { return apps_.IsOpen(); }
+    bool AllowApps(bool allow);
+
     float ContentBrowserHeight() const noexcept { return content_browser_height_; }
     void SetContentBrowserHeight(float height);
     float SidePanelWidth() const noexcept { return side_panel_width_; }
@@ -128,6 +135,8 @@ private:
     std::vector<RecentProjectEntry> recent_projects_;
     PythonSetup python_;
     std::unique_ptr<agent::Connector> ai_;
+    mcp::Door apps_;
+    bool apps_wanted_ = false;  // also when it did not work this time
 };
 
 }  // namespace boron::studio

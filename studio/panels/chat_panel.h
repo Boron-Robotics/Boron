@@ -6,14 +6,21 @@
 
 #include <functional>
 #include <memory>
+#include <string>
+#include <vector>
 
 namespace boron::studio {
 
 // The chat with an AI about the open project (`#ai-chat` in boron_product_ui.html).
 class ChatPanel {
 public:
+    // Other apps that can change the project as well: who is connected, and what opens their window.
+    struct Apps {
+        std::function<std::vector<std::string>()> connected = [] { return std::vector<std::string>(); };
+        std::function<void()> open = [] {};
+    };
     // `connect` lets the user choose an AI.
-    ChatPanel(std::unique_ptr<Agent> agent, std::function<void()> connect) : talk_(std::move(agent)), connect_(std::move(connect)) {}
+    ChatPanel(std::unique_ptr<Agent> agent, std::function<void()> connect, Apps apps) : talk_(std::move(agent)), connect_(std::move(connect)), apps_(std::move(apps)) {}
 
     void Update(float seconds) { talk_.Update(seconds); }  // every frame, also while it is closed
     void Render(const AgentView& view);
@@ -34,6 +41,7 @@ private:
 
     Conversation talk_;
     std::function<void()> connect_;
+    Apps apps_;
     ui::PromptField prompt_;
     size_t shown_ = 0;            // changes with everything that is said
     unsigned window_ = 0;         // where it was drawn, to scroll down again in another place

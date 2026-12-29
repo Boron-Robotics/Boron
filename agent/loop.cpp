@@ -37,10 +37,8 @@ std::optional<Loop::Done> Loop::Poll() {
     Turn results{.who = Turn::Who::Tools};
     for (auto& call : answer->turn.calls) {
         if (const Tool* tool = FindTool(tools_, call.tool)) last_tool_ = tool;
-        ToolResult result = runner_->Run({call.tool, call.inputs});
-        std::string text = std::move(result.text);
-        if (!result.change.empty()) text = result.change + (text.empty() ? "" : ". " + text);
-        results.outputs.push_back({std::move(call.id), std::move(call.tool), std::move(text), result.ok});
+        const ToolResult result = runner_->Run({call.tool, call.inputs});
+        results.outputs.push_back({std::move(call.id), std::move(call.tool), result.Said(), result.ok});
     }
     turns_.push_back(std::move(results));
     Send();

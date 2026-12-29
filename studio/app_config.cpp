@@ -235,6 +235,10 @@ bool AppConfigManager::Load() {
         if (count == 1 || count == 2 || count == 4 || count == 8) train_views_ = count;
     }
 
+    const auto apps = j.find("other_apps");
+    apps_wanted_ = apps != j.end() && apps->is_boolean() && apps->get<bool>();
+    apps_.Open(apps_wanted_);
+
     if (const auto it = j.find("ai"); it != j.end()) ai_->Remember(AccountsFromJson(*it));
 
     recent_projects_.clear();
@@ -279,6 +283,7 @@ bool AppConfigManager::Save() const {
     for (const auto& [id, panel] : panels_) j["panels"][id] = {{"place", static_cast<unsigned>(panel.place)}, {"open", panel.open}};
     j["train_views"] = train_views_;
     j["autosave_seconds"] = autosave_seconds_;
+    j["other_apps"] = apps_wanted_;
     j["ai"] = AccountsToJson(ai_->Known());
 
     nlohmann::json arr = nlohmann::json::array();
@@ -462,6 +467,13 @@ void AppConfigManager::SetAutosaveSeconds(int seconds) {
     if (seconds == autosave_seconds_) return;
     autosave_seconds_ = seconds;
     Save();
+}
+
+bool AppConfigManager::AllowApps(bool allow) {
+    if (!apps_.Open(allow)) return false;
+    apps_wanted_ = allow;
+    Save();
+    return true;
 }
 
 void AppConfigManager::ChoosePython(const std::string& path) {

@@ -7,9 +7,11 @@
 #include "studio/file_dialogs.h"
 #include "studio/panels/blueprint_panel.h"
 #include "studio/panels/brain_panel.h"
+#include "studio/agent/app_requests.h"
 #include "studio/agent/editor_access.h"
 #include "studio/panels/chat_panel.h"
 #include "studio/panels/connect_ai_panel.h"
+#include "studio/panels/connect_apps_panel.h"
 #include "studio/panels/compile_panel.h"
 #include "studio/panels/export_brain_panel.h"
 #include "studio/panels/train_panel.h"
@@ -57,6 +59,9 @@ public:
     ContentBrowser& Browser() noexcept { return browser_; }
     ChatPanel& Chat() noexcept { return chat_; }
     ConnectAiPanel& ConnectAi() noexcept { return connect_ai_; }
+    ConnectAppsPanel& ConnectApps() noexcept { return connect_apps_; }
+    // What another app asks for. Not while a frame is drawn.
+    mcp::ToolReply RunForApp(const std::string& app, const agent::ToolCall& call) { return studio::RunForApp(app, call, access_, *book_, chat_.Talk()); }
     PanelDock& Panels() noexcept { return dock_; }
     // Opens the AI chat and starts typing in it, or closes it.
     void ToggleChat();
@@ -134,6 +139,8 @@ private:
     ContentBrowser browser_;
     EditorAccess access_;
     ConnectAiPanel connect_ai_;
+    ConnectAppsPanel connect_apps_;
+    std::shared_ptr<ChangeBook> book_;  // of everything an AI changed, here or from another app
     ChatPanel chat_;
     PanelDock dock_;
     SDL_Window* window_ = nullptr;  // of the frame that is drawn, for the windows of the system
