@@ -12,7 +12,7 @@ std::span<const Tool> AllTools() {
     static const std::vector<Tool> all = [] {
         std::vector<Tool> out;
         // One line for each area.
-        for (const auto area : {SceneTools(), SettingsTools()}) out.insert(out.end(), area.begin(), area.end());
+        for (const auto area : {SceneTools(), SettingsTools(), NetworkTools(), TrainingTools()}) out.insert(out.end(), area.begin(), area.end());
         return out;
     }();
     return all;

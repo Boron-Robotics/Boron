@@ -565,8 +565,7 @@ bool LayerDetails(core::GraphNode& node, int inputs) {
             } else if (param.fraction) {
                 edited = PropertyNumber(param.key, Word(param.label), &value, {.min = param.min, .max = param.max, .slider_min = param.min, .slider_max = param.max});
             } else {
-                // A split must leave something for its second part.
-                const double most = node.type == NodeType::Split && inputs > 1 ? std::min(param.max, static_cast<float>(inputs - 1)) : param.max;
+                const double most = core::MostOf(node, param, inputs);
                 int whole = static_cast<int>(value);
                 edited = PropertyNumber(param.key, Word(param.label), &whole, {.min = param.min, .max = most});
                 value = static_cast<float>(whole);

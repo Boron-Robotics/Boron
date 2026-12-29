@@ -452,6 +452,8 @@ add_library(boron_agent STATIC
     agent/tools/things.cpp
     agent/tools/scene_tools.cpp
     agent/tools/settings_tools.cpp
+    agent/tools/network_tools.cpp
+    agent/tools/training_tools.cpp
 )
 target_link_libraries(boron_agent PUBLIC boron_core)
 if(MSVC)

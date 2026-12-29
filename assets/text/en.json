@@ -240,7 +240,16 @@
       "scene_rename": "Gives something another name.",
       "scene_duplicate": "Makes a copy in the same place.",
       "settings_list": "Shows the settings of something, and what each can be set to.",
-      "settings_set": "Changes one setting."
+      "settings_set": "Changes one setting.",
+      "network_read": "Shows the network, what it reads and which engines it controls.",
+      "network_add_node": "Adds a node to the network.",
+      "network_remove_node": "Removes a node and its wires.",
+      "network_set_node": "Changes a node, what the network reads or which engines it controls.",
+      "network_connect": "Draws a wire from one node to another.",
+      "network_disconnect": "Removes the wires between two nodes.",
+      "network_check": "Tells what keeps the network from working.",
+      "training_read": "Tells how the last training goes or went.",
+      "training_check": "Tells what speaks against starting a training."
     },
     "input": {
       "item": "Its name, or its id when several have the same name.",
@@ -256,7 +265,11 @@
       "tilt": "Where an engine or sensor points: degrees up.",
       "across": "The axis between the two sides. Y is left and right.",
       "setting": "The name of the setting, such as Max Force.",
-      "value": "What to set it to."
+      "value": "What to set it to.",
+      "node": "The name or number of a node, or `inputs` or `outputs` for those of the robot.",
+      "after": "A node that it gets its values from.",
+      "node_setting": "Name, a setting of the node, a signal of the inputs or an engine of the outputs.",
+      "output": "Which signal of the inputs, or `first` or `rest` of a Split."
     },
     "item": {
       "none": "There is nothing called {name}. `scene.list` shows everything.",
@@ -306,6 +319,46 @@
       "same": "{setting} of {name} already is {value}.",
       "changed": "Set {setting} from {from} to {to}",
       "changed_of": "Set {setting} of {name} from {from} to {to}"
+    },
+    "network": {
+      "no_node": "The network has no node called {name}. `network.read` shows them all.",
+      "several_nodes": "{count} nodes are called {name}. Use the number: {nodes}.",
+      "nodes": "Nodes",
+      "all_signals": "all signals",
+      "values": {"one": "with {count} value", "other": "with {count} values"},
+      "goes_to": "goes to {nodes}",
+      "reads": "Reads",
+      "could_read": "Could also read",
+      "controls": "Controls",
+      "does_not_control": "Does not control",
+      "fine": "The network is complete.",
+      "not_fine": "The network does not work yet:",
+      "added": "Added {node}",
+      "added_after": "Added {node} after {after}",
+      "no_output": "{node} has no output.",
+      "no_input": "{node} has no input.",
+      "which_output": "{node} has these outputs: {outputs}.",
+      "robots_node": "{node} belongs to the robot and cannot be removed.",
+      "removed": "Removed {node}",
+      "signal": "A signal",
+      "no_signal": "The robot has no signal called {name}. It has: {signals}.",
+      "reads_already": "The network already reads {signal}.",
+      "never_read": "The network does not read {signal}.",
+      "signal_on": "The network now reads {signal}",
+      "signal_off": "The network no longer reads {signal}",
+      "not_an_engine": "{name} is not an engine that the network can control by itself.",
+      "connected": "Connected {from} to {to}",
+      "replaced": "That replaced the wire that was there.",
+      "disconnected": "Disconnected {from} from {to}",
+      "no_wire": "There is no wire from {from} to {to}."
+    },
+    "training": {
+      "none": "This project was never trained.",
+      "crashed": "Crashed",
+      "exploration": "Tries Things Out",
+      "ready": "Nothing speaks against a training.",
+      "notes": "Before a training:",
+      "has_to": "Has to be fixed:"
     }
   },
   "setting_value": {

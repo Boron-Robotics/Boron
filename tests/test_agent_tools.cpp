@@ -1,4 +1,5 @@
 #include "agent/tools/things.h"
+#include "core/graph.h"
 #include "core/placing.h"
 #include "core/text.h"
 #include "tests/agent_helpers.h"
@@ -158,4 +159,99 @@ TEST_CASE("Settings can be listed and set, within the limits of the Inspector") 
     CHECK(s.p.robot_fixed);
     s.Do("scene.add", {{"kind", "container"}, {"name", "Group"}});
     CHECK(s.Read("settings.list", {{"item", "Group"}}) == "Group has no settings.");
+}
+
+namespace {
+
+int NodeOf(const ProjectData& p, NodeType type) {
+    for (const auto& n : p.blueprint.nodes) if (n.type == type) return n.id;
+    return 0;
+}
+
+}  // namespace
+
+TEST_CASE("A whole network can be built with tools") {
+    Scene s;
+    s.Do("scene.add", {{"kind", "hinge"}, {"on", "Left Leg"}, {"name", "Knee"}});
+    s.Do("scene.add", {{"kind", "altimeter"}, {"on", "Body"}, {"name", "Height"}});
+    CHECK(s.Has(s.Read("network.check"), "does not work yet"));
+    s.Do("network.add_node", {{"kind", "linear"}, {"after", "inputs"}});
+    s.Do("network.add_node", {{"kind", "tanh"}, {"after", "Linear"}});
+    CHECK(s.Read("network.check") != "The network is complete.");
+    s.Do("network.connect", {{"from", "Tanh"}, {"to", "outputs"}});
+    CHECK(s.Has(s.Read("network.check"), "Needs one value per engine: 1, not 64"));
+    s.Do("network.add_node", {{"kind", "linear"}, {"after", "Tanh"}});
+    const std::string last = "#" + std::to_string(s.p.blueprint.nodes.back().id);
+    s.Do("network.set_node", {{"node", last}, {"name", "name"}, {"value", "Last"}});
+    s.Do("network.set_node", {{"node", "Last"}, {"name", "outputs"}, {"value", 1}});
+    CHECK(s.Has(s.Run("network.connect", {{"from", "Last"}, {"to", "outputs"}}).text, "replaced"));
+    CHECK(s.Read("network.check") == "The network is complete.");
+    CHECK(s.Run("network.set_node", {{"node", "Linear"}, {"name", "outputs"}, {"value", 32}}).change.find("from 64 to 32") != std::string::npos);
+    s.Do("network.set_node", {{"node", "Linear"}, {"name", "Bias"}, {"value", "off"}});
+    s.Do("network.set_node", {{"node", "Tanh"}, {"name", "Function"}, {"value", "relu"}});
+    s.Do("network.set_node", {{"node", "ReLU"}, {"name", "Name"}, {"value", "Middle"}});
+    CHECK(s.Refuse("network.set_node", {{"node", "Linear"}, {"name", "outputs"}, {"value", 1.5}}) != "");
+    CHECK(s.Refuse("network.set_node", {{"node", "Linear"}, {"name", "outputs"}, {"value", 0}}) != "");
+    CHECK(s.Has(s.Refuse("network.set_node", {{"node", "Linear"}, {"name", "Size"}, {"value", 3}}), "It has: Name, Starting Weights, Outputs, Bias."));
+    const auto& linear = *FindNode(s.p.blueprint, NodeOf(s.p, NodeType::Linear));
+    CHECK(ParamOf(linear, "out_features") == 32);
+    CHECK(ParamOf(linear, "bias") == 0);
+
+    const std::string read = s.Read("network.read");
+    CHECK(s.Has(read, "**Middle** #"));
+    CHECK(s.Has(read, "with 32 values"));
+    CHECK(s.Has(read, "**Reads** Height"));
+    CHECK(s.Has(read, "**Controls** Knee"));
+
+    // Nodes stand apart from each other.
+    for (const auto& a : s.p.blueprint.nodes) for (const auto& b : s.p.blueprint.nodes) CHECK((a.id == b.id || a.editor_pos != b.editor_pos));
+}
+
+TEST_CASE("Wires, signals and engines of the network can be changed") {
+    Scene s;
+    s.Do("scene.add", {{"kind", "hinge"}, {"on", "Left Leg"}, {"name", "Knee"}});
+    for (int i = 0; i < 2; ++i) s.Do("network.add_node", {{"kind", "Linear"}});
+    CHECK(s.Has(s.Refuse("network.remove_node", {{"node", "Linear"}}), "2 nodes are called Linear"));
+    const int first = s.p.blueprint.nodes[s.p.blueprint.nodes.size() - 2].id, second = s.p.blueprint.nodes.back().id;
+    const std::string a = "#" + std::to_string(first), b = std::to_string(second);
+    s.Do("network.connect", {{"from", a}, {"to", b}});
+    CHECK(s.Refuse("network.connect", {{"from", b}, {"to", a}}) != "");  // a loop
+    CHECK(s.Refuse("network.connect", {{"from", "outputs"}, {"to", a}}) != "");
+    CHECK(s.Refuse("network.connect", {{"from", a}, {"to", "inputs"}}) != "");
+    s.Do("network.disconnect", {{"from", a}, {"to", b}});
+    CHECK(s.Refuse("network.disconnect", {{"from", a}, {"to", b}}) != "");
+
+    // A signal that was not read yet is read once it is connected.
+    s.Do("network.connect", {{"from", "inputs"}, {"output", "body velocity"}, {"to", a}});
+    REQUIRE(ChosenSignals(s.p).size() == 1);
+    CHECK(s.Has(s.Refuse("network.connect", {{"from", "inputs"}, {"output", "Smell"}, {"to", a}}), "Body Velocity"));
+    s.Do("network.set_node", {{"node", "inputs"}, {"name", "Body Velocity"}, {"value", "off"}});
+    CHECK(ChosenSignals(s.p).empty());
+    CHECK(s.p.blueprint.links.empty());
+    s.Do("network.set_node", {{"node", "outputs"}, {"name", "Knee"}, {"value", false}});
+    CHECK_FALSE(s.p.engines[0].in_network);
+    CHECK(s.Refuse("network.set_node", {{"node", "outputs"}, {"name", "Body"}, {"value", false}}) != "");
+    CHECK(s.Refuse("network.remove_node", {{"node", "outputs"}}) != "");
+    s.Do("network.remove_node", {{"node", a}});
+    s.Do("network.remove_node", {{"node", "Linear"}});
+
+    s.Do("network.add_node", {{"kind", "split"}, {"after", "inputs"}});
+    s.Do("network.connect", {{"from", "Split"}, {"output", "rest"}, {"to", "outputs"}});
+    CHECK(s.Has(s.Refuse("network.connect", {{"from", "Split"}, {"output", "last"}, {"to", "outputs"}}), "first, rest"));
+    PlainProject empty;
+    CHECK(empty.Read("network.read") == "There is no robot yet.");
+    CHECK(empty.Refuse("network.add_node", {{"kind", "Linear"}}) != "");
+}
+
+TEST_CASE("The training can be read and checked, but not started") {
+    PlainProject s;
+    CHECK(s.Read("training.read") == "This project was never trained.");
+    s.training = Training{};
+    s.training->status = {.state = TrainingState::Paused, .active_seconds = 3700, .episodes = 200, .crashes = 50, .recent_score = 12.34, .recent_goals = 0.4};
+    const std::string read = s.Read("training.read");
+    for (const char* part : {"# Paused", "1 h 1 min", "**Average Score** +12.3", "**Reached the Goal** 40 %", "**Crashed** 25 %"}) CHECK_MESSAGE(read.find(part) != std::string::npos, read);
+    CHECK(s.Read("training.check") == "Nothing speaks against a training.");
+    s.notes = {{CheckLevel::Error, "No engine."}, {CheckLevel::Warning, "On battery."}};
+    CHECK(s.Read("training.check") == "Before a training:\n- **Has to be fixed:** No engine.\n- On battery.");
+    for (const auto& tool : agent::AllTools()) CHECK((std::string(tool.area) != "training" || !tool.changes));
 }

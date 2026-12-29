@@ -231,6 +231,11 @@ float ParamOf(const GraphNode& node, std::string_view key) {
     return 0;
 }
 
+float MostOf(const GraphNode& node, const NodeParam& param, int inputs) {
+    // A split must leave something for its second part.
+    return node.type == NodeType::Split && inputs > 1 ? std::min(param.max, static_cast<float>(inputs - 1)) : param.max;
+}
+
 GraphNode* FindNode(BlueprintGraph& g, int id) { return ById(g.nodes, id); }
 const GraphNode* FindNode(const BlueprintGraph& g, int id) { return ById(g.nodes, id); }
 const GraphPin* FindPin(const BlueprintGraph& g, int id) { return ById(g.pins, id); }

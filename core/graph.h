@@ -56,6 +56,8 @@ struct NodeSpec {
 };
 const NodeSpec& SpecOf(NodeType type);
 float ParamOf(const GraphNode& node, std::string_view key);
+// The most it can be set to. `inputs` is how many values reach the node, 0 = not known.
+float MostOf(const GraphNode& node, const NodeParam& param, int inputs);
 // The robot's own two nodes. They exist exactly while there is a robot.
 constexpr bool IsRobotNode(NodeType type) { return type == NodeType::RobotInput || type == NodeType::EngineOutput; }
 
