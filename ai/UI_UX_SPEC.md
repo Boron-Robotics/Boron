@@ -169,6 +169,7 @@ All Studio views assemble exclusively from these tested building blocks:
      * Only numbers can be typed. Pasting replaces the whole number and accepts `0.25`, `0,25`, `3e-4` and `0.25 kg` (the field's own unit); anything that is not clearly one number is ignored. `ui::PropertyVec3` follows the same paste rule.
      * When one setting limits another (Brain and Physics Rate, Mini-Batch and Batch Size, Blind Zone and Max Range), pass the other's value as the limit. Never change it silently.
    * `ui::TextField` — text without a label, for names and paths. `ui::SearchInput` is only for searching.
+   * `ui::SecretField` — the same for passwords and keys. It shows dots, and what is in it cannot be copied. Never show a key that was saved, only its last 4 characters.
    * `ui::ProgressBar(share)` — a thin line that fills the width of its row.
    * `ui::ColorSelect(id, &index, options, width)` — a small choice without a label for tables, each option in its own color.
    * `ui::ShortText(variant, tone, text, max_w)` — one line, shortened to a width, with the full text as tooltip.
@@ -367,7 +368,11 @@ All Studio views assemble exclusively from these tested building blocks:
    * Everything it changed is one row. One button is for all rows of an answer, on the last one: `Undo`, or `Undo All` when there are several. It is off once something else has changed, so it never takes back the user's own work; `Cmd/Ctrl+Z` still goes back step by step. During a training it only suggests, with `Apply`.
    * A text that starts with `/` runs a tool, without an AI: `/scene.add kind=piston on=Body`. `/help` lists all of them, `/help scene.add` tells more about one.
    * `Stop` takes the place of `Send` while it thinks. `New Chat` starts over. Right-click on a message copies it.
-   * `Sample answers` in amber says that no AI is connected yet. It goes away with the first real one.
+   * The chip on the right names the model that answers. A click on it opens `Connect AI`.
+   * **Without an AI** the empty chat has a `Connect AI` button. Sending a question opens the window and keeps the text. Texts that start with `/` work.
+   * **`Connect AI`** lists Claude, ChatGPT, Gemini and Grok, each with its own key. The chosen one is asked from then on. Without a key it has a field for one, `Connect` and `Get a Key...`, which opens the page of the company. `Connect` asks for the list of models, which also checks the key. With a key it has the model and `Disconnect`, which removes the key.
+   * The window says that a key is paid by use, where questions go and where the key is kept. The empty chat names the company as well.
+   * While it works, the chat says at what: `Reading the scene...`, `Changing settings...`. The answer appears when it is complete. A problem is said in the chat, with what to do about it.
    * Keys typed there never act on the scene.
 
 ### Known differences between the design files and the rest of the plan

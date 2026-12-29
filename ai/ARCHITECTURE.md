@@ -40,7 +40,11 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   ├── SAFETY.md                 # Limits and safeguards, and which of them are built
 │   ├── TESTPAD.md                # Tests done by clicking through the real app, before bigger features
 │   └── UI_UX_SPEC.md             # Screen-by-screen UI spec & `studio/ui/` component catalog mapped to docs/design/
-├── agent/                        # What an AI can do in Boron: the library `boron_agent`, which sees only `core/`. No interface, no AI provider
+├── internet/                     # Web requests for any part of Boron: client.h sends one in the background. The only place with curl. Knows no other part of Boron
+├── security/                     # secret_store.h: secrets in the password storage of the system, one file per system. Knows no other part of Boron
+├── agent/                        # What an AI can do in Boron: the library `boron_agent`, which sees `core/`, `internet/` and `security/`. No interface
+│   ├── connector/                # The way to the AI. providers.h: who there is. formats/: how each one wants to be spoken to. key_ring.h: their keys. connector.h: connect, choose a model, ask
+│   ├── loop.h                    # One question to its answer: asks, runs the tools that the AI wants, and asks again. instructions.h: what every AI is told about Boron
 │   ├── tool.h, tool_list.h       # What a tool is and how its inputs are checked; all of them, and the help about them
 │   ├── tool_runner.h             # Runs the tools of one request on a copy of the project, then puts it in as one undo step
 │   ├── command.h                 # Tools typed by the user: `/scene.add kind=piston on=Body`
@@ -107,7 +111,7 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   │   ├── rich_text.h/.cpp      # Formatted text: bold, code, headings and lists
 │   │   ├── prompt_field.h/.cpp   # PromptField: a text field of several lines that wraps, grows, and sends with Enter
 │   ├── dock/                     # panel_dock.h: where panels are (bottom, side, full), shared by all of them. panel_place.h: what is remembered
-│   ├── agent/                    # The AI chat without its look. agent.h: who answers. conversation.h: what was said. agent_view.h: what the AI is told about the screen. tool_agent.h: runs typed tools. editor_access.h: lets the tools work on the open project. sample_agent.h: made-up answers until an AI is connected
+│   ├── agent/                    # The AI chat without its look. agent.h: who answers. conversation.h: what was said. agent_view.h: what the AI is told about the screen. tool_agent.h: runs typed tools. editor_access.h: lets the tools work on the open project. ai_agent.h: the connected AI. ai_connection.h: which connector and storage are used, and problems in words. change_book.h: what each answer changed, to undo it
 │   ├── shaders/                  # Embedded header shaders (MSL for macOS Metal + SPIR-V bytecode for Linux/Win Vulkan)
 │   ├── autosave.h                # Safety copy of unsaved changes, in Boron's own folder: two copies in turn, a lock per open project
 │   ├── components/               # What the studio shows of every kind, one file per sensor and engine: icon, texts, Inspector rows, drawing
@@ -271,14 +275,18 @@ To add a sensor or an engine:
 * **Telemetry & Visual Debugging:** curves of score, goals, exploration and value loss; **watching** 1 to 8 robots side by side, by ID or as the best and worst of the last 100 episodes, as replays of whole episodes. Planned: action saturation histograms and a floating **2D Polar Radar Scope**.
 
 ### F. AI Chat and its tools (`agent/`, `studio/agent/`, `chat_panel.h`)
-* **State:** no AI is connected yet, so questions get made-up answers (`SampleAgent`), and the chat says so. The tools work: people can type them, such as `/scene.add kind=piston on=Body`, and `/help` lists them.
-* **Dependencies go one way:** `studio` → `agent` → `core`. Nothing in `agent/` includes interface code or knows an AI provider; a test checks it.
+* **State:** Claude, ChatGPT, Gemini and Grok can be connected with the API key of the user. Only tried against a pretend provider on this computer until the user has tested real keys (`TESTPAD.md`, section 11). The tools also work without an AI: people can type them, such as `/scene.add kind=piston on=Body`, and `/help` lists them.
+* **Dependencies go one way:** `studio` → `agent` → `core`, `internet`, `security`. `internet/` and `security/` use no other part of Boron, not even each other. Nothing in `agent/` includes interface code, and only `agent/connector/` knows the providers. Tests check it.
 * **Tools** are in four areas: `scene`, `settings`, `network`, `training`. Each has a name, a text about it, inputs and a function. The text and the inputs are what an AI gets to read, so keep them short and clear. Errors say what is possible instead, so that an AI can correct itself.
 * **One request is one undo step.** `ToolRunner` lets all its tools work on a copy, then puts the result into the project at once. If the project changed in between, the tools run again on the new one, so nothing of the user is lost.
 * **Undo in the chat** only works while the change is the newest one (`Editor::Version()`), so it never takes back what the user did afterwards. `Cmd/Ctrl+Z` works as always, and the chat follows.
 * During a training, changes are only suggested. What is locked cannot be changed. Tools cannot start or stop a training, shape the terrain, import models or touch files.
 * **To add a tool,** write its function and its line in `kTools` of its area in `agent/tools/`, and its texts in `ai_tool` in `assets/text/en.json`. A new setting needs nothing: `settings.list` and `settings.set` use `core/settings/`, like the Inspector.
-* **To connect an AI,** write another `Agent` (`studio/agent/agent.h`): `Ask` with the question and an `AgentView`, `Poll` for the answer, `Set` to undo or apply its changes. It offers `AllTools()` to the AI and runs what comes back with a `ToolRunner`. Any provider should work, with one small translator for each. Then `sample_agent.*` and its `ai.sample` texts can go.
+* **Errors:** `internet/` only says that a request did not get through (`Failure`) or gives the reply. `agent/connector/` turns both into an `AiError`, and `studio/agent/ai_connection.cpp` says it in words. A provider that is busy is asked twice more.
+* **Keys** are only in the Keychain, the Credential Manager or the Secret Service (Linux). Never put one in a project, the settings, a log or an error text. Without a storage they are kept until Boron closes. The settings only hold the provider, the model and the last 4 characters. A key is sent only to the fixed address of its provider, encrypted, and never follows a redirect.
+* **A question fails as a whole:** if anything goes wrong on the way, the project stays as it was. More than 20 rounds of tools also count as that.
+* **To add a provider,** add its line to `Providers()` in `agent/connector/providers.cpp`. If it does not speak one of the formats in `agent/connector/formats/`, write one more: a question to a request, and a reply to an `AiAnswer`. The window and the chat need nothing.
+* **Tests never leave the computer:** `BORON_AI_TEST_ADDRESS` makes the studio talk to a server on this computer, keep keys in memory and never touch the real storage. Other addresses are refused. `--play` sets it as well. `tests/fake_ai.h` is such a server.
 
 ### G. Frontier LLM Supervisor (Phase 2)
 * Operates outside the real-time loop via user BYO-API keys to write Tier-2 Python rewards from natural language, reflect on post-run crash/reward telemetry, and orchestrate progressive curriculum ramps.

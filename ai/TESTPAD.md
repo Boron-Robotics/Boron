@@ -221,11 +221,11 @@ With a project on the small test disk. Fill the disk with a file (`dd if=/dev/ze
 | 10.4 | U | The system's own windows: open a folder, pick a file, drop a file on the window | They open, and the choice arrives |
 
 ## 11. AI chat
-Questions get made-up answers until an AI is connected. What starts with `/` really works.
+Needs an API key. Only the user enters keys: Claude never types one and never asks a real provider. For its own rounds it uses a pretend provider on this computer (`BORON_AI_TEST_ADDRESS`). What starts with `/` works without an AI.
 
 | # | Who | Do | Must happen |
 | :--- | :--- | :--- | :--- |
-| 11.1 Q | C | Click the line below the 3D view, type a question of several lines (`Shift+Enter`), send it with `Enter`, `Undo` a change in the answer | Opens beside the Content Browser as a tab, ready to type. The text wraps and the field grows. `Thinking...` with `Stop`, then an answer; the row says `Undone` |
+| 11.1 Q | C | Click the line below the 3D view, type a question of several lines (`Shift+Enter`), send it with `Enter`, `Undo` a change in the answer | Opens beside the Content Browser as a tab, ready to type. The text wraps and the field grows. It says what the AI is doing, with `Stop`, then an answer; the row says `Undone` |
 | 11.2 | C | `Bottom`, `Side` and `Full`, each in 3D Viewport, NN Blueprint, Preview and Train; also in the smallest window | The conversation stays. Nothing overlaps; in the smallest window `Side` covers the Inspector. Hint and `AI sees` follow the screen. Another screen ends `Full` |
 | 11.3 | C | Drag its edge at the bottom and at the side, hide it, close Boron and open the project again | Place and sizes are as before, the Content Browser too |
 | 11.4 | C | Select a part, write something, press `Esc`, then `Delete`; `Cmd/Ctrl+L` twice | The part stays, and so does the text |
@@ -235,6 +235,10 @@ Questions get made-up answers until an AI is connected. What starts with `/` rea
 | 11.8 | C | A wrong name, a value outside the limits, a locked part | The answer says what is possible. Nothing changes |
 | 11.9 | C | `/network.read`, `/network.add_node kind=ReLU` in the NN Blueprint | The nodes with their wires. The new node stands beside the others |
 | 11.10 | U | Send a change while a training runs | It is only `Suggested`, and `Apply` puts it into the project |
+| 11.11 Q | C | Without an AI: send a question, paste a wrong key, then a right one, close the window | The window opens and the question stays. The wrong key is refused in plain words. Then `Answers now`, the model and the last 4 characters; the chat names the model |
+| 11.12 | U | Connect each provider with your own key. Ask all of them the same in the rocket project: `What is this robot?`, `Is anything missing?`, `Make the main engine 10 % stronger`, `Add an altimeter to the body and connect it to the network`, `Why could it tip over?` | Every answer fits the project. The two changes are right, each is one `Undo`. Claude, Gemini, ChatGPT and Grok each count for themselves |
+| 11.13 | U | Close Boron and open it again, ask something, then `Disconnect` | It is still connected. The Keychain may ask once for permission, also after a new build. After `Disconnect` there is no `Boron` entry for that provider in Keychain Access |
+| 11.14 | U | Turn the internet off and ask; ask something long and press `Stop` | It says that the company cannot be reached. `Stop` ends it at once, and nothing changed |
 
 ## When something looks wrong
 Write down the starter, the part, the setting with its value, what happened and what should have happened, with a picture. A test with a finding did not pass, even if nothing crashed.
@@ -247,6 +251,7 @@ Newest first. Keep the last ten.
 
 | Date | System | Round | Result |
 | :--- | :--- | :--- | :--- |
+| 2026-12-29 | macOS 27 | 11.11, 11.1 | Passed, in part, with a pretend Claude on this computer: the wrong and the right key in two separate runs. The answer changed an engine and added a sensor. Its `Undo` was not clicked (covered by automatic tests). 11.12 to 11.14 need real keys: not run, for any provider |
 | 2026-12-29 | macOS 27 | 11.6 to 11.9 | Passed, in part, after a fix: bold names were only bold in part. The changed force was seen in the saved file, not in the Inspector. The change by hand (11.7) and the locked part (11.8) were not clicked through (covered by automatic tests). 11.5 and 11.10 are open |
 | 2026-12-29 | macOS 27 | 11.1 to 11.4 | Passed, in part: seen on every screen at `Bottom` and `Side`, `Full` only in Train; the smallest window only in the 3D Viewport. The height at the bottom, `Undo`, `Esc` and `Delete` were not clicked through (covered by automatic tests). 11.5 is open |
 | 2026-12-28 | macOS 27 | 3.31, 3.32 | Passed, in part: five of the six terrains by double-click on the rover (it starts on the sixth), Undo after three of them. The Inspector buttons were seen, not clicked. Projects of all five starters were made without the dialog; Preview for the plane, the rocket and the duck |
@@ -256,4 +261,3 @@ Newest first. Keep the last ten.
 | 2026-12-27 | macOS 27 | 1.7, 3.15 | Passed |
 | 2026-12-26 | macOS 27 | 5.9 | Passed, also with the plane at full power |
 | 2026-12-26 | macOS 27 | 1.6, 3.13, 4.0, 5.6 to 5.8 | Passed, in part: 3.13 by looking at one goal of each kind, 4.0 with the arm and without compiling, 5.6 without power, 5.7 only standing, 5.8 with one joint and the fingers. The automatic tests land the rocket, walk the duck and fill the basket by hand-written rules. Nothing was trained |
-| 2026-12-26 | macOS 27 | 1.1 (both starters), 3.9 to 3.11, 4.0, 5.1, 5.4 | Passed. 3.10 with the usual 8 x 8 grid, 3.11 by looking at the servos of the plane, 4.0 without compiling, 5.4 without power and only the ailerons (power and the other flaps in the automatic tests). Nothing was trained |

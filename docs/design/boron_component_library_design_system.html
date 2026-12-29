@@ -1026,7 +1026,7 @@
       <section class="story-section" id="sec-inputs">
         <div class="sec-banner"><h1>4. Inputs &amp; Controls</h1><span>Forms &middot; Numbers &middot; Bitmasks &middot; Inspector Cards</span></div>
 
-        <article class="story-card" id="st-text-inputs" data-keywords="text input search select dropdown vec3 position rotation">
+        <article class="story-card" id="st-text-inputs" data-keywords="text input search password key secret select dropdown vec3 position rotation">
           <div class="story-hdr">
             <span class="story-title">Text Inputs, Search, Select &amp; Vec3</span>
             <span class="story-spec">#232933 bg &middot; focus #3B8EEA</span>
@@ -1034,6 +1034,7 @@
           <div class="story-stage flex-wrap" style="gap:14px;">
             <input class="input" value="Forest_RC_Plane" style="width:150px;">
             <input class="input is-focus" value="Focused input" style="width:130px;">
+            <input class="input" type="password" autocomplete="off" value="example" title="For passwords and keys: it shows dots" style="width:130px;">
             <div class="input-search-wrap">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
               <input class="input" placeholder="Search assets..." style="width:155px;">
@@ -1521,7 +1522,7 @@
               <div class="ai-change"><span class="chip">Undone</span><span>Added Engine 2 on the other side</span><button class="btn btn-sm">Redo</button></div>
               <div class="ai-change"><span class="chip chip-amber">Suggested</span><span>Raise the crash penalty from 10 to 20</span><button class="btn btn-sm">Apply</button></div>
               <div>
-                <div class="ai-sees">AI sees <span class="chip">3D Viewport</span><span class="chip">Main_Engine</span><span class="chip chip-amber">Sample answers</span></div>
+                <div class="ai-sees">AI sees <span class="chip">3D Viewport</span><span class="chip">Main_Engine</span><span class="chip chip-blue" title="Claude answers. Click to change that.">Claude Opus 5.6</span></div>
                 <div class="ai-send"><textarea class="ai-prompt" rows="1" placeholder="Ask AI about your robot and its world"></textarea><button class="btn btn-primary">Send</button></div>
               </div>
             </div>

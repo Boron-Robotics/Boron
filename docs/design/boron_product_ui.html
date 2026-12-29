@@ -1372,6 +1372,19 @@
   </div>
 </div>
 
+<!-- MODAL: CONNECT AI -->
+<div class="backdrop" id="connect-modal">
+  <div class="modal-card" style="width:560px;">
+    <div class="modal-hdr"><span>Connect AI</span><button class="btn btn-sm" onclick="closeModals()">&times;</button></div>
+    <div class="modal-body">
+      <div style="color:var(--text-secondary);margin-bottom:10px;">Choose who answers in the AI Chat. You need an API key from that company. It is paid by use, and is not part of a subscription such as ChatGPT Plus or Claude Pro.</div>
+      <div id="connect-rows"></div>
+      <div id="connect-form" style="margin:10px 0;"></div>
+      <div id="connect-privacy" style="color:var(--text-secondary);font-size:11px;"></div>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL: REWARD SCRIPT EDITOR -->
 <div class="backdrop" id="reward-modal">
   <div class="modal-card" style="width:600px;">
@@ -3275,16 +3288,16 @@ function setHubFilter(k, btn) { hubFilter = k; btn.parentElement.querySelectorAl
 function filterHub() { const q = document.getElementById('hub-search').value.toLowerCase(); document.querySelectorAll('#hub-grid .proj-card[data-kind]').forEach(c => { c.style.display = ((hubFilter === 'all' || c.dataset.kind === hubFilter) && c.dataset.name.includes(q)) ? 'flex' : 'none'; }); }
 
 // ===================== AI CHAT =====================
-// The answers are samples, as in the app until an AI is connected.
+// The answers are examples. In the app they come from the AI that the user connected.
 const AI = {
   viewport: { sees: '3D Viewport', hint: 'Ask AI about your robot and its world', ideas: ['Explain what I selected', 'Is my robot missing something?', 'What should I do next?'],
-    text: 'This is a sample answer. A real one would look at the part you selected and tell you what it does and what may be wrong with it.\n\nFor example: the engine sits far in front of the center of mass, so the robot tips over as soon as it pushes.', changes: [['Done', 'Moved Engine 1 back by 0.4 m'], ['Done', 'Added Engine 2 on the other side']] },
+    text: '<b>Engine 1</b> sits far in front of the center of mass, so the robot tips over as soon as it pushes. I moved it back and added a second one on the other side.', changes: [['Done', 'Moved Engine 1 back by 0.4 m'], ['Done', 'Added Engine 2 on the other side']] },
   blueprint: { sees: 'NN Blueprint', hint: 'Ask AI about this network', ideas: ['Explain this network', 'Is it large enough?', 'Is anything not connected?'],
-    text: 'This is a sample answer. A real one would read your network and tell you what each part of it is for.', changes: [['Done', 'Connected Height to the first layer']] },
+    text: 'The network never got the height of the robot, so it could not know when to brake. I connected it to the first layer.', changes: [['Done', 'Connected Height to the first layer']] },
   preview: { sees: 'Preview Mode', hint: 'Ask AI about what the robot is doing', ideas: ['What am I looking at?', 'Why does it fall over?', 'What should I try here?'],
-    text: 'This is a sample answer. A real one would watch the robot with you.', changes: [] },
+    text: 'The robot stands with its motors off. Move a slider on the right to see what each of them does.', changes: [] },
   train: { sees: 'Train Mode', hint: 'Ask AI about this training', ideas: ['Is it still getting better?', 'How can it learn faster?', 'How long will it take?'],
-    text: 'This is a sample answer. A real one would read the scores and tell you how the training is going.', changes: [['Suggested', 'Raise the crash penalty from 10 to 20']] }
+    text: 'The score has been flat for a while, and most episodes end with a crash. A larger penalty could help.', changes: [['Suggested', 'Raise the crash penalty from 10 to 20']] }
 };
 // What starts with / runs a tool without an AI. The app has 20 of them; these show what the answers look like.
 const AI_TOOLS = {
@@ -3295,6 +3308,32 @@ const AI_TOOLS = {
 let aiSaid = [], aiOpen = false, aiPlace = 'bottom', aiBack = 'bottom', aiFront = true;
 const aiScreen = () => appMode === 'edit' ? centerTab : appMode;
 const aiEl = id => document.getElementById(id);
+// Connect AI. Here every key of 8 characters or more is right, and nothing is sent or kept.
+const AI_PROVIDERS = {
+  claude: { name: 'Claude', company: 'Anthropic', models: ['Claude Opus 5.6', 'Claude Sonnet 5.6', 'Claude Haiku 5.5'] },
+  chatgpt: { name: 'ChatGPT', company: 'OpenAI', models: ['gpt-6.2-sol', 'gpt-6.1-terra'] },
+  gemini: { name: 'Gemini', company: 'Google', models: ['Gemini 3.8 Flash', 'Gemini 3.6 Flash'] },
+  grok: { name: 'Grok', company: 'xAI', models: ['grok-4.7', 'grok-4.6'] }
+};
+let aiWho = 'claude', aiAccounts = {}, aiProblem = '';
+function openConnect() { aiProblem = ''; renderConnect(); aiEl('connect-modal').classList.add('open'); }
+function chooseAi(id) { aiWho = id; aiProblem = ''; renderConnect(); renderAi(); }
+function connectAi() {
+  const f = aiEl('ai-key'), key = f.value; f.value = '';
+  if (key.length < 8) aiProblem = AI_PROVIDERS[aiWho].company + ' does not accept this key. Copy the whole key again, or make a new one.';
+  else { aiProblem = ''; aiAccounts[aiWho] = { model: AI_PROVIDERS[aiWho].models[0], end: key.slice(-4) }; }
+  renderConnect(); renderAi();
+}
+function disconnectAi() { delete aiAccounts[aiWho]; renderConnect(); renderAi(); }
+function renderConnect() {
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;'), p = AI_PROVIDERS[aiWho], mine = aiAccounts[aiWho];
+  aiEl('connect-rows').innerHTML = Object.entries(AI_PROVIDERS).map(([id, q]) => { const a = aiAccounts[id]; return '<div class="choice-row' + (id === aiWho ? ' on' : '') + '" onclick="chooseAi(\'' + id + '\')"><span class="choice-dot"></span><div><div class="choice-title">' + q.name + '</div><div class="choice-soft" style="font-size:11px;">' + (a ? a.model + ', key ending in ' + esc(a.end) : q.company) + '</div></div><span class="chip' + (a ? ' chip-green' : '') + '" style="margin-left:auto;">' + (!a ? 'Not connected' : id === aiWho ? 'Answers now' : 'Connected') + '</span></div>'; }).join('');
+  aiEl('connect-form').innerHTML = mine
+    ? '<div class="row"><span class="lbl">Model</span><select onchange="aiAccounts[aiWho].model = this.value; renderConnect(); renderAi()">' + p.models.map(m => '<option' + (m === mine.model ? ' selected' : '') + '>' + m + '</option>').join('') + '</select></div><button class="btn btn-sm" style="margin-top:8px;" title="Removes the key from the Keychain" onclick="disconnectAi()">Disconnect</button>'
+    : '<div style="display:flex;gap:6px;align-items:center;"><input class="input" id="ai-key" type="password" autocomplete="off" style="width:320px;text-align:left;" placeholder="Paste your key from ' + p.company + '" onkeydown="if (event.key === \'Enter\') connectAi()"><button class="btn btn-sm btn-primary" onclick="connectAi()">Connect</button><button class="btn btn-sm" onclick="toast(\'Opens the page of ' + p.company + ' in the browser\')">Get a Key...</button></div>';
+  aiEl('connect-form').innerHTML += aiProblem ? '<div class="banner-err" style="margin-top:10px;">' + aiProblem + '</div>' : '';
+  aiEl('connect-privacy').textContent = 'Your questions go to ' + p.company + ' over an encrypted connection, with the details of your project that are needed to answer. The key is sent to nobody else and is never part of a project. It is kept in the Keychain of this computer.';
+}
 function showAi(front) { aiFront = front; placeAi(); }
 function toggleAi() {
   closeMenus();
@@ -3333,7 +3372,8 @@ function renderAi() {
   const now = AI[aiScreen()], esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   aiEl('ai-line-icon').innerHTML = icon('robot', '#55A2F6', 16);
   aiEl('ai-line-hint').textContent = aiEl('ai-prompt').placeholder = now.hint;
-  aiEl('ai-sees').innerHTML = 'AI sees <span class="chip">' + now.sees + '</span><span class="chip chip-amber" title="No AI is connected yet. The answers are made up and change nothing. What you type with a / really works: /help lists it.">Sample answers</span>';
+  const who = aiAccounts[aiWho];
+  aiEl('ai-sees').innerHTML = 'AI sees <span class="chip">' + now.sees + '</span>' + (who || aiSaid.length ? '<span class="chip ' + (who ? 'chip-blue' : 'chip-amber') + '" style="cursor:pointer;" title="' + (who ? AI_PROVIDERS[aiWho].name + ' answers. Click to change that.' : 'No AI is connected yet. Click to choose one.') + '" onclick="openConnect()">' + (who ? who.model : 'Connect AI') + '</span>' : '<span></span>');
   aiEl('ai-new').style.display = aiSaid.length ? '' : 'none';
   aiEl('ai-msgs').innerHTML = '<div class="ai-col">' + (aiSaid.length ? aiSaid.map((m, i) => m.mine ? '<div class="ai-bubble">' + esc(m.text) + '</div>' : (m.text ? '<div class="ai-text">' + m.text + '</div>' : '') + m.changes.map((c, k) => {
     // One button for all changes of an answer, on the last one. It is off once a later answer changed something.
@@ -3341,18 +3381,19 @@ function renderAi() {
     const last = k + 1 === m.changes.length, late = !waits && aiSaid.slice(i + 1).some(n => !n.mine && n.changes.some(x => x[0] === 'Done' || x[0] === 'Applied'));
     const label = (c[0] === 'Suggested' ? 'Apply' : waits ? 'Redo' : 'Undo') + (m.changes.length > 1 ? ' All' : '');
     return '<div class="ai-change"><span class="chip' + tone + '">' + c[0] + '</span><span>' + c[1] + '</span>' + (last ? '<button class="btn btn-sm"' + (late ? ' disabled title="The project has changed since then. Use Cmd/Ctrl+Z to go back step by step."' : '') + ' onclick="toggleAiChange(' + i + ')">' + label + '</button>' : '') + '</div>';
-  }).join('')).join('') : '<div style="color:var(--text-secondary);">Ask about what you see, or say what you want to change. Type /help to see everything that can be done here. You can also start with one of these:</div><div class="ai-ideas">' +
+  }).join('')).join('') : !who ? '<div style="color:var(--text-secondary);">Connect an AI to ask about your project or let it change something for you. What you type with a / works without one: /help lists everything.</div><div><button class="btn btn-primary" onclick="openConnect()">Connect AI</button></div></div>' : '<div style="color:var(--text-secondary);">Ask about what you see, or say what you want to change. Type /help to see everything that can be done here. You can also start with one of these:</div><div style="color:var(--text-secondary);font-size:11px;">What you ask goes to ' + AI_PROVIDERS[aiWho].company + ', with the details of your project that are needed to answer.</div><div class="ai-ideas">' +
     now.ideas.map(t => '<button class="btn" onclick="askAi(this.textContent)">' + t + '</button>').join('') + '</div>') + '</div>';
 }
 function toggleAiChange(i) { aiSaid[i].changes.forEach(c => { c[0] = { Done: 'Undone', Undone: 'Done', Suggested: 'Applied', Applied: 'Suggested' }[c[0]]; }); renderAi(); }
 function askAi(text) {
+  if (!aiAccounts[aiWho] && !/^\/\w/.test(text)) { aiEl('ai-prompt').value = text; openConnect(); return false; }
   const word = text.split(' ')[0], now = /^\/\w/.test(text) ? AI_TOOLS[word] || { text: 'There is no tool called ' + word.slice(1).replace(/</g, '&lt;') + '. <code>/help</code> lists them all.', changes: [] } : AI[aiScreen()];
   aiSaid.push({ mine: true, text }, { text: now.text, changes: now.changes.map(c => [...c]) });
   renderAi();
   const bubbles = aiEl('ai-msgs').querySelectorAll('.ai-bubble');
   bubbles[bubbles.length - 1].scrollIntoView({ block: 'start' });
 }
-function sendAi() { const f = aiEl('ai-prompt'), text = f.value.trim(); if (text) askAi(text); f.value = ''; f.style.height = ''; f.focus(); }
+function sendAi() { const f = aiEl('ai-prompt'), text = f.value.trim(); if (text && askAi(text) === false) return; f.value = ''; f.style.height = ''; f.focus(); }
 function aiKey(e) {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAi(); }
   else if (e.key === 'Escape') e.target.blur();
