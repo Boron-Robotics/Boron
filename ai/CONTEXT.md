@@ -124,6 +124,7 @@ Simple formulas instead of CFD. `Simulation::ApplyAir()` adds the forces between
   * **Own effects** are in the file of each kind: a `Ray Fan` spins (its rays are measured one after another), a `Sonar` misses small, soft and slanted things, a `Radar` mixes up high speeds and has false echoes, a `Depth Grid` loses cells at edges, an `Object Tracker` can be blocked.
   * **Wide rays** are five thin ones, and the nearest thing counts.
   * **Presets** (`SensorPreset`) hold the values, with the real sensor they come from as a comment. From data sheets: range, rate, accuracy, steps, dark things, sunlight. **Estimates:** beam width of ray fans, false echoes of radars, from which angle a sonar hears nothing, mirrors, glass and cloth, lost edges, most lost readings and most delays.
+  * **All values next to the real ones, and their sources:** `docs/SENSORS.md`. Update it together with a preset.
   * `tests/test_sensing.cpp` checks distances against the data sheets.
   * Not modeled: rain and dust, sensors that disturb each other, temperature. The signals of the body (velocity, turn rate, goal direction) are still exact.
 * **Accelerometer:** three values in m/s² along its own axes, as a real one gives them: gravity is in there, so it reads 9.81 upwards while standing and 0 while falling. It does not know its position. Adding its values up to a position is metres off within seconds.

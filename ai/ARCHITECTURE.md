@@ -31,6 +31,7 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 /
 ├── CMakeLists.txt                # Targets: `boron_core`, `boron_tools`, `boron_agent`, `boron_local_link`, `studio_ui`, `py_bridge` (planned), `boron_studio`, `boron_trainer`, `boron_mcp`, `boron_tests`
 ├── docs/
+│   ├── SENSORS.md                # What each sensor gives, how close it is to a real one, and the data sheets behind it
 │   └── design/
 │       ├── boron_product_ui.html # Authoritative product UI: screens, menus, dialogs
 │       └── boron_component_library_design_system.html # Authoritative design tokens & reusable elements
