@@ -2,6 +2,7 @@
 
 #include "core/text.h"
 #include "studio/ui/icons.h"
+#include "studio/ui/property_row.h"
 
 #include <imgui_internal.h>
 
@@ -1256,37 +1257,6 @@ int FilterNumberChar(ImGuiInputTextCallbackData* data) {
     return ok ? 0 : 1;
 }
 
-const RowHelp* g_row_help = nullptr;  // set while WithRowHelp draws its rows
-std::string g_row_help_clicked;
-
-// Room for the question mark behind a label, or 0 when the row has none.
-float HelpMarkWidth(std::string_view label) {
-    return g_row_help && g_row_help->has(label) ? 22.0f : 0.0f;
-}
-
-// The question mark behind a label, as tall as the row so that it is easy to hit.
-void HelpMark(std::string_view label, ImVec2 pos, float height) {
-    const float w = HelpMarkWidth(label);
-    if (w == 0) return;
-    ImGui::PushID(label.data(), label.data() + label.size());
-    ImGui::SetCursorScreenPos(pos);
-    if (ImGui::InvisibleButton("##help", ImVec2(w, height))) g_row_help_clicked = label;
-    const bool hovered = ImGui::IsItemHovered();
-    if (hovered) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-    DrawIcon(ImGui::GetWindowDrawList(), "help-circle", ImVec2(pos.x + 13, std::floor(pos.y + height * 0.5f)), 15,
-             hovered || g_row_help->lit == label ? tokens::AccentHover : tokens::TextDisabled);
-    ImGui::PopID();
-}
-
-// The label of a row that places its control with SameLine.
-void RowLabel(std::string_view label) {
-    Text(TextVariant::Label, TextTone::Secondary, label);
-    if (HelpMarkWidth(label) == 0) return;
-    const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-    ImGui::SameLine(0, 0);
-    HelpMark(label, ImVec2(b.x, a.y + 1), b.y - a.y);
-}
-
 // Dragging gives round numbers: about a thousand steps at most over the whole slider.
 double SliderStep(const NumberProps& props, bool whole) {
     const double step = std::pow(10.0, std::ceil(std::log10((props.slider_max - props.slider_min) / 1000.0) - 1e-9));
@@ -1296,7 +1266,6 @@ double SliderStep(const NumberProps& props, bool whole) {
 bool NumberRow(const char* id, std::string_view label, double* value, NumberProps props, bool whole) {
     props.max = std::max(props.min, props.max);  // limits can depend on other values, which a file may have wrong
     constexpr float kFieldW = 110.0f, kSliderFieldW = 78.0f, kGap = tokens::SpaceMd, kThumb = 11.0f;
-    const float kLabelW = g_row_help ? 104.0f : 84.0f;  // the same for all rows, so that the sliders line up
     const bool has_slider = props.slider_min < props.slider_max;
     const double before = *value;
     ImGui::PushID(id);
@@ -1306,15 +1275,14 @@ bool NumberRow(const char* id, std::string_view label, double* value, NumberProp
     if (mono) ImGui::PopFont();
     const ImVec2 row = ImGui::GetCursorScreenPos();
     const float field_w = has_slider ? kSliderFieldW : kFieldW;
-    const float total_w = std::max(kLabelW + field_w + kGap * 2 + 24.0f, ImGui::GetContentRegionAvail().x);
+    const float total_w = std::max(has_slider ? SliderColumn() + field_w + kGap * 2 + 24.0f : field_w, ImGui::GetContentRegionAvail().x);
     ImDrawList* dl = ImGui::GetWindowDrawList();
-    const ImVec2 label_sz = MeasureText(TextVariant::Label, label);
-    DrawTextShadowed(dl, TextVariant::Label, ImVec2(row.x, std::floor(row.y + (h - label_sz.y) * 0.5f)), tokens::TextSecondary, label, false);
-    HelpMark(label, ImVec2(row.x + label_sz.x, row.y), h);
+    const float room = PropertyRow(label, {.width = field_w, .column = has_slider ? SliderColumn() + kGap : 0, .height = h});
+    const ImVec2 control = ImGui::GetCursorScreenPos();
 
     if (has_slider) {
-        const float x = row.x + kLabelW + kGap, w = total_w - kLabelW - field_w - kGap * 2;
-        ImGui::SetCursorScreenPos(ImVec2(x, row.y));
+        const float inset = control.y > row.y ? kThumb * 0.5f : 0;  // below its name it starts at the edge, where the thumb needs room
+        const float x = control.x + inset, w = std::max(24.0f, room - field_w - kGap - inset);
         ImGui::InvisibleButton("##slider", ImVec2(w, h));
         const bool lit = ImGui::IsItemHovered() || ImGui::IsItemActive();
         if (ImGui::IsItemHovered()) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
@@ -1328,15 +1296,15 @@ bool NumberRow(const char* id, std::string_view label, double* value, NumberProp
             const double at = props.slider_min + std::clamp(static_cast<double>((mouse_x - x) / w), 0.0, 1.0) * range;
             *value = std::clamp(std::round(at / step) * step, props.slider_min, props.slider_max);
         }
-        const float track_y = std::floor(row.y + (h - 4.0f) * 0.5f), cx = thumb_x();
+        const float track_y = std::floor(control.y + (h - 4.0f) * 0.5f), cx = thumb_x();
         dl->AddRectFilled(ImVec2(x, track_y), ImVec2(x + w, track_y + 4), ToImU32(tokens::BgElevated), tokens::RadiusXs);
         dl->AddRect(ImVec2(x, track_y), ImVec2(x + w, track_y + 4), ToImU32(tokens::Border), tokens::RadiusXs);
-        const ImVec2 a(std::floor(cx - kThumb * 0.5f), std::floor(row.y + (h - kThumb) * 0.5f)), b(a.x + kThumb, a.y + kThumb);
+        const ImVec2 a(std::floor(cx - kThumb * 0.5f), std::floor(control.y + (h - kThumb) * 0.5f)), b(a.x + kThumb, a.y + kThumb);
         dl->AddRectFilled(a, b, ToImU32(lit ? tokens::AccentHover : tokens::Accent), tokens::RadiusXs);
         dl->AddRect(a, b, ToImU32(ColorFromRGBA(255, 255, 255, 0.25f)), tokens::RadiusXs);
     }
 
-    ImGui::SetCursorScreenPos(ImVec2(row.x + total_w - field_w, row.y));
+    ImGui::SetCursorScreenPos(ImVec2(row.x + total_w - field_w, control.y));
     const ImGuiID field = ImGui::GetID("##field");
     if (const auto pasted = PastedNumber(field, props.unit, whole)) {
         *value = std::clamp(*pasted, props.min, props.max);
@@ -1365,7 +1333,7 @@ bool NumberRow(const char* id, std::string_view label, double* value, NumberProp
         Tooltip(limits.c_str());
     }
     ImGui::SetCursorScreenPos(row);
-    ImGui::Dummy(ImVec2(total_w, h));
+    ImGui::Dummy(ImVec2(total_w, control.y + h - row.y));
     ImGui::PopID();
     return *value != before;
 }
@@ -1386,14 +1354,6 @@ bool PropertyNumber(const char* id, std::string_view label, float* value, const 
 bool PropertyNumber(const char* id, std::string_view label, int* value, const NumberProps& props) { return NumberRowOf(id, label, value, props); }
 bool PropertyNumber(const char* id, std::string_view label, uint32_t* value, const NumberProps& props) { return NumberRowOf(id, label, value, props); }
 
-std::string WithRowHelp(const RowHelp& help, const std::function<void()>& rows) {
-    g_row_help = &help;
-    g_row_help_clicked.clear();
-    rows();
-    g_row_help = nullptr;
-    return std::exchange(g_row_help_clicked, {});
-}
-
 bool PropertyInputText(
     const char* id,
     std::string_view label,
@@ -1401,9 +1361,7 @@ bool PropertyInputText(
     size_t buffer_size,
     float input_width) {
     ImGui::PushID(id);
-    const float row_x = ImGui::GetCursorPosX(), avail_w = ImGui::GetContentRegionAvail().x;
-    Text(TextVariant::Label, TextTone::Secondary, label);
-    ImGui::SameLine(row_x + std::max(80.0f, avail_w - input_width));
+    PropertyRow(label, {.width = input_width});
 
     ImFont* mono = ResolveFont(TextVariant::MonoValue);
     if (mono) ImGui::PushFont(mono);
@@ -1425,9 +1383,7 @@ bool PropertySelect(
         return false;
     }
     ImGui::PushID(id);
-    const float row_x = ImGui::GetCursorPosX(), avail_w = ImGui::GetContentRegionAvail().x;
-    RowLabel(label);
-    ImGui::SameLine(row_x + std::max(80.0f, avail_w - select_width));
+    PropertyRow(label, {.width = select_width});
 
     const int safe_idx = std::clamp(*current_index, 0, static_cast<int>(options.size()) - 1);
     bool changed = false;
@@ -1550,10 +1506,7 @@ void PropertyValue(
     std::string_view label,
     std::string_view mono_value,
     const ImVec4& value_color) {
-    const float avail_w = ImGui::GetContentRegionAvail().x;
-    RowLabel(label);
-    const ImVec2 val_sz = MeasureText(TextVariant::MonoValue, mono_value);
-    ImGui::SameLine(std::max(72.0f, avail_w - val_sz.x));
+    PropertyRow(label, {.width = MeasureText(TextVariant::MonoValue, mono_value).x + ImGui::GetCursorPosX()});  // as far from the right edge as the name from the left one
     TextColored(TextVariant::MonoValue, value_color, mono_value);
 }
 
@@ -1594,9 +1547,7 @@ bool PropertyString(const char* id, std::string_view label, std::string* value, 
 
 bool PropertyToggle(const char* id, std::string_view label, bool* value, const char* tooltip) {
     ImGui::PushID(id);
-    const float right = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
-    RowLabel(label);
-    ImGui::SameLine(std::max(80.0f, right - ImGui::GetFrameHeight()));
+    PropertyRow(label, {.width = ImGui::GetFrameHeight(), .below = false});
     const bool changed = ImGui::Checkbox("##tg", value);
     if (tooltip && ImGui::IsItemHovered()) Tooltip(tooltip);
     ImGui::PopID();

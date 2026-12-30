@@ -591,6 +591,7 @@ add_library(studio_ui STATIC
     studio/ui/components.cpp
     studio/ui/chat.cpp
     studio/ui/prompt_field.cpp
+    studio/ui/property_row.cpp
     studio/ui/rich_text.cpp
 )
 

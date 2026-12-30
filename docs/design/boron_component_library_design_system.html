@@ -657,6 +657,7 @@
   .num .input { width: 100%; }
   .num .unit { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-family: var(--font-mono); font-size: 10px; color: var(--text-disabled); pointer-events: none; }
   .num-row input[type="range"] { flex: 1; min-width: 0; width: auto; }
+  .num-row.long { flex-wrap: wrap; } .num-row.long .lbl { flex: 0 0 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .vec-row { margin-bottom: 6px; }
   .vec-row > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 3px; }
   .vec-row .input { width: 100%; min-width: 0; text-align: center; padding: 4px 2px; }
@@ -1102,7 +1103,7 @@
             <span class="story-title">Number Settings &amp; GeomGroup Bitmask</span>
             <span class="story-spec">track: 4px &middot; thumb: 11&times;11px &middot; field: 78px / 110px</span>
           </div>
-          <div class="story-note"><strong>Slider + field</strong> for values tuned by feel. The slider covers the usual range and typing allows a wider one. <strong>Field only</strong> for measured and datasheet values. Hover a field for its limits. Paste takes one clear number: <code>0.25</code>, <code>0,25</code> or <code>0.25 kg</code>, but not <code>12abc34</code>.</div>
+          <div class="story-note"><strong>Slider + field</strong> for values tuned by feel. The slider covers the usual range and typing allows a wider one. <strong>Field only</strong> for measured and datasheet values. Hover a field for its limits. Paste takes one clear number: <code>0.25</code>, <code>0,25</code> or <code>0.25 kg</code>, but not <code>12abc34</code>. A name that does not fit gets its own line, with the slider and field below it.</div>
           <div class="story-stage grid-3">
             <div id="st-num-both"></div>
             <div id="st-num-field"></div>
@@ -1566,7 +1567,7 @@ function numRow(label, value, p) {
   const slider = p.smin !== undefined;
   const step = slider ? Math.max(p.whole ? 1 : 0, 10 ** Math.ceil(Math.log10((p.smax - p.smin) / 1000) - 1e-9)) : 1;
   const limits = numText(p.min) + ' to ' + numText(p.max) + (p.unit ? ' ' + p.unit : '');
-  return '<div class="row num-row" data-p="' + JSON.stringify(p).replace(/"/g, '&quot;') + '" data-v="' + value + '"><span class="lbl">' + label + '</span>' +
+  return '<div class="row num-row' + (slider && label.replace(/<[^>]*>/g, '').length > 16 ? ' long' : '') + '" data-p="' + JSON.stringify(p).replace(/"/g, '&quot;') + '" data-v="' + value + '"><span class="lbl">' + label + '</span>' +
     (slider ? '<input type="range" min="' + p.smin + '" max="' + p.smax + '" step="' + step + '" value="' + value + '">' : '') +
     '<span class="num' + (slider ? ' sm' : '') + '"><input class="input" value="' + numText(value) + '" title="' + limits + '">' +
     (p.unit ? '<span class="unit">' + p.unit + '</span>' : '') + '</span></div>';
@@ -2115,7 +2116,7 @@ function treeWarning(text) { return '<span title="' + text + '" style="display:f
 
 const fill = (id, html) => { document.getElementById(id).innerHTML = html; };
 fill('st-vec3', vecRow('Position (m)', ['0.000', '-1.820', '0.150']));
-fill('st-num-both', card('Slider + field', N.lag(0.05) + N.noise(0.03) + N.fov(120) + N.lo(-25) + N.damping(6)));
+fill('st-num-both', card('Slider + field', N.lag(0.05) + N.noise(0.03) + N.fov(120) + N.lo(-25) + N.damping(6) + numRow('Flaperon_Starboard_Hinge', 0, { min: -25, max: 25, smin: -25, smax: 25, unit: 'deg' })));
 fill('st-num-field', card('Field only', N.range(35) + N.blind(0.6) + N.update(40) + N.force(45) + N.vmax(120) + N.rays(16)));
 fill('st-num-mask', card('Bitmask', maskRow()));
 fill('st-card-sensor', sensorCard('Doppler_Radar'));

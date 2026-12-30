@@ -174,6 +174,7 @@ All Studio views assemble exclusively from these tested building blocks:
    * `ui::ColorSelect(id, &index, options, width)` — a small choice without a label for tables, each option in its own color.
    * `ui::ShortText(variant, tone, text, max_w)` — one line, shortened to a width, with the full text as tooltip.
    * `ui::PropertyString`, `ui::PropertyInputText`, `ui::PropertySelect`, `ui::PropertyVec3`, `ui::PropertyToggle`, `ui::PropertyValue` — label with a mono `.input`/`select`/read-only `.row` controls.
+   * `ui::PropertyRow(label, needs)` (`property_row.h`) — places the name and the control of all of these and of `ui::PropertyNumber`. A name that does not fit beside its control gets its own line, with the control below it; a slider then has the whole width. A name longer than the row, or beside a checkbox, is shortened with `...` and has the full one as tooltip. New kinds of rows use it too, and never place their control themselves.
    * `ui::WithRowHelp(help, rows)` — `.help-btn`: a question mark behind the label of every row that has a help text.
    * `ui::MatchRow(id, props, &index, options)` with `ui::MatchHeader` — `.match-row`: what takes the place of something else. Name and detail, an arrow, a list, and how well the choice fits. `reason` stands below the list, `tip` appears on hovering over the status.
    * `ui::ChoiceRow(id, props)` — `.choice-row`: one of several things to choose from, with a radio dot, a second line and a chip. Ones that cannot be chosen are greyed out, with the reason as tooltip.

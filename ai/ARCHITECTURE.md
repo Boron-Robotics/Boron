@@ -119,6 +119,7 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   │   ├── chat.h/.cpp           # What a chat is drawn with: UserBubble, CopyButton, ChangeRow, PromptButton
 │   │   ├── rich_text.h/.cpp      # Formatted text: bold, code, headings and lists
 │   │   ├── prompt_field.h/.cpp   # PromptField: a text field of several lines that wraps, grows, and sends with Enter
+│   │   ├── property_row.h/.cpp   # PropertyRow: name and control of every Property... row; the control moves below a long name
 │   ├── dock/                     # panel_dock.h: where panels are (bottom, side, full), shared by all of them. panel_place.h: what is remembered
 │   ├── agent/                    # The AI chat without its look. agent.h: who answers. conversation.h: what was said. agent_view.h: what the AI is told about the screen. tool_agent.h: runs typed tools. editor_access.h: lets the tools work on the open project. ai_agent.h: the connected AI. ai_connection.h: which connector and storage are used, and problems in words. change_book.h: what each answer changed, to undo it. app_requests.h: runs a tool for another app and shows it in the chat
 │   ├── shaders/                  # Embedded header shaders (MSL for macOS Metal + SPIR-V bytecode for Linux/Win Vulkan)

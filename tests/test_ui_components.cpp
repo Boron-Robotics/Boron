@@ -1083,3 +1083,45 @@ TEST_CASE("SecretField shows dots, and its hint while it is empty") {
     draw();
     CHECK(std::string(text) == "abcdef");
 }
+
+TEST_CASE("No row draws its control over a long name") {
+    HeadlessUiHarness ui(ImVec2(300, 600));
+    float number = 5;
+    int choice = 0;
+    bool on = false;
+    std::string text = "text";
+    const char* const options[] = {"One", "Two"};
+    const std::string normal = "Mass", lengthy = "Flaperon_Starboard_Hinge_Left_Wing", endless(200, 'W');
+    const auto height = [&](const std::string& name, int kind) {
+        float out = 0;
+        ui.RunFrame([&] {
+            const float before = ImGui::GetCursorPosY(), right = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
+            if (kind == 0) PropertyNumber("n", name, &number, {.max = 10, .slider_max = 10, .unit = "kg"});
+            if (kind == 1) PropertyNumber("f", name, &number, {.max = 10});
+            if (kind == 2) PropertyValue(name, "1,234,567.89 m/s");
+            if (kind == 3) PropertySelect("s", name, &choice, options, 150);
+            if (kind == 4) PropertyString("t", name, &text);
+            if (kind == 5) PropertyToggle("o", name, &on);
+            CHECK(ImGui::GetItemRectMax().x <= right + 0.5f);
+            out = ImGui::GetCursorPosY() - before;
+        });
+        return out;
+    };
+    for (int kind = 0; kind < 6; ++kind) {
+        CAPTURE(kind);
+        const float one = height(normal, kind), two = height(lengthy, kind);
+        if (kind < 5) CHECK(two > one + 10);
+        else CHECK(two == one);  // a checkbox stays beside its name
+        CHECK(height(endless, kind) == (kind < 5 ? two : one));
+    }
+
+    // Below its name, the slider starts at the left edge.
+    ImVec2 at{};
+    const auto render = [&] {
+        PropertyNumber("n", lengthy, &number, {.max = 10, .slider_max = 10});
+        at = ImVec2(ImGui::GetItemRectMin().x + 7, ImGui::GetItemRectMax().y - 8);
+    };
+    ui.RunFrame(render);
+    ui.ClickAt(at, render);
+    CHECK(number < 0.2f);
+}

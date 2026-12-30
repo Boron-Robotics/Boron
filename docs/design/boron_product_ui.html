@@ -679,6 +679,7 @@
   .num .input { width: 100%; }
   .num .unit { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-family: var(--font-mono); font-size: 10px; color: var(--text-disabled); pointer-events: none; }
   .num-row input[type="range"] { flex: 1; min-width: 0; width: auto; }
+  .num-row.long { flex-wrap: wrap; } .num-row.long .lbl { flex: 0 0 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .vec-row { margin-bottom: 6px; }
   .vec-row > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 3px; }
   .vec-row .input { width: 100%; min-width: 0; text-align: center; padding: 4px 2px; }
@@ -1614,7 +1615,7 @@ function numRow(label, value, p) {
   const slider = p.smin !== undefined;
   const step = slider ? Math.max(p.whole ? 1 : 0, 10 ** Math.ceil(Math.log10((p.smax - p.smin) / 1000) - 1e-9)) : 1;
   const limits = numText(p.min) + ' to ' + numText(p.max) + (p.unit ? ' ' + p.unit : '');
-  return '<div class="row num-row" data-p="' + JSON.stringify(p).replace(/"/g, '&quot;') + '" data-v="' + value + '"><span class="lbl">' + label + '</span>' +
+  return '<div class="row num-row' + (slider && label.replace(/<[^>]*>/g, '').length > 16 ? ' long' : '') + '" data-p="' + JSON.stringify(p).replace(/"/g, '&quot;') + '" data-v="' + value + '"><span class="lbl">' + label + '</span>' +
     (slider ? '<input type="range" min="' + p.smin + '" max="' + p.smax + '" step="' + step + '" value="' + value + '">' : '') +
     '<span class="num' + (slider ? ' sm' : '') + '"><input class="input" value="' + numText(value) + '" title="' + limits + '">' +
     (p.unit ? '<span class="unit">' + p.unit + '</span>' : '') + '</span></div>';

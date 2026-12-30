@@ -144,6 +144,7 @@ Do these with **every** starter: `Aerial RC Flight`, `Ground Rover Maze`, `Rocke
 | 5.6 | C | `Rocket Landing`: open Preview, do nothing. `Reset`, then `Main_Engine` at 41 % | It falls, and the score says that it landed too fast. With power it falls no faster than at the start |
 | 5.7 | C | `Walking Duck`: open Preview, then move `Hip_L`, `Knee_L`, `Ankle_L` and the same on the right a little | It stands by itself, the rays look at the ground in front of it, and the legs go to their angles |
 | 5.8 | C | `Robot Arm`: open Preview, move the joints and `Grip` both ways | The arm holds itself, both fingers open and close together and stay upright, and the line of `Ball_Tracker` goes to the nearest ball |
+| 5.11 | C | Name a motor and a sensor with about 30 letters and another motor with 60, open Preview, then select them in Edit Mode | The slider and the value stand below a name that does not fit; the longest ends in `...` and shows all of it on hovering. Short names stay on one line, and nothing overlaps |
 
 ## 6. Training
 Use a new rover project; its blueprint is ready. 20 to 30 seconds are enough: this checks that it runs, not that it drives well.
@@ -266,6 +267,7 @@ Newest first. Keep the last ten.
 
 | Date | System | Round | Result |
 | :--- | :--- | :--- | :--- |
+| 2026-12-31 | macOS 27 | 5.11 | Passed, in part, with the plane in Preview, the Inspector and `Project Settings`. The tooltip was not hovered |
 | 2026-12-30 | macOS 27 | 6.20 | Passed, in part, with the plane and engines that only wander (nothing learned): 4 and 8 views, each with its own wind and gust, and no pill without wind. `Hold` was not clicked |
 | 2026-12-30 | macOS 27 | 6.19 | Passed, in part: with a copy of a real old rover training at the place of a new plane project. `Train` showed the rover before the fix and is empty after it. The project was not deleted and made by clicking |
 | 2026-12-30 | macOS 27 | 3.36 to 3.38 | Passed, in part, with the plane: the ray fan, its `Errors`, the orange note of a sensor from before, and an `Accelerometer` in Preview while flying. `Make Realistic` was seen, not clicked, and the robot did not stand. 3.39 not clicked (covered by automatic tests) |
@@ -275,4 +277,3 @@ Newest first. Keep the last ten.
 | 2026-12-30 | macOS 27 | 3.33 | Passed, in part: a tree of the plane project was made flat and opened again with one drag of the red handle, then widened with the green one. The box was not tried in the app (covered by automatic tests) |
 | 2026-12-29 | macOS 27 | 11.18 | Passed, in part, by the user with the real Antigravity in the plane project: 14 trees made taller, added and spread out, each change a row. The questions of the test were not asked. Claude and other apps are open |
 | 2026-12-29 | macOS 27 | 11.16, 11.17 | Passed, with a pretend app and the real `boron_mcp`: answers in about 8 ms, also while hidden. The older `Undo` was seen switched off, not clicked. 11.18 and 11.19 need real apps: not run |
-| 2026-12-29 | macOS 27 | 11.11, 11.1 | Passed, in part, with a pretend Claude on this computer: the wrong and the right key in two separate runs. The answer changed an engine and added a sensor. Its `Undo` was not clicked (covered by automatic tests). 11.12 to 11.14 need real keys: not run, for any provider |
