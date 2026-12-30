@@ -1100,6 +1100,7 @@
     "copy": "Copy Code"
   },
   "live": {
+    "robot_left": "The robot left the map, so it is back at the start.",
     "stalled": "Stalled, too steep against the air: {parts}",
     "cannot_run": "Cannot Run",
     "show_in_edit": "Show in Edit Mode",

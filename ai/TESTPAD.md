@@ -131,6 +131,7 @@ Do these with **every** starter: `Aerial RC Flight`, `Ground Rover Maze`, `Rocke
 | :--- | :--- | :--- | :--- |
 | 5.1 Q | C | Open `Preview`, drag both motor sliders to 50 % | The robot stands on the ground, then drives without tipping over, until it hits a wall; score, sensors and speed change |
 | 5.9 | C | `Rocket Landing`: open Preview, `Main_Engine` 60 % and `Side_Front` 100 %, then `Pause` | Air blows down out of the main nozzle and outward at the front, and the top tips to the back. It grows with the power, stops moving with `Pause` and is gone at 0 % |
+| 5.10 | C | `Aerial RC Flight`: open Preview, full power, and fly or slide past the edge of the terrain | A little further out, or as soon as it falls below the ground, the robot is back at the start with every motor at 0, and a message says why. It can be driven again at once |
 | 5.2 | C | `Pause`, `0.25x`, `Reset`, `Rays`, `Forces`, `Follow` | Each does what it says; `Reset` goes back to the start |
 | 5.3 Q | C | Go `Train` → `Preview` → `Edit` → `Preview` | The ground is visible every time |
 | 5.4 | C | `Aerial RC Flight`: thruster at full power, then move `Aileron_L`, `Elevator` and `Rudder` | It gets faster and the lift arrows grow; each flap goes to its angle and steers, and the right aileron goes the other way than the left one |
@@ -258,6 +259,7 @@ Newest first. Keep the last ten.
 
 | Date | System | Round | Result |
 | :--- | :--- | :--- | :--- |
+| 2026-12-30 | macOS 27 | 5.10 | Passed, in part: the plane slid over the edge and was back at the start, motors at 0, with the message. Getting too far away in the air was not reached in the app (covered by automatic tests) |
 | 2026-12-30 | macOS 27 | 3.34 | Passed, with a copy of a brain the user had trained with the same poles and another start and goal: 70 of 100 flights reached the goal (`Success Test`). About 2,300 pictures of its flights, none dark. The project was made without the dialog; nothing was trained |
 | 2026-12-30 | macOS 27 | 3.33 | Passed, in part: a tree of the plane project was made flat and opened again with one drag of the red handle, then widened with the green one. The box was not tried in the app (covered by automatic tests) |
 | 2026-12-29 | macOS 27 | 11.18 | Passed, in part, by the user with the real Antigravity in the plane project: 14 trees made taller, added and spread out, each change a row. The questions of the test were not asked. Claude and other apps are open |
@@ -267,4 +269,3 @@ Newest first. Keep the last ten.
 | 2026-12-29 | macOS 27 | 11.1 to 11.4 | Passed, in part: seen on every screen at `Bottom` and `Side`, `Full` only in Train; the smallest window only in the 3D Viewport. The height at the bottom, `Undo`, `Esc` and `Delete` were not clicked through (covered by automatic tests). 11.5 is open |
 | 2026-12-28 | macOS 27 | 3.31, 3.32 | Passed, in part: five of the six terrains by double-click on the rover (it starts on the sixth), Undo after three of them. The Inspector buttons were seen, not clicked. Projects of all five starters were made without the dialog; Preview for the plane, the rocket and the duck |
 | 2026-12-28 | macOS 27 | 3.26 to 3.29 | Passed, in part: `Smooth` and `Flatten`, `Turn`, `Detail` 0.05 and opening again were not clicked through (covered by automatic tests, except `Turn`). 3.30 is open |
-| 2026-12-28 | macOS 27 | 1.6, 5.6 to 5.8 | Passed, in part, with the 3D models: projects opened, not made by clicking; Preview without moving a motor. `Train` lists no problems for the three. Nothing was trained |

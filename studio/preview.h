@@ -32,6 +32,10 @@ public:
     // The physics broke down since the last call. It is then paused, back at the start.
     bool TakeBreakdown() { return std::exchange(broke_down_, false); }
 
+    // The robot fell off the terrain or got too far away since the last call, with the user driving. It is then back at
+    // the start. With a brain, the episode ends as it does in training.
+    bool TakeRobotLeft() { return std::exchange(robot_left_, false); }
+
     // Lets a brain drive, or the user again with null. The robot goes on from where it is. Time waits until the
     // brain is ready, and whenever it needs longer than usual. When an episode ends, the next one starts by itself
     // after a moment, from another place around the spawn point. `robot` is BrainNet::robot; null = the project itself.
@@ -67,6 +71,7 @@ private:
 
     core::ProjectData project_;
     std::unique_ptr<core::Simulation> sim_;
+    core::Box area_;  // see core::PlayArea()
     std::vector<core::PhysicsProblem> problems_;
     core::Judge judge_;
     uint32_t steps_ = 0;  // since the last decision
@@ -84,7 +89,7 @@ private:
     std::vector<float> history_;
     double next_sample_ = 0;
     double due_ = 0;  // simulated seconds not stepped yet
-    bool started_ = false, broke_down_ = false;
+    bool started_ = false, broke_down_ = false, robot_left_ = false;
 };
 
 }  // namespace boron::studio

@@ -403,6 +403,7 @@ void StudioWorkspace::UpdatePreview() {
     if (preview_.TakeBreakdown()) {
         editor_.toast.Show(Say("physics.started_over"), 8.0f);
     }
+    if (preview_.TakeRobotLeft()) editor_.toast.Show(Say("live.robot_left"), 6.0f);
 }
 
 void StudioWorkspace::RenderPreviewMode() {
