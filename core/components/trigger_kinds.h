@@ -26,5 +26,9 @@ std::span<const TriggerSpec* const> AllTriggerSpecs();
 
 // Whether there is one, hidden or not.
 bool HasTrigger(const ProjectData& p, TriggerKind kind);
+// Whether there is one that is not hidden, so that training has it too.
+bool HasVisibleTrigger(const ProjectData& p, TriggerKind kind);
+// Whether there is a goal that objects have to reach, hidden or not.
+bool HasObjectGoal(const ProjectData& p);
 
 }  // namespace boron::core

@@ -1,5 +1,7 @@
 #include "core/components/trigger_kinds.h"
 
+#include "core/scene_ops.h"
+
 #include "core/text.h"
 
 #include <algorithm>
@@ -37,6 +39,14 @@ std::span<const TriggerSpec* const> AllTriggerSpecs() { return kAll; }
 
 bool HasTrigger(const ProjectData& p, TriggerKind kind) {
     return std::any_of(p.triggers.begin(), p.triggers.end(), [&](const auto& t) { return t.kind == kind; });
+}
+
+bool HasVisibleTrigger(const ProjectData& p, TriggerKind kind) {
+    return std::any_of(p.triggers.begin(), p.triggers.end(), [&](const auto& t) { return t.kind == kind && !IsHidden(p, t.id); });
+}
+
+bool HasObjectGoal(const ProjectData& p) {
+    return std::any_of(p.triggers.begin(), p.triggers.end(), [](const auto& t) { return t.kind == TriggerKind::GoalZone && t.for_objects; });
 }
 
 }  // namespace boron::core

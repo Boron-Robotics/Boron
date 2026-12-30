@@ -1,5 +1,6 @@
 #include "studio/panels/preview_panel.h"
 
+#include "core/components/trigger_kinds.h"
 #include "core/graph.h"
 #include "core/touch_rules.h"
 #include "core/scene_ops.h"
@@ -53,7 +54,7 @@ void ScoreCard(const core::ProjectData& p, const core::Judge& judge, bool goes_o
         const float total = sum.Total();
         PropertyValue(Word("live.total"), points(total, 1), total > 0 ? tokens::Success : total < 0 ? tokens::Danger : tokens::TextPrimary);
         const auto row = [&](const char* label, float weight, float value) { if (weight > 0) PropertyValue(label, points(value, 2)); };
-        const bool for_objects = std::any_of(p.triggers.begin(), p.triggers.end(), [](const auto& t) { return t.kind == core::TriggerKind::GoalZone && t.for_objects; });
+        const bool for_objects = core::HasObjectGoal(p);
         row(Word("setting.progress"), r.progress, sum.progress);
         row(Word("setting.goal_bonus"), r.goal_bonus, sum.goal);
         row(Word("setting.reach"), for_objects ? r.reach : 0, sum.reach);

@@ -1,5 +1,6 @@
 #include "studio/panels/device_panel.h"
 
+#include "core/components/trigger_kinds.h"
 #include "core/disk_check.h"
 #include "core/graph.h"
 #include "core/scene_ops.h"
@@ -59,7 +60,7 @@ std::vector<core::CheckNote> DevicePanel::Check(const Editor& ed) {
     core::TrainingPlan plan;
     plan.robots = ed.project.sim.parallel_instances;
     plan.has_engines = !core::NetworkEngines(ed.project).empty();
-    plan.has_goal = ed.project.rewards.alive > 0 || std::any_of(ed.project.triggers.begin(), ed.project.triggers.end(), [&](const auto& t) { return t.kind == core::TriggerKind::GoalZone && !core::IsHidden(ed.project, t.id); });
+    plan.has_goal = ed.project.rewards.alive > 0 || core::HasVisibleTrigger(ed.project, core::TriggerKind::GoalZone);
     plan.early_crash = early_crash_;
     plan.network_problem = network_problem_;
     plan.has_dropout = has_dropout_;

@@ -1,3 +1,4 @@
+#include "core/components/trigger_kinds.h"
 #include "core/settings/lists.h"
 
 #include "core/training_check.h"
@@ -49,7 +50,7 @@ std::vector<Setting> RewardSettingsList(const ProjectData& p, RewardSettings& r)
         {.name = "setting.progress_around", .value = &r.progress_around},
         {.name = "setting.goal_bonus", .value = &r.goal_bonus, .limits = {.max = 20000, .slider_max = 200}}};
     const auto add = [&](Setting s) { out.push_back(std::move(s)); };
-    if (std::any_of(p.triggers.begin(), p.triggers.end(), [](const auto& t) { return t.kind == TriggerKind::GoalZone && t.for_objects; })) {
+    if (HasObjectGoal(p)) {
         add({.name = "setting.reach", .value = &r.reach, .limits = {.max = 500, .slider_max = 20}});
         add({.name = "setting.lift", .value = &r.lift, .limits = {.max = 500, .slider_max = 50}});
         add({.name = "setting.object_bonus", .value = &r.object_bonus, .limits = {.max = 20000, .slider_max = 200}});

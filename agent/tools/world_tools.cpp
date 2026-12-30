@@ -1,5 +1,6 @@
 #include "agent/tools/areas.h"
 #include "agent/tools/things.h"
+#include "core/components/trigger_kinds.h"
 #include "core/components/sensor_kinds.h"
 #include "core/components/shapes.h"
 #include "core/numbers.h"
@@ -311,7 +312,7 @@ ToolResult Check(const Workplace& at, const Inputs&) {
     if (!world) return Failed(err);
     std::vector<std::string> notes;
     const auto shapes = Shapes(p);
-    const bool spawns = std::any_of(p.triggers.begin(), p.triggers.end(), [&](const auto& t) { return t.kind == core::TriggerKind::SpawnPoint && !core::IsHidden(p, t.id); });
+    const bool spawns = core::HasVisibleTrigger(p, core::TriggerKind::SpawnPoint);
 
     for (const auto& t : p.triggers) {
         if (core::IsHidden(p, t.id)) continue;

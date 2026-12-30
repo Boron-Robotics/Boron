@@ -1,3 +1,4 @@
+#include "core/components/trigger_kinds.h"
 #include "core/graph.h"
 #include "core/robot_pool.h"
 #include "core/scene_json.h"
@@ -625,4 +626,19 @@ TEST_CASE("Zones of older projects stay as they were, also in a turned container
         CHECK(zone.pos[i] == doctest::Approx(at[i]).epsilon(0.001));
         for (size_t k = 0; k < 3; ++k) CHECK(zone.rot[i][k] == doctest::Approx(i == k ? 1 : 0).epsilon(0.001));
     }
+}
+
+TEST_CASE("A project knows which zones it has") {
+    ProjectData p = BoxRobot(1);
+    CHECK(HasTrigger(p, TriggerKind::SpawnPoint));
+    CHECK(!HasTrigger(p, TriggerKind::GoalZone));
+    CHECK(!HasObjectGoal(p));
+    p = WithGoal(p, {5, 0, 0.3f});
+    CHECK(HasVisibleTrigger(p, TriggerKind::GoalZone));
+    CHECK(!HasObjectGoal(p));  // the robot has to reach it
+    p.triggers.back().for_objects = true;
+    CHECK(HasObjectGoal(p));
+    p.triggers.back().hidden = true;
+    CHECK(HasTrigger(p, TriggerKind::GoalZone));
+    CHECK(!HasVisibleTrigger(p, TriggerKind::GoalZone));
 }
