@@ -546,3 +546,83 @@ TEST_CASE("Objects can be what has to reach the goal") {
     CHECK(ProjectToJson(again) == ProjectToJson(p));
     (void)done;
 }
+
+TEST_CASE("A turned zone counts where it is drawn") {
+    // 4 m long and thin. The robot stands 1.5 m to the side of its middle.
+    ProjectData p = BoxRobot(1);
+    Zone(p, TriggerKind::GoalZone, {0, -1.5f, 1}, {2, 0.1f, 0.5f});
+    CHECK(!Run(p).sim->Event());
+    p.triggers.back().rot_deg = {0, 0, 90};
+    REQUIRE(Run(p).sim->Event());
+    CHECK(Run(p).sim->Event()->end == EpisodeEnd::Goal);
+    p.triggers.back().kind = TriggerKind::KillZone;
+    CHECK(Run(p).sim->Event()->end == EpisodeEnd::KillZone);
+    // Also when what turns it is the container it is in.
+    p.triggers.back().rot_deg = {0, 0, 0};
+    CHECK(!Run(p).sim->Event());
+    const std::string box = AddContainer(p, "");
+    REQUIRE(MoveEntity(p, p.triggers.back().id, box));
+    p.containers.back().transform.rot_deg = {0, 0, 90};
+    p.triggers.back().pos = {-1.5f, 0, 1};
+    CHECK(Run(p).sim->Event());
+
+    // An object counts with its middle.
+    ProjectData objects = BoxRobot(1);
+    Zone(objects, TriggerKind::GoalZone, {5, 0, 0}, {2, 0.3f, 1});
+    objects.triggers.back().for_objects = true;
+    AddBall(objects, {5, 1.5f, 0.1f});
+    CHECK(Run(objects).sim->Objects().done == 0);
+    objects.triggers.back().rot_deg = {0, 0, 90};
+    CHECK(Run(objects).sim->Objects().done == 1);
+}
+
+TEST_CASE("A turned spawn point turns the robot, its speed and where it starts") {
+    ProjectData p = BoxRobot(5);
+    p.triggers[0].initial_speed = 3;
+    p.triggers[0].rot_deg = {0, 0, 90};
+    p.triggers[0].half_extents = {4, 0, 0};
+    const Run run(p);
+    const Vec3 ahead = run.sim->PartPose(0).rot * Vec3{1, 0, 0};
+    CHECK(ahead[1] == doctest::Approx(1));
+    float farthest = 0;
+    for (uint32_t seed = 0; seed < 30; ++seed) {
+        run.sim->Reset(seed);
+        const Vec3 at = run.sim->PartPose(0).pos;
+        CHECK(std::abs(at[0]) < 0.01f);  // the box is long along Y now
+        farthest = std::max(farthest, std::abs(at[1]));
+        for (int i = 0; i < 5; ++i) REQUIRE(run.sim->Step());
+        const Vec3 moved = run.sim->PartPose(0).pos - at;
+        CHECK(moved[1] > 0);
+        CHECK(std::abs(moved[0]) < 0.001f);
+    }
+    CHECK(farthest > 2);
+    CHECK(farthest <= 4.01f);
+    // One that starts leaning is not upright, however it was built.
+    p.robot_pose.rot_deg = {0, 0, 30};
+    p.triggers[0].rot_deg = {90, 0, 0};
+    CHECK(Run(p).sim->Motion().lean == doctest::Approx(0.5).epsilon(0.01));
+}
+
+TEST_CASE("Zones of older projects stay as they were, also in a turned container") {
+    ProjectData p = BoxRobot(1);
+    Zone(p, TriggerKind::GoalZone, {3, 0, 1}, {2, 0.1f, 0.5f});
+    const std::string box = AddContainer(p, "");
+    REQUIRE(MoveEntity(p, p.triggers.back().id, box));
+    p.containers.back().transform.rot_deg = {10, 20, 90};
+    p.triggers.back().rot_deg = {0, 0, 45};
+    auto doc = ProjectToJson(p);
+    ProjectData back;
+    std::string err;
+    REQUIRE_MESSAGE(ProjectFromJson(doc, back, err), err);
+    CHECK(back.triggers.back().rot_deg == Vec3{0, 0, 45});
+    const Vec3 at = EntityFrame(p, p.triggers.back().id)->pos;
+
+    for (auto& t : doc["environment"]["triggers"]) t.erase("rot_deg");
+    REQUIRE_MESSAGE(ProjectFromJson(doc, back, err), err);
+    CHECK(back.triggers.front().rot_deg == Vec3{0, 0, 0});
+    const Rigid zone = *EntityFrame(back, back.triggers.back().id);
+    for (size_t i = 0; i < 3; ++i) {
+        CHECK(zone.pos[i] == doctest::Approx(at[i]).epsilon(0.001));
+        for (size_t k = 0; k < 3; ++k) CHECK(zone.rot[i][k] == doctest::Approx(i == k ? 1 : 0).epsilon(0.001));
+    }
+}

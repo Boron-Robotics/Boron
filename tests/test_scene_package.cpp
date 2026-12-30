@@ -38,7 +38,7 @@ TEST_CASE("Every scene section survives save and load") {
     REQUIRE(studio::CreateNewProjectOnDisk(
         tmp.path / "plane", "Plane", core::ProjectTemplateKind::StarterRcPlane, 4, p, err));
 
-    p.triggers.push_back({"kill_1", "Kill Zone", core::TriggerKind::KillZone, {1, 2, 3}, {4, 5, 6}, 0, 0});
+    p.triggers.push_back({"kill_1", "Kill Zone", core::TriggerKind::KillZone, {1, 2, 3}, {0, 0, 30}, {4, 5, 6}, 0, 0});
     p.obstacles[0].mass = 2.5f;
     p.parts[1].aero.stall_deg = 17.0f;
     p.sensors[0].geomgroup_mask = 0b10010;

@@ -22,7 +22,7 @@ namespace boron::studio {
 struct ScenePoses {
     std::vector<core::Rigid> parts;
     std::vector<core::Rigid> obstacles;
-    std::vector<core::Vec3> triggers;
+    std::vector<core::Rigid> triggers;
     std::vector<float> engine_power;  // -1 to 1 of the max force, only in a simulation
     double seconds = 0;               // since the start, likewise
     std::span<const core::SensorReading> readings;  // likewise

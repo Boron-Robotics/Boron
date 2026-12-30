@@ -110,6 +110,7 @@ bool TriggerDetails(const core::ProjectData& p, core::TriggerVolume& t) {
         c |= rows.Row("field.kind");
         InsideRow(p, t.id);
         c |= PropertyVec3("pos", Word("field.position_m"), t.pos.data(), 0.05f);
+        c |= PropertyVec3("rot", Word("field.rotation_deg"), t.rot_deg.data(), 0.5f, "%.1f");
         c |= rows.Row("field.half_extents_m");
         if (const auto own = LookOf(t.kind).rows) c |= own(p, rows, t);
     });

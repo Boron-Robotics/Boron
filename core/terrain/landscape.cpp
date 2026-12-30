@@ -53,8 +53,8 @@ std::vector<LevelArea> LevelAreas(const ProjectData& p) {
     };
     for (const auto& t : p.triggers) {
         if (t.kind == TriggerKind::KillZone) continue;
-        const Vec3 at = EntityFrame(p, t.id)->pos;
-        add(at - t.half_extents, at + t.half_extents, tall);
+        const Box zone = BoundsOf(p, t);
+        add(zone.lo, zone.hi, tall);
     }
     for (const auto& o : p.obstacles) {
         const auto of = BoundsOf(p, o.id);

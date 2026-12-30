@@ -214,7 +214,7 @@ private:
         for (const auto& t : p_.triggers) {
             Vec3 half = t.half_extents;
             for (float& v : half) v = std::max(std::abs(v), kMinExtent);
-            mjsGeom* g = AddShape(world_, t.name, ProxyShape::Box, half, {{}, EntityFrame(p_, t.id)->pos}, 0, kGeomGroupTrigger);
+            mjsGeom* g = AddShape(world_, t.name, ProxyShape::Box, half, *EntityFrame(p_, t.id), 0, kGeomGroupTrigger);
             g->contype = g->conaffinity = 0;
             const bool goal = t.kind == TriggerKind::GoalZone, kill = t.kind == TriggerKind::KillZone;
             Paint(g, kill ? 0.9f : 0.2f, goal ? 0.8f : kill ? 0.3f : 0.7f, goal ? 0.5f : kill ? 0.3f : 0.8f, 0.2f);

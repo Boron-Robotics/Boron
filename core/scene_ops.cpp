@@ -496,7 +496,15 @@ Rigid SpawnPose(const ProjectData& p) {
 }
 
 Rigid SpawnPose(const ProjectData& p, const TriggerVolume& spawn) {
-    return {MatFromEulerDeg(p.robot_pose.rot_deg), FrameOf(p, spawn.parent_id).Apply(spawn.pos)};
+    const Rigid at = FrameOf(p, spawn.parent_id) * Rigid{MatFromEulerDeg(spawn.rot_deg), spawn.pos};
+    return {at.rot * MatFromEulerDeg(p.robot_pose.rot_deg), at.pos};
+}
+
+Box BoundsOf(const ProjectData& p, const TriggerVolume& t) {
+    const Rigid at = FrameOf(p, t.parent_id) * Rigid{MatFromEulerDeg(t.rot_deg), t.pos};
+    Vec3 half{};
+    for (size_t i = 0; i < 3; ++i) for (size_t k = 0; k < 3; ++k) half[i] += std::abs(at.rot[i][k] * t.half_extents[k]);
+    return {at.pos - half, at.pos + half};
 }
 
 std::optional<Rigid> EntityFrame(const ProjectData& p, std::string_view id) {
@@ -505,7 +513,7 @@ std::optional<Rigid> EntityFrame(const ProjectData& p, std::string_view id) {
     const Rigid parent = FrameOf(p, ParentOf(p, id));
     switch (ref->kind) {
         case EntityKind::Container: return parent * RigidFrom(p.containers[ref->index].transform);
-        case EntityKind::Trigger: return Rigid{Rigid{}.rot, parent.Apply(p.triggers[ref->index].pos)};
+        case EntityKind::Trigger: return parent * Rigid{MatFromEulerDeg(p.triggers[ref->index].rot_deg), p.triggers[ref->index].pos};
         case EntityKind::Obstacle: return parent * RigidFrom(p.obstacles[ref->index].transform);
         case EntityKind::Robot: return RigidFrom(p.robot_pose);
         case EntityKind::Part: return parent * RigidFrom(p.parts[ref->index].transform);
@@ -526,7 +534,10 @@ void SetEntityFrame(ProjectData& p, std::string_view id, const Rigid& world) {
     };
     switch (ref->kind) {
         case EntityKind::Container: place(p.containers[ref->index].transform); break;
-        case EntityKind::Trigger: p.triggers[ref->index].pos = local.pos; break;
+        case EntityKind::Trigger:
+            p.triggers[ref->index].pos = local.pos;
+            p.triggers[ref->index].rot_deg = EulerDegFromMat(local.rot);
+            break;
         case EntityKind::Obstacle: place(p.obstacles[ref->index].transform); break;
         case EntityKind::Robot: place(p.robot_pose); break;
         case EntityKind::Part: place(p.parts[ref->index].transform); break;

@@ -30,7 +30,11 @@ std::unique_ptr<Surroundings> Surroundings::Create(const ProjectData& project, s
     p.engines.clear();
     p.sensors.clear();
     // Shapes get the names of their things, and only ids are never there twice.
-    for (auto& t : p.triggers) t.pos = EntityFrame(p, t.id)->pos;
+    for (auto& t : p.triggers) {
+        const Rigid at = *EntityFrame(p, t.id);
+        t.pos = at.pos;
+        t.rot_deg = EulerDegFromMat(at.rot);
+    }
     for (auto& t : p.triggers) t.parent_id.clear();
     p.triggers.insert(p.triggers.begin(), start);
     const auto name = [](auto& things) { for (auto& e : things) e.name = e.id; };

@@ -50,7 +50,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(Transform, pos, rot_deg, scale)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
     Container, id, name, parent_id, transform, order, hidden)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
-    TriggerVolume, id, name, kind, pos, half_extents, yaw_jitter_deg, initial_speed, fall_speed, tilt_jitter_deg, for_objects, max_speed,
+    TriggerVolume, id, name, kind, pos, rot_deg, half_extents, yaw_jitter_deg, initial_speed, fall_speed, tilt_jitter_deg, for_objects, max_speed,
     max_tilt_deg, hold_sec, parent_id, order, hidden)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
     Obstacle, id, name, glb_relpath, glb_node, mesh_centered, shape, transform, half_extents, proxy_center,
@@ -259,6 +259,14 @@ bool ProjectFromJson(const json& doc, ProjectData& out_project, std::string& out
             }
         }
         RepairHierarchy(p);
+        if (const auto saved = env.find("triggers"); saved != env.end()) {
+            // They could not turn once, not even with their container, and stay as they were.
+            for (size_t i = 0; i < p.triggers.size(); ++i) {
+                auto& zone = p.triggers[i];
+                if ((*saved)[i].contains("rot_deg") || zone.parent_id.empty()) continue;
+                zone.rot_deg = EulerDegFromMat(Transposed(EntityFrame(p, zone.parent_id)->rot));
+            }
+        }
         if (version < 5) {
             p.blueprint = {};  // nothing could edit it yet
             SetUpRobotNodes(p);

@@ -336,6 +336,48 @@ TEST_CASE("Dragging a handle moves the selection as one undo step") {
     }
 }
 
+TEST_CASE("The handles turn a zone") {
+    tests::HeadlessUiHarness ui(ImVec2(900, 600));
+    core::ProjectData p;
+    p.terrain_width = p.terrain_height = 65;
+    p.terrain_heights.assign(65 * 65, 0.0f);
+    Editor ed(p);
+    for (const auto kind : {core::TriggerKind::SpawnPoint, core::TriggerKind::GoalZone, core::TriggerKind::KillZone}) {
+        ed.project.triggers.clear();
+        ed.Select(core::AddTrigger(ed.project, kind, {0, 0, 1}));
+        ed.tool = EditTool::Rotate;
+        Viewport view(nullptr);
+        const auto draw = [&] {
+            ImGuizmo::BeginFrame();
+            view.EditFrame(ed);
+        };
+        ui.RunFrame(draw);
+        view.camera.target = {0, 0, 1};
+        view.camera.distance = 15;
+        ImGuiIO& io = ImGui::GetIO();
+        ImVec2 at(450, 300);
+        bool found = false;
+        for (int d = 24; d < 200 && !found; d += 3) {
+            at = ImVec2(450.0f, 300.0f - static_cast<float>(d));
+            io.AddMousePosEvent(at.x, at.y);
+            ui.RunFrame(draw);
+            found = ImGuizmo::IsOver();
+        }
+        REQUIRE(found);
+        io.AddMouseButtonEvent(0, true);
+        ui.RunFrame(draw);
+        for (int i = 1; i <= 5; ++i) {
+            io.AddMousePosEvent(at.x + 6.0f * static_cast<float>(i), at.y - 8.0f * static_cast<float>(i));
+            ui.RunFrame(draw);
+        }
+        io.AddMouseButtonEvent(0, false);
+        ui.RunFrame(draw);
+        ui.RunFrame(draw);
+        CHECK(ed.project.triggers[0].rot_deg != core::Vec3{0, 0, 0});
+        CHECK(ed.project.triggers[0].pos == core::Vec3{0, 0, 1});
+    }
+}
+
 TEST_CASE("One set of handles moves, turns and scales everything selected") {
     tests::HeadlessUiHarness ui(ImVec2(900, 600));
     core::ProjectData p;

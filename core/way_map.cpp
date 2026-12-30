@@ -27,6 +27,48 @@ float DistanceTo(const Obstacle& o, const Rigid& frame, const Vec3& at) {
     return SpecOf(o.shape).distance(half, p);
 }
 
+// A box in any direction, seen from above.
+class Footprint {
+public:
+    Footprint(const Rigid& frame, const Vec3& half) {
+        std::vector<Point> all;
+        for (int i = 0; i < 8; ++i) {
+            const Vec3 at = frame.Apply({i & 1 ? half[0] : -half[0], i & 2 ? half[1] : -half[1], i & 4 ? half[2] : -half[2]});
+            all.push_back({at[0], at[1]});
+        }
+        std::sort(all.begin(), all.end());
+        all.erase(std::unique(all.begin(), all.end()), all.end());
+        // The outermost corners, counterclockwise: along one side, then back along the other.
+        for (const bool back : {false, true}) {
+            const size_t first = corners_.size();
+            for (const Point& p : all) {
+                while (corners_.size() >= first + 2 && Side(corners_[corners_.size() - 2], corners_.back(), p) <= 0) corners_.pop_back();
+                corners_.push_back(p);
+            }
+            corners_.pop_back();  // the other side starts with it
+            if (!back) std::reverse(all.begin(), all.end());
+        }
+    }
+    float DistanceTo(float x, float y) const {  // 0 inside
+        const Point at{x, y};
+        bool inside = corners_.size() > 2;
+        float out = kFar;
+        for (size_t i = 0; i < corners_.size(); ++i) {
+            const Point &a = corners_[i], &b = corners_[(i + 1) % corners_.size()];
+            const float dx = b[0] - a[0], dy = b[1] - a[1], length = dx * dx + dy * dy;
+            const float t = length > 0 ? std::clamp(((x - a[0]) * dx + (y - a[1]) * dy) / length, 0.0f, 1.0f) : 0.0f;
+            out = std::min(out, std::hypot(x - a[0] - t * dx, y - a[1] - t * dy));
+            inside = inside && Side(a, b, at) >= 0;
+        }
+        return inside ? 0 : out;
+    }
+
+private:
+    using Point = std::array<float, 2>;
+    static float Side(const Point& a, const Point& b, const Point& p) { return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]); }
+    std::vector<Point> corners_;
+};
+
 }  // namespace
 
 std::shared_ptr<const WayMap> WayMap::Build(const ProjectData& p) {
@@ -79,14 +121,16 @@ std::shared_ptr<const WayMap> WayMap::Build(const ProjectData& p) {
         if (!frame || t.kind == TriggerKind::SpawnPoint) continue;
         const bool kill = t.kind == TriggerKind::KillZone;
         const float more = kill ? wide : 0;
-        around(frame->pos, t.half_extents[0] + more, t.half_extents[1] + more, [&](uint32_t cell, float x, float y) {
-            const float away = std::hypot(std::max(0.0f, std::abs(x - frame->pos[0]) - t.half_extents[0]), std::max(0.0f, std::abs(y - frame->pos[1]) - t.half_extents[1]));
+        const Box box = BoundsOf(p, t);
+        const Footprint seen(*frame, t.half_extents);
+        around(frame->pos, 0.5f * (box.hi[0] - box.lo[0]) + more, 0.5f * (box.hi[1] - box.lo[1]) + more, [&](uint32_t cell, float x, float y) {
+            const float away = seen.DistanceTo(x, y);
             if (!kill) {
                 if (away < 0.5f * m.size_) goal.push_back(cell);
                 return;
             }
             const float ground = TerrainHeightAt(p, x, y);
-            if (ground + tall > frame->pos[2] - t.half_extents[2] && ground < frame->pos[2] + t.half_extents[2]) mark(cell, away);
+            if (ground + tall > box.lo[2] && ground < box.hi[2]) mark(cell, away);
         });
     }
     std::erase_if(goal, [&](uint32_t cell) { return m.cells_[cell] == Cell::Blocked; });

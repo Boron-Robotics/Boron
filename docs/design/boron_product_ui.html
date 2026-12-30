@@ -2526,7 +2526,7 @@ function detailsOf(kind, name) {
     case 'engine': return engineCard(name) + DELETE_BTN;
     case 'terrain': return brushCard() + landscapeCard() + mapCard();
     case 'trigger': return card('Trigger Volume', textRow('Name', name) + selRow('Kind', ['Spawn Point', 'Goal Zone', 'Kill Zone'], name.startsWith('Spawn') ? 'Spawn Point' : name.startsWith('Goal') ? 'Goal Zone' : 'Kill Zone') +
-      vecRow('Position (m)', ['-40.000', '0.000', '12.000']) + vecRow('Half Extents (m)', ['3.000', '3.000', '2.000']) + (name.startsWith('Spawn')
+      vecRow('Position (m)', ['-40.000', '0.000', '12.000']) + vecRow('Rotation (deg)', ['0.0', '0.0', '0.0']) + vecRow('Half Extents (m)', ['3.000', '3.000', '2.000']) + (name.startsWith('Spawn')
         ? numRow('Yaw Jitter', 15, { min: 0, max: 180, smin: 0, smax: 180, unit: 'deg' }) + numRow('Start Speed', 12, { min: 0, max: 500, unit: 'm/s' }) + numRow('Fall Speed', 0, { min: 0, max: 500, unit: 'm/s' }) + numRow('Tilt Jitter', 0, { min: 0, max: 180, smin: 0, smax: 90, unit: 'deg' })
         : name.startsWith('Goal') ? selRow('Reached By', ['Robot', 'Objects']) + numRow('Max Speed', 0, { min: 0, max: 500, unit: 'm/s' }) + numRow('Max Tilt', 0, { min: 0, max: 180, smin: 0, smax: 90, unit: 'deg' }) + numRow('Stay For', 0, { min: 0, max: 60, unit: 's' }) +
           '<div class="hint">The robot has to touch it, this slow and this upright. 0 = does not matter.</div>' : '')) + DELETE_BTN;

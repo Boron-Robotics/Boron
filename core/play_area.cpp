@@ -28,7 +28,10 @@ Box PlayArea(const ProjectData& p) {
     for (const auto& o : p.obstacles) {
         if (const auto bounds = BoundsOf(p, o.id)) Add(box, bounds->lo, bounds->hi);
     }
-    for (const auto& t : p.triggers) Add(box, t.pos - t.half_extents, t.pos + t.half_extents);
+    for (const auto& t : p.triggers) {
+        const Box zone = BoundsOf(p, t);
+        Add(box, zone.lo, zone.hi);
+    }
     const Vec3 start = SpawnPose(p).pos;
     Add(box, start, start);
 

@@ -70,6 +70,21 @@ TEST_CASE("The way to the goal goes around fixed objects") {
         kill.half_extents = {0.2f, 3, 0.5f};
         p.triggers.push_back(kill);
         CHECK(Way(p) > 10.3f);
+        p.triggers.back().rot_deg = {0, 0, 90};  // along the way now, and only as wide as it is thick
+        CHECK(Way(p, {-5, 1.5f, 0}) < 9.5f);
+        p.triggers.back().rot_deg = {90, 0, 0};  // stands up, and is 1 m wide
+        CHECK(Way(p) < 10);
+    }
+    SUBCASE("A turned goal begins where its edge is") {
+        p.obstacles.clear();
+        p.triggers[1].half_extents = {0.5f, 3, 0.5f};
+        CHECK(Way(p) == Approx(9.5).epsilon(0.05));
+        p.triggers[1].rot_deg = {0, 0, 90};
+        CHECK(Way(p) == Approx(7).epsilon(0.05));
+        p.triggers[1].rot_deg = {0, 0, 45};
+        // Its nearest corner. The robot is as far along the goal's length as across it.
+        const float each = 10 / std::sqrt(2.0f);
+        CHECK(Way(p) == Approx(std::hypot(each - 0.5f, each - 3)).epsilon(0.05));
     }
     SUBCASE("A gap counts only when the robot fits through") {
         Obstacle second = p.obstacles[0];

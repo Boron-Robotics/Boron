@@ -69,7 +69,7 @@ ScenePoses EditPoses(const core::ProjectData& p) {
     ScenePoses out;
     for (const auto& part : p.parts) out.parts.push_back(*core::EntityFrame(p, part.id));
     for (const auto& o : p.obstacles) out.obstacles.push_back(*core::EntityFrame(p, o.id));
-    for (const auto& t : p.triggers) out.triggers.push_back(core::EntityFrame(p, t.id)->pos);
+    for (const auto& t : p.triggers) out.triggers.push_back(*core::EntityFrame(p, t.id));
     return out;
 }
 
@@ -221,10 +221,14 @@ void Viewport::DrawScene(const core::ProjectData& p, const ScenePoses& poses, co
     }
     for (size_t i = 0; i < p.triggers.size() && i < poses.triggers.size(); ++i) {
         const auto& t = p.triggers[i];
-        const glm::mat4 m = glm::translate(glm::mat4(1.0f), ToGlm(poses.triggers[i]));
+        const glm::mat4 m = ToGlm(poses.triggers[i]);
         const ImVec4 tint = LookOf(t.kind).color;
         renderer_.Translucent(box_, ScaleBy(m, ToGlm(t.half_extents)), Rgba(tint, 0.14f));
         WireBox(m, t.half_extents, selected(t.id) ? highlight : Rgba(tint, 0.9f), selected(t.id));
+        if (t.kind == core::TriggerKind::SpawnPoint && selected(t.id)) {  // where the robot looks when it starts
+            const glm::vec3 from = ToGlm(poses.triggers[i].pos), ahead = ToGlm(poses.triggers[i].rot * (core::MatFromEulerDeg(p.robot_pose.rot_deg) * core::Vec3{1, 0, 0}));
+            OurPen().Arrow(from, from + ahead * std::max(0.5f, 2 * core::Length(t.half_extents)), Rgba(tk::TextPrimary));
+        }
     }
 
     for (const auto& id : selection) {
@@ -479,7 +483,7 @@ std::string Viewport::Pick(const core::ProjectData& p, const ScenePoses& poses, 
     // Trigger volumes are see-through, so they only win when nothing solid is under the cursor.
     for (size_t i = 0; i < p.triggers.size(); ++i) {
         const auto& t = p.triggers[i];
-        test(t.id, core::ProxyShape::Box, t.half_extents, glm::translate(glm::mat4(1.0f), ToGlm(poses.triggers[i])));
+        test(t.id, core::ProxyShape::Box, t.half_extents, ToGlm(poses.triggers[i]));
     }
     return best;
 }
@@ -518,7 +522,7 @@ OrbitCamera Viewport::FocusOnOne(const core::ProjectData& p, const ScenePoses& p
         if (o.id == id) return look(FromGlm(glm::vec3(ShapeModel(o, poses.obstacles[i])[3])), core::Length(ScaledExtents(o.half_extents, o.transform.scale)));
     }
     for (size_t i = 0; i < p.triggers.size(); ++i) {
-        if (p.triggers[i].id == id) return look(poses.triggers[i], core::Length(p.triggers[i].half_extents));
+        if (p.triggers[i].id == id) return look(poses.triggers[i].pos, core::Length(p.triggers[i].half_extents));
     }
     for (const auto& m : MountsOf(p, poses.parts)) if (m.id == id) return look(m.pose.pos, 5 * MountSize(p, poses.parts), 0.05f);
     if (const auto ref = core::FindEntity(p, id); ref && (ref->kind == core::EntityKind::Container || ref->kind == core::EntityKind::Robot)) {
@@ -619,7 +623,6 @@ bool Viewport::HandleGizmo(Editor& ed) {
     if (ref->kind == core::EntityKind::Obstacle) scales(p.obstacles[ref->index]);
     if (ref->kind == core::EntityKind::Part) scales(p.parts[ref->index]);
     if (ed.tool == EditTool::Scale && !scale) return false;
-    if (ed.tool == EditTool::Rotate && ref->kind == core::EntityKind::Trigger) return false;
 
     const bool scaling = ed.tool == EditTool::Scale;
     glm::mat4 m = ToGlm(*frame);

@@ -155,7 +155,7 @@ void StartOnSurface(core::ProjectData& p, const std::string& sensor_id) {
     PutOnSurface(p, sensor_id, nullptr);
 }
 
-std::optional<core::Vec3> TargetPlace(const core::ProjectData& p, const core::SensorMount& s, std::span<const core::Rigid> obstacles, std::span<const core::Vec3> triggers, const core::Vec3& from) {
+std::optional<core::Vec3> TargetPlace(const core::ProjectData& p, const core::SensorMount& s, std::span<const core::Rigid> obstacles, std::span<const core::Rigid> triggers, const core::Vec3& from) {
     const auto middle_of = [&](size_t i) {
         const auto& o = p.obstacles[i];
         core::Vec3 middle = o.proxy_center;
@@ -174,13 +174,13 @@ std::optional<core::Vec3> TargetPlace(const core::ProjectData& p, const core::Se
     const auto target = core::TargetOf(p, s);
     if (!target) return std::nullopt;
     const size_t i = target->index;
-    if (target->kind == core::EntityKind::Trigger) return i < triggers.size() ? std::optional(triggers[i]) : std::nullopt;
+    if (target->kind == core::EntityKind::Trigger) return i < triggers.size() ? std::optional(triggers[i].pos) : std::nullopt;
     if (i >= obstacles.size()) return std::nullopt;
     return middle_of(i);
 }
 
 core::SensorReading LookAround(const core::ProjectData& p, std::span<const core::Rigid> parts, std::span<const core::Rigid> obstacles,
-                               std::span<const core::Vec3> triggers, const Mount& sensor) {
+                               std::span<const core::Rigid> triggers, const Mount& sensor) {
     core::SensorMount s = p.sensors[sensor.index];
     if (core::SpecOf(s.kind).follows) return core::TrackerReading(s, sensor.pose, TargetPlace(p, s, obstacles, triggers, sensor.pose.pos));
     s.num_rays = std::min(s.num_rays, core::SpecOf(s.kind).is_grid ? kEditGridSide : kEditRays);
@@ -209,7 +209,7 @@ core::SensorReading LookAround(const core::ProjectData& p, std::span<const core:
             if (&p.parts[i] != own) keep(RaycastPart(p, i, parts[i], ray, nullptr).distance);
         }
         for (size_t i = 0; sees(core::kGeomGroupTrigger) && i < p.triggers.size() && i < triggers.size(); ++i) {
-            keep(RaycastShape(core::ProxyShape::Box, p.triggers[i].half_extents, glm::translate(glm::mat4(1.0f), -ToGlm(triggers[i])), ray));
+            keep(RaycastShape(core::ProxyShape::Box, p.triggers[i].half_extents, glm::inverse(ToGlm(triggers[i])), ray));
         }
         r.hit = best >= s.min_range && best >= 0 && best <= s.max_range;
         r.distance = r.hit ? best : s.max_range;

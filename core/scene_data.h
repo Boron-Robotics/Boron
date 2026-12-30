@@ -90,6 +90,7 @@ struct TriggerVolume {
     std::string name;
     TriggerKind kind = TriggerKind::SpawnPoint;
     Vec3 pos = {0.0f, 0.0f, 1.0f};
+    Vec3 rot_deg = {0.0f, 0.0f, 0.0f};  // as in Transform; a SpawnPoint turns the robot that starts there along
     Vec3 half_extents = {1.0f, 1.0f, 1.0f};
     float yaw_jitter_deg = 0.0f;   // SpawnPoint only
     float initial_speed = 0.0f;    // SpawnPoint only: forward speed at reset (m/s)

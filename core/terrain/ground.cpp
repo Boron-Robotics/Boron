@@ -108,8 +108,7 @@ Standing::Standing(const ProjectData& p, Floating floating) {
     for (const auto& o : p.obstacles) if (!on_object(o.id)) if (const auto box = BoundsOf(p, o.id, parts, obstacles)) add(o.id, *box, o.mass > 0);
     for (const auto& t : p.triggers) {
         if (on_object(t.id)) continue;
-        const Vec3 at = EntityFrame(p, t.id)->pos;
-        add(t.id, {at - t.half_extents, at + t.half_extents}, false);
+        add(t.id, BoundsOf(p, t), false);
     }
     if (const auto box = BoundsOf(p, kRobotId, parts, obstacles)) add(kRobotId, *box, true);
 }

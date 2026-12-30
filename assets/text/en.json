@@ -421,7 +421,6 @@
       "place_what": "Say at least one of `position`, `rotation`, `along`, `turn` and `tilt`.",
       "use_rotation": "{name} does not point anywhere. Use `rotation`.",
       "use_along": "{name} points somewhere instead of being turned. Use `along`, or `turn` and `tilt`.",
-      "never_turns": "{name} cannot be turned.",
       "along_or_angles": "Use either `along`, or `turn` and `tilt`.",
       "angle_limits": "`turn` goes from -180 to 180, and `tilt` from -90 to 90.",
       "placed": "Placed {name}",

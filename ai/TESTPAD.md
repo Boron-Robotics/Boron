@@ -104,6 +104,7 @@ quit
 | 3.37 | C | Open a project from before 2026-12-30, select a sensor, `Make Realistic`, then `Ctrl+Z` | It says that its readings are perfect. The button adds errors and keeps `Max Range`, `Update Rate` and `Rays`; undo takes them back |
 | 3.38 | C | Add an `Accelerometer`, let the robot stand in Preview, then select it | About 9.8 m/s2, nearly all of it `Up`, shaking a little |
 | 3.39 | C | A wall in front of a `Sonar`: turn it by 45 degrees; then `Finish` `Glass` in front of an `Altimeter` that looks ahead | The sonar loses it; the laser looks through |
+| 3.40 | C | Select a `Spawn Point`, `E`, drag the blue ring, then Preview. Type a `Rotation (deg)` for a `Goal Zone`, then `Ctrl+Z` | The box and its white arrow turn, and the robot starts in the direction of the arrow. The goal turns and goes back |
 
 ### Every setting of motors and sensors
 Do these with **every** starter: `Aerial RC Flight`, `Ground Rover Maze`, `Rocket Landing`, `Walking Duck` and `Robot Arm`. Click each motor and sensor in the Hierarchy and read its card in the Inspector. Write down every value that looks wrong, also when nothing is broken yet.
@@ -267,6 +268,7 @@ Newest first. Keep the last ten.
 
 | Date | System | Round | Result |
 | :--- | :--- | :--- | :--- |
+| 2026-12-31 | macOS 27 | 3.40 | Passed with the plane |
 | 2026-12-31 | macOS 27 | 5.11 | Passed, in part, with the plane in Preview, the Inspector and `Project Settings`. The tooltip was not hovered |
 | 2026-12-30 | macOS 27 | 6.20 | Passed, in part, with the plane and engines that only wander (nothing learned): 4 and 8 views, each with its own wind and gust, and no pill without wind. `Hold` was not clicked |
 | 2026-12-30 | macOS 27 | 6.19 | Passed, in part: with a copy of a real old rover training at the place of a new plane project. `Train` showed the rover before the fix and is empty after it. The project was not deleted and made by clicking |
@@ -276,4 +278,3 @@ Newest first. Keep the last ten.
 | 2026-12-30 | macOS 27 | 3.34 | Passed, with a copy of a brain the user had trained with the same poles and another start and goal: 70 of 100 flights reached the goal (`Success Test`). About 2,300 pictures of its flights, none dark. The project was made without the dialog; nothing was trained |
 | 2026-12-30 | macOS 27 | 3.33 | Passed, in part: a tree of the plane project was made flat and opened again with one drag of the red handle, then widened with the green one. The box was not tried in the app (covered by automatic tests) |
 | 2026-12-29 | macOS 27 | 11.18 | Passed, in part, by the user with the real Antigravity in the plane project: 14 trees made taller, added and spread out, each change a row. The questions of the test were not asked. Claude and other apps are open |
-| 2026-12-29 | macOS 27 | 11.16, 11.17 | Passed, with a pretend app and the real `boron_mcp`: answers in about 8 ms, also while hidden. The older `Undo` was seen switched off, not clicked. 11.18 and 11.19 need real apps: not run |

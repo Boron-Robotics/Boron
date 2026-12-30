@@ -74,17 +74,19 @@ std::string MakeUniqueName(const ProjectData& p, std::string_view base);
 Rigid PartInRoot(const ProjectData& p, const RobotPart& part);
 
 // Where the robot starts an episode: at the first spawn point, or 1 m above the origin, turned the way it
-// was built.
+// was built, and with the spawn point.
 Rigid SpawnPose(const ProjectData& p);  // of the first spawn point
 Rigid SpawnPose(const ProjectData& p, const TriggerVolume& spawn);
 
-// World pose of an entity. An engine's local +X is its axis; triggers never rotate.
+// World pose of an entity. An engine's local +X is its axis.
 std::optional<Rigid> EntityFrame(const ProjectData& p, std::string_view id);
 void SetEntityFrame(ProjectData& p, std::string_view id, const Rigid& world);
 
 struct Box {
     Vec3 lo, hi;
 };
+// World box around a trigger.
+Box BoundsOf(const ProjectData& p, const TriggerVolume& t);
 // World box around the objects or parts at and below `id`. Nothing when there are none.
 std::optional<Box> BoundsOf(const ProjectData& p, std::string_view id);
 // The same with every part and object where these world poses say, in the order of the project's lists.

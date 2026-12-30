@@ -106,7 +106,9 @@ struct Simulation::State {
         const Vec3 at = MiddleOf(obstacle);
         for (size_t g = 0; g < goals.size(); ++g) {
             if (!goals[g]->for_objects) continue;
-            const Vec3 away = at - ToVec(data->geom_xpos + 3 * goal_geoms[g]);
+            const Vec3 from = at - ToVec(data->geom_xpos + 3 * goal_geoms[g]);
+            const mjtNum* turn = data->geom_xmat + 9 * goal_geoms[g];
+            const Vec3 away = Transposed(Mat3{ToVec(turn), ToVec(turn + 3), ToVec(turn + 6)}) * from;
             bool in = true;
             for (size_t k = 0; k < 3; ++k) in = in && std::abs(away[k]) <= std::abs(goals[g]->half_extents[k]);
             if (in) return g;
@@ -258,7 +260,7 @@ std::unique_ptr<Simulation> Simulation::Create(std::shared_ptr<const PreparedSce
     sim->Reset();
     for (size_t i = 0; i < p.obstacles.size(); ++i) s.start_heights.push_back(s.MiddleOf(i)[2]);
     if (robot >= 0) {
-        s.up = Transposed(BodyPose(s.data.get(), robot).rot) * Vec3{0, 0, 1};
+        s.up = Transposed(MatFromEulerDeg(p.robot_pose.rot_deg)) * Vec3{0, 0, 1};  // as it was built: it may start leaning
         const Vec3 at = ToVec(s.data->xpos + 3 * robot);
         for (const int g : s.robot_geoms) s.robot_size = std::max(s.robot_size, 2 * (Length(ToVec(s.data->geom_xpos + 3 * g) - at) + static_cast<float>(m->geom_rbound[g])));
     }
@@ -330,7 +332,9 @@ void Simulation::ScatterStart() {
     if (robot >= 0 && !p.robot_fixed && !spawns.empty()) {
         const TriggerVolume& spawn = *spawns[spawns.size() > 1 ? s_->random() % spawns.size() : 0];
         Rigid start = SpawnPose(p, spawn);
-        for (size_t i = 0; i < 3; ++i) start.pos[i] += spread(std::abs(spawn.half_extents[i]));
+        Vec3 aside{};
+        for (size_t i = 0; i < 3; ++i) aside[i] = spread(std::abs(spawn.half_extents[i]));
+        start.pos = start.pos + EntityFrame(p, spawn.id)->rot * aside;
         start.rot = MatFromEulerDeg({0, 0, spread(spawn.yaw_jitter_deg)}) * start.rot;
         const Vec3 speed = StartVelocity(spawn, start.rot);
         if (spawn.tilt_jitter_deg > 0) {

@@ -44,12 +44,12 @@ bool PutOnSurface(core::ProjectData& p, const std::string& id, ModelCache* model
 void StartOnSurface(core::ProjectData& p, const std::string& sensor_id);
 
 // Where an ObjectTracker's target is while nothing runs. `from` is where the sensor is.
-std::optional<core::Vec3> TargetPlace(const core::ProjectData& p, const core::SensorMount& s, std::span<const core::Rigid> obstacles, std::span<const core::Vec3> triggers,
+std::optional<core::Vec3> TargetPlace(const core::ProjectData& p, const core::SensorMount& s, std::span<const core::Rigid> obstacles, std::span<const core::Rigid> triggers,
                                       const core::Vec3& from);
 // What a sensor sees while nothing runs, against the same shapes as in the physics. At most kEditRays rays.
 inline constexpr uint32_t kEditRays = 128, kEditGridSide = 8;
 core::SensorReading LookAround(const core::ProjectData& p, std::span<const core::Rigid> parts, std::span<const core::Rigid> obstacles,
-                               std::span<const core::Vec3> triggers, const Mount& sensor);
+                               std::span<const core::Rigid> triggers, const Mount& sensor);
 
 // Likely mistakes in placing them, by id.
 std::map<std::string, std::string> MountProblems(const core::ProjectData& p, std::span<const core::Rigid> parts, ModelCache* models);

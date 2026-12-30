@@ -94,6 +94,13 @@ Vec3& PositionOf(core::ProjectData& p, std::string_view id) {
     return ref->kind == EntityKind::Engine ? p.engines[ref->index].pos : p.sensors[ref->index].pos;
 }
 
+// Nothing for engines and sensors, which are pointed along a direction.
+Vec3* RotationOf(core::ProjectData& p, std::string_view id) {
+    if (auto* t = TransformOf(p, id)) return &t->rot_deg;
+    const auto ref = core::FindEntity(p, id);
+    return ref->kind == EntityKind::Trigger ? &p.triggers[ref->index].rot_deg : nullptr;
+}
+
 bool IsMount(const core::ProjectData& p, std::string_view id) { return core::FindEntity(p, id)->kind >= EntityKind::Engine; }
 
 const std::array<const char*, 6>& Directions() {
@@ -104,7 +111,7 @@ std::vector<std::string> DirectionNames() { return {Directions().begin(), Direct
 
 std::string PlaceText(core::ProjectData& p, std::string_view id) {
     std::string out = "- " + std::string(Word("field.position")) + ": " + core::PointText(PositionOf(p, id)) + " m";
-    if (const auto* t = TransformOf(p, id)) out += "\n- " + std::string(Word("field.rotation")) + ": " + core::PointText(t->rot_deg) + " deg";
+    if (const auto* turned = RotationOf(p, id)) out += "\n- " + std::string(Word("field.rotation")) + ": " + core::PointText(*turned) + " deg";
     if (IsMount(p, id)) {
         const auto angles = core::AnglesOf(p, id);
         const auto along = core::DirectionOf(p, id);
@@ -239,12 +246,10 @@ ToolResult Place(const Workplace& at, const Inputs& in) {
     if (!in.Has("position") && !in.Has("rotation") && !in.Has("along") && !angles) return Failed(Word("ai_tool.scene.place_what"));
     if ((in.Has("along") || angles) && !IsMount(p, item.id)) return Failed(Say("ai_tool.scene.use_rotation", {{"name", name}}));
     if (in.Has("along") && angles) return Failed(Word("ai_tool.scene.along_or_angles"));
-    auto* transform = TransformOf(p, item.id);
-    if (in.Has("rotation") && !transform) {
-        return Failed(IsMount(p, item.id) ? Say("ai_tool.scene.use_along", {{"name", name}}) : Say("ai_tool.scene.never_turns", {{"name", name}}));
-    }
+    Vec3* rotation = RotationOf(p, item.id);
+    if (in.Has("rotation") && !rotation) return Failed(Say("ai_tool.scene.use_along", {{"name", name}}));
     if (const auto to = in.Point("position")) PositionOf(p, item.id) = *to;
-    if (const auto to = in.Point("rotation")) transform->rot_deg = *to;
+    if (const auto to = in.Point("rotation")) *rotation = *to;
     if (in.Has("along")) {
         const auto names = DirectionNames();
         core::PointAlong(p, item.id, core::VectorOf(static_cast<core::Direction>(std::find(names.begin(), names.end(), in.Text("along")) - names.begin())));

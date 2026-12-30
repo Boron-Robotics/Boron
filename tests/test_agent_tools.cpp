@@ -94,7 +94,8 @@ TEST_CASE("Things can be moved, placed and turned") {
     CHECK(FindPart(s.p, s.leg)->transform.rot_deg == Vec3{0, 45, 0});
     CHECK(s.Refuse("scene.place", {{"item", "Jet"}, {"rotation", {0, 45, 0}}}) != "");
     CHECK(s.Refuse("scene.place", {{"item", "Body"}, {"along", "up"}}) != "");
-    CHECK(s.Refuse("scene.place", {{"item", "Goal"}, {"rotation", {0, 45, 0}}}) == "Goal cannot be turned.");
+    s.Do("scene.place", {{"item", "Goal"}, {"rotation", {0, 0, 45}}});
+    CHECK(std::any_of(s.p.triggers.begin(), s.p.triggers.end(), [](const auto& t) { return t.name == "Goal" && t.rot_deg == Vec3{0, 0, 45}; }));
     CHECK(s.Refuse("scene.place", {{"item", "Jet"}, {"tilt", 91}}) != "");
     CHECK(s.Refuse("scene.place", {{"item", "Jet"}, {"tilt", 1}, {"along", "up"}}) != "");
     CHECK(s.Refuse("scene.place", {{"item", "Jet"}}) != "");
