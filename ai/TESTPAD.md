@@ -97,6 +97,7 @@ quit
 | 3.30 | C | Drive over a stamp and a ramp in Preview with the rover | The wheels follow the ground that is shown |
 | 3.31 Q | C | `Terrains` folder: double-click all six, `Ctrl+Z` after each; then one with the buttons in the Inspector of `Terrain` | The ground gets its shape and colors, start, goal and walls stand on level ground, and one Undo brings the old ground back |
 | 3.32 | C | New project from every starter, zoom out, then Preview | Plane in a mountain valley, rover yard among rocks, pad between dunes, duck lanes in a meadow, arm on a flat floor. Nothing is buried or floats |
+| 3.33 | C | Tree or cylinder: `R`, drag the red handle to its middle until it is flat, let go, drag the red one out again, then the green one. The same with one side of a box | It opens again within one or two drags. A round shape stays round with either handle, and its outline fits it |
 
 ### Every setting of motors and sensors
 Do these with **every** starter: `Aerial RC Flight`, `Ground Rover Maze`, `Rocket Landing`, `Walking Duck` and `Robot Arm`. Click each motor and sensor in the Hierarchy and read its card in the Inspector. Write down every value that looks wrong, also when nothing is broken yet.
@@ -256,6 +257,7 @@ Newest first. Keep the last ten.
 
 | Date | System | Round | Result |
 | :--- | :--- | :--- | :--- |
+| 2026-12-30 | macOS 27 | 3.33 | Passed, in part: a tree of the plane project was made flat and opened again with one drag of the red handle, then widened with the green one. The box was not tried in the app (covered by automatic tests) |
 | 2026-12-29 | macOS 27 | 11.18 | Passed, in part, by the user with the real Antigravity in the plane project: 14 trees made taller, added and spread out, each change a row. The questions of the test were not asked. Claude and other apps are open |
 | 2026-12-29 | macOS 27 | 11.16, 11.17 | Passed, with a pretend app and the real `boron_mcp`: answers in about 8 ms, also while hidden. The older `Undo` was seen switched off, not clicked. 11.18 and 11.19 need real apps: not run |
 | 2026-12-29 | macOS 27 | 11.11, 11.1 | Passed, in part, with a pretend Claude on this computer: the wrong and the right key in two separate runs. The answer changed an engine and added a sensor. Its `Undo` was not clicked (covered by automatic tests). 11.12 to 11.14 need real keys: not run, for any provider |
@@ -265,4 +267,3 @@ Newest first. Keep the last ten.
 | 2026-12-28 | macOS 27 | 3.26 to 3.29 | Passed, in part: `Smooth` and `Flatten`, `Turn`, `Detail` 0.05 and opening again were not clicked through (covered by automatic tests, except `Turn`). 3.30 is open |
 | 2026-12-28 | macOS 27 | 1.6, 5.6 to 5.8 | Passed, in part, with the 3D models: projects opened, not made by clicking; Preview without moving a motor. `Train` lists no problems for the three. Nothing was trained |
 | 2026-12-28 | macOS 27 | 2.8 | Passed |
-| 2026-12-27 | macOS 27 | 1.7, 3.15 | Passed |

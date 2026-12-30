@@ -3,6 +3,7 @@
 #include "core/components/shapes.h"
 #include "core/graph.h"
 #include "core/placing.h"
+#include "core/scaling.h"
 #include "core/text.h"
 #include "studio/components/assets.h"
 #include "studio/components/engine_looks.h"
@@ -194,7 +195,7 @@ void Viewport::DrawScene(const core::ProjectData& p, const ScenePoses& poses, co
         } else if (!DrawModel(p, o.glb_relpath, o.glb_node, MeshModel(o, poses.obstacles[i]))) {
             DrawShape(o.shape, half, m, kMissingModel);
         }
-        if (selected(o.id)) WireBox(m, half, highlight, true);
+        if (selected(o.id)) WireBox(m, o.glb_relpath.empty() ? core::HalfBoxOf(o.shape, half) : half, highlight, true);
     }
     for (size_t i = 0; i < p.parts.size() && i < poses.parts.size(); ++i) {
         const auto& part = p.parts[i];
@@ -216,7 +217,7 @@ void Viewport::DrawScene(const core::ProjectData& p, const ScenePoses& poses, co
                 renderer_.Line(glm::vec3(m * start), glm::vec3(m * end), Rgba(tk::Success), true);
             }
         }
-        if (selected(part.id)) WireBox(m, half, highlight, true);
+        if (selected(part.id)) WireBox(m, part.glb_relpath.empty() ? core::HalfBoxOf(part.shape, half) : half, highlight, true);
     }
     for (size_t i = 0; i < p.triggers.size() && i < poses.triggers.size(); ++i) {
         const auto& t = p.triggers[i];
@@ -607,21 +608,26 @@ bool Viewport::HandleGizmo(Editor& ed) {
     if (!ref || !frame) return false;
 
     core::Vec3* scale = nullptr;
+    core::Vec3 half = {1, 1, 1};
+    std::optional<core::ProxyShape> drawn_as;
+    const auto scales = [&](auto& e) {
+        scale = &e.transform.scale;
+        half = e.half_extents;
+        if (e.glb_relpath.empty()) drawn_as = e.shape;
+    };
     if (ref->kind == core::EntityKind::Trigger) scale = &p.triggers[ref->index].half_extents;
-    if (ref->kind == core::EntityKind::Obstacle) scale = &p.obstacles[ref->index].transform.scale;
-    if (ref->kind == core::EntityKind::Part) scale = &p.parts[ref->index].transform.scale;
+    if (ref->kind == core::EntityKind::Obstacle) scales(p.obstacles[ref->index]);
+    if (ref->kind == core::EntityKind::Part) scales(p.parts[ref->index]);
     if (ed.tool == EditTool::Scale && !scale) return false;
     if (ed.tool == EditTool::Rotate && ref->kind == core::EntityKind::Trigger) return false;
 
     const bool scaling = ed.tool == EditTool::Scale;
     glm::mat4 m = ToGlm(*frame);
-    if (scaling) m = ScaleBy(m, glm::abs(ToGlm(*scale)));
+    if (scaling && !ImGuizmo::IsUsing()) scale_start_ = *scale;
     if (Manipulate(ed.tool, m)) {
         if (scaling) {
-            for (int i = 0; i < 3; ++i) {
-                float& s = (*scale)[static_cast<size_t>(i)];
-                s = std::copysign(std::max(glm::length(glm::vec3(m[i])), 1e-4f), s);
-            }
+            const core::Vec3 drag = {glm::length(glm::vec3(m[0])), glm::length(glm::vec3(m[1])), glm::length(glm::vec3(m[2]))};
+            *scale = core::DraggedScale(scale_start_, half, drag, drawn_as);
         } else {
             core::Rigid world = RigidFromGlm(m);
             if (ed.tool == EditTool::Move) world.rot = frame->rot;

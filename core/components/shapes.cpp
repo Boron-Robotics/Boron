@@ -17,6 +17,7 @@ constexpr ShapeSpec kBox = {
     .new_name = "Box",
     .name = "shape.box",
     .half_extents = {1, 1, 1},
+    .round = 0,
     .half_box = [](const Vec3& half) { return half; },
     .distance = [](const Vec3& half, const Vec3& at) { return std::hypot(Beyond(at[0], half[0]), Beyond(at[1], half[1]), Beyond(at[2], half[2])); },
 };
@@ -27,6 +28,7 @@ constexpr ShapeSpec kSphere = {
     .new_name = "Sphere",
     .name = "shape.sphere",
     .half_extents = {1, 1, 1},
+    .round = 3,
     .half_box = [](const Vec3& half) { return Vec3{half[0], half[0], half[0]}; },
     .distance = [](const Vec3& half, const Vec3& at) { return std::max(0.0f, Length(at) - half[0]); },
 };
@@ -37,6 +39,7 @@ constexpr ShapeSpec kCapsule = {
     .new_name = "Capsule",
     .name = "shape.capsule",
     .half_extents = {0.4f, 0.4f, 1.5f},
+    .round = 2,
     .half_box = [](const Vec3& half) { return Vec3{half[0], half[0], half[2] + half[0]}; },
     .distance = [](const Vec3& half, const Vec3& at) { return std::max(0.0f, std::hypot(at[0], at[1], Beyond(at[2], half[2])) - half[0]); },
 };
@@ -47,6 +50,7 @@ constexpr ShapeSpec kCylinder = {
     .new_name = "Tree",
     .name = "shape.cylinder",
     .half_extents = {0.4f, 0.4f, 3.0f},
+    .round = 2,
     .half_box = [](const Vec3& half) { return Vec3{half[0], half[0], half[2]}; },
     .distance = [](const Vec3& half, const Vec3& at) { return std::hypot(Beyond(std::hypot(at[0], at[1]), half[0]), Beyond(at[2], half[2])); },
 };

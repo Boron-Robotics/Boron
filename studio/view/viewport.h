@@ -148,6 +148,7 @@ private:
         core::Rigid world;
         core::Vec3 scale;
     };
+    core::Vec3 scale_start_{1, 1, 1};      // of the one thing that is selected, before its handles were dragged
     std::vector<GroupStart> group_start_;  // what is selected, before the handles were dragged
     glm::mat4 group_from_{1.0f}, group_to_{1.0f};
 

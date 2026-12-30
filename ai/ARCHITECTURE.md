@@ -68,6 +68,7 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   ├── scene_data.h              # Authoritative 1-scene structs (terrain, props, triggers, parts, aero, engines, sensors, blueprint, sim/train settings)
 │   ├── scene_compiler.h          # Studio Scene -> MuJoCo mjSpec -> mjModel (mjsSite mounts, part CoM/inertia, geomgroup masks)
 │   ├── air.h                     # Air density, gusts, lift and drag of wings, drag of everything else that moves
+│   ├── scaling.h                # What dragging a scale handle does: flat things open again, round ones stay round
 │   ├── placing.h                # Where engines and sensors point, putting them on a surface, and what an engine moves
 │   ├── simulation.h              # One running copy of a scene: stepping, engine commands (saturation & lag), sensor readings via mj_multiRay
 │   ├── way_map.h                 # WayMap: how far it is to the goal around fixed objects, for the Progress reward

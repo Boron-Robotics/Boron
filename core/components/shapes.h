@@ -14,6 +14,7 @@ struct ShapeSpec {
     const char* new_name;  // of a new object
     const char* name;      // the key of its text, "Capsule"
     Vec3 half_extents;     // of a new object, see Obstacle::half_extents
+    int round;             // how many of its sizes, from X on, are its radius: 0, 2 or 3. Only the first of them counts
     // Of the box around it, for these half extents.
     Vec3 (*half_box)(const Vec3& half);
     // How far a point is from its outside, 0 inside. The point is seen from its middle.

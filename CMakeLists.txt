@@ -387,6 +387,7 @@ add_library(boron_core STATIC
     core/scene_json.cpp
     core/scene_ops.cpp
     core/placing.cpp
+    core/scaling.cpp
     core/graph.cpp
     core/engine_control.cpp
     core/training_text.cpp
@@ -843,6 +844,7 @@ if(BUILD_TESTING)
         tests/test_hidden.cpp
         tests/test_particles.cpp
         tests/test_placing.cpp
+        tests/test_scaling.cpp
         tests/test_graph.cpp
         tests/test_physics.cpp
         tests/test_training.cpp
