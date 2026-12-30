@@ -234,7 +234,7 @@ TEST_CASE("The hierarchy survives save, export and import, and joins another pro
     REQUIRE(studio::CreateNewProjectOnDisk(tmp.path / "b", "B", core::ProjectTemplateKind::GroundRoverMaze, 4, other, err));
     for (int i = 0; i < 3; ++i) core::AddContainer(other, other.parts.front().id);
     REQUIRE_MESSAGE(studio::ImportEnvironmentFrom(p.project_dir, other, err), err);
-    CHECK(other.containers.size() == 6);  // the three, and those of the plane's trees
+    CHECK(other.containers.size() == 6);  // the three, and those of the plane's poles
     const auto grove_b = core::ParentOf(other, tree);
     CHECK(!core::InRobot(other, grove_b));
     CHECK(!core::ParentOf(other, grove_b).empty());

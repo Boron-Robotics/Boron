@@ -244,6 +244,8 @@ TEST_CASE("The brain feels the wind") {
 
 TEST_CASE("The starter plane flies on its wings and falls without them") {
     ProjectData p = Plane();
+    p.obstacles.clear();
+    p.triggers[0].pos = {-40, 0, 12};
     const auto fly = [&](float elevator, float thrust = 40) {
         auto sim = Run(p);
         sim->SetCommand(0, thrust);

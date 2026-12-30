@@ -41,6 +41,12 @@ void Fill(core::ProjectTemplateKind kind, core::ProjectData& p) {
     if (p.has_robot) p.robot_pose.pos = core::SpawnPose(p).pos;
 }
 
+std::vector<std::string> ShownFirst(const core::ProjectData& p) {
+    // The plane is small, what it has to fly through is not.
+    if (p.template_id == "starter_rc_plane" && core::FindEntity(p, "con_poles")) return {"con_poles"};
+    return {};
+}
+
 std::string_view ModelOf(core::ProjectTemplateKind kind) {
     switch (kind) {
         case core::ProjectTemplateKind::RocketLanding: return "rocket.glb";

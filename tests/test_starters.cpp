@@ -89,7 +89,7 @@ TEST_CASE("Every starter has its own terrain, and what stands on it touches it")
         terrains.insert(p.landscape);
         for (const auto& o : p.obstacles) {
             const auto box = BoundsOf(p, o.id);
-            if (!box || !(o.name.starts_with("Wall") || o.name.starts_with("Tree") || o.name.starts_with("Table_Leg") || o.name == "Landing_Pad")) continue;
+            if (!box || !(o.name.starts_with("Wall") || o.name.starts_with("Pole") || o.name.starts_with("Table_Leg") || o.name == "Landing_Pad")) continue;
             CAPTURE(o.name);
             const float ground = TerrainHeightAt(p, 0.5f * (box->lo[0] + box->hi[0]), 0.5f * (box->lo[1] + box->hi[1]));
             CHECK(box->lo[2] <= ground + 0.02f);
@@ -100,6 +100,17 @@ TEST_CASE("Every starter has its own terrain, and what stands on it touches it")
         CHECK(std::abs(TerrainHeightAt(p, start[0], start[1])) < 0.01f);
     }
     CHECK(terrains.size() == 5);
+}
+
+TEST_CASE("What a starter shows first is in it") {
+    const TempFolder dir;
+    ProjectData p = Starter(dir, ProjectTemplateKind::StarterRcPlane);
+    REQUIRE(starter_templates::ShownFirst(p).size() == 1);
+    CHECK(ChildrenOf(p, starter_templates::ShownFirst(p).front()).size() == 18);
+    // Without the poles, as in projects made before there were any, it is the robot.
+    p.containers.clear();
+    CHECK(starter_templates::ShownFirst(p).empty());
+    CHECK(starter_templates::ShownFirst(Starter(dir, ProjectTemplateKind::GroundRoverMaze)).empty());
 }
 
 TEST_CASE("A 3D model fits the parts of its starter") {
@@ -223,6 +234,7 @@ TEST_CASE("The plane stays in the air by itself with a little power") {
     p.sim.base_wind = {0, 0, 0};
     p.sim.wind_gust_amplitude = 0;
     p.triggers[0].yaw_jitter_deg = 0;
+    p.obstacles.clear();
     const auto sim = Run(p, Driver::Hand);
     sim->SetCommand(EngineAt(p, "eng_nose_thruster"), 20);
     const float start = sim->PartPose(0).pos[2];
@@ -235,6 +247,48 @@ TEST_CASE("The plane stays in the air by itself with a little power") {
     MESSAGE("start ", start, " m, lowest ", lowest, " m, end ", sim->PartPose(0).pos[2], " m, ", sim->PartPose(0).pos[0] + 40, " m ahead, upright ", upright);
     CHECK(lowest > start - 5);
     CHECK(upright > 0.5f);
+}
+
+TEST_CASE("The plane can fly through the poles to the goal") {
+    const TempFolder dir;
+    const ProjectData p = Starter(dir, ProjectTemplateKind::StarterRcPlane);
+    const auto sim = Run(p, Driver::Hand);
+    const size_t power = EngineAt(p, "eng_nose_thruster"), aileron = EngineAt(p, "eng_aileron_l"), elevator = EngineAt(p, "eng_elevator");
+    // The middle of the gaps, row by row, in the wind of the starter and from its own starts.
+    const Vec3 way[] = {{-25, 0, 5}, {-12.5f, 3, 5}, {0, 0, 5}, {11.5f, 3, 5}, {23, 0, 5}, {60, 0, 5}};
+    int through = 0;
+    for (uint32_t seed = 1; seed <= 24; ++seed) {
+        sim->Reset(seed);
+        Rigid last = sim->PartPose(0);
+        std::optional<RobotEvent> event;
+        while (sim->Time() < 12 && !(event = sim->Event())) {
+            const Rigid at = sim->PartPose(0);
+            const auto dt = static_cast<float>(sim->TimeStep());
+            const Vec3 moved = at.pos - last.pos;
+            const Mat3 turned = Transposed(last.rot) * at.rot;
+            const float roll_speed = turned[2][1] / dt, pitch_speed = -turned[2][0] / dt;
+            last = at;
+            // A point 11 m ahead on the way.
+            const float ahead = at.pos[0] + 11;
+            float side = way[0][1];
+            for (size_t i = 1; i < std::size(way); ++i) {
+                if (ahead < way[i - 1][0]) break;
+                side = std::lerp(way[i - 1][1], way[i][1], std::clamp((ahead - way[i - 1][0]) / (way[i][0] - way[i - 1][0]), 0.0f, 1.0f));
+            }
+            const float turn = std::atan2(side - at.pos[1], 11.0f) - std::atan2(moved[1], std::max(moved[0], 1e-6f));
+            const float roll = std::atan2(at.rot[2][1], at.rot[2][2]), climb = std::atan2(moved[2], std::max(moved[0], 1e-6f));
+            const float bank = std::clamp(-1.9f * turn, -0.95f, 0.95f);  // to the left is below 0
+            const float up = std::clamp(0.15f * (5 - at.pos[2]), -0.3f, 0.3f) - climb;
+            sim->SetCommand(power, 19);
+            sim->SetCommand(aileron, std::clamp(2 * roll_speed - 45 * (bank - roll), -25.0f, 25.0f));
+            sim->SetCommand(elevator, std::clamp(50 * up + 13 * std::abs(roll) + pitch_speed, -25.0f, 25.0f));
+            REQUIRE(sim->Step());
+        }
+        if (event && event->end == EpisodeEnd::Goal) ++through;
+        else MESSAGE("start ", seed, ": ", event ? EventText(*event) : std::string("still flying"), " at ", sim->PartPose(0).pos[0], " ", sim->PartPose(0).pos[1], " ", sim->PartPose(0).pos[2]);
+    }
+    MESSAGE("reached the goal from ", through, " of 24 starts");
+    CHECK(through >= 22);
 }
 
 namespace {

@@ -1215,7 +1215,7 @@
             <div class="proj-thumb"><svg width="64" height="64" style="color:var(--text-secondary);" role="img" aria-label="Boron"><use href="#boron-logo"/></svg></div>
             <div class="proj-info">
               <div class="proj-name"><span>Aerial RC Flight</span></div>
-              <div class="proj-desc">RC plane flying through a mountain valley</div>
+              <div class="proj-desc">RC plane flying through a field of tall poles</div>
               <div style="display:flex;gap:5px;"><span class="chip">1 Thruster</span><span class="chip">3 Hinges</span><span class="chip chip-blue" style="margin-left:auto;">Starter</span></div>
             </div>
           </div>
@@ -2542,8 +2542,8 @@ function detailsOf(kind, name) {
 // The real tree: engines and sensors sit on the object they are attached to. [key, name, depth, color, kind, icon]
 const TREE = [
   ['env', 'Environment', 0, '#5C768D', 'env', 'world'], ['terrain', 'Terrain', 1, '#384150', 'terrain', 'mountain'], ['spawn', 'Spawn Point A', 1, '#38B6CC', 'trigger', 'map-pin'],
-  ['goal', 'Goal Zone B', 1, '#2EC486', 'trigger', 'target'], ['kill', 'Kill Zone', 1, '#E55353', 'trigger', 'skull'], ['trees', 'Trees', 1, '#F0A830', 'container', 'box-multiple'],
-  ['tree1', 'Tree_1', 2, '#586272', 'object', 'cylinder'], ['tree2', 'Tree_2', 2, '#586272', 'object', 'cylinder'], ['tree3', 'Tree_3', 2, '#586272', 'object', 'hexagon-3d'],
+  ['goal', 'Goal Zone B', 1, '#2EC486', 'trigger', 'target'], ['kill', 'Kill Zone', 1, '#E55353', 'trigger', 'skull'], ['trees', 'Poles', 1, '#F0A830', 'container', 'box-multiple'],
+  ['tree1', 'Pole_1', 2, '#586272', 'object', 'cylinder'], ['tree2', 'Pole_2', 2, '#586272', 'object', 'cylinder'], ['tree3', 'Pole_3', 2, '#586272', 'object', 'cylinder'],
   ['robot', 'Robot RC_Plane_v1', 0, '#55A2F6', 'robot', 'robot'], ['fuselage', 'Fuselage', 1, '#E6EAF0', 'part', 'cube'],
   ['wing_l', 'Wing_L', 2, '#E6EAF0', 'part', 'cube'], ['flap_l', 'Aileron_L_Flap', 3, '#E6EAF0', 'part', 'cube'], ['aileron_l', 'Aileron_L', 4, '#EB824B', 'engine', 'angle'],
   ['wing_r', 'Wing_R', 2, '#E6EAF0', 'part', 'cube'], ['flap_r', 'Aileron_R_Flap', 3, '#E6EAF0', 'part', 'cube'], ['aileron_r', 'Aileron_R', 4, '#EB824B', 'engine', 'angle'],
@@ -2906,8 +2906,8 @@ function drawWorld(ctx, w, h) {
   ctx.beginPath(); ctx.moveTo(0, h * 0.58); ctx.lineTo(w * 0.22 + sx * 0.4, h * 0.38); ctx.lineTo(w * 0.44 + sx * 0.4, h * 0.48); ctx.lineTo(w * 0.68 + sx * 0.4, h * 0.34); ctx.lineTo(w, h * 0.44); ctx.lineTo(w, h * 0.62); ctx.lineTo(0, h * 0.62); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#384150'; ctx.stroke();
   const trees = [[w * 0.30 + sx * 0.6, h * 0.46], [w * 0.44 + sx * 0.6, h * 0.40], [w * 0.60 + sx * 0.6, h * 0.45], [w * 0.52 + sx * 0.6, h * 0.62], [w * 0.70 + sx * 0.6, h * 0.54]];
   trees.forEach(([tx, ty]) => {
-    ctx.fillStyle = '#1B1F27'; ctx.strokeStyle = '#384150'; ctx.fillRect(tx - 6, ty - 28, 12, 34); ctx.strokeRect(tx - 6, ty - 28, 12, 34);
-    ctx.fillStyle = '#232933'; ctx.beginPath(); ctx.ellipse(tx, ty - 28, 6, 2.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#1B1F27'; ctx.strokeStyle = '#384150'; ctx.fillRect(tx - 4, ty - 64, 8, 70); ctx.strokeRect(tx - 4, ty - 64, 8, 70);
+    ctx.fillStyle = '#232933'; ctx.beginPath(); ctx.ellipse(tx, ty - 64, 4, 1.7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   });
   drawBox(ctx, w * 0.18 + sx * 0.7, h * 0.72, 20, 'rgba(56,182,204,0.16)', '#38B6CC', 'Spawn A');
   drawBox(ctx, w * 0.78 + sx * 0.5, h * 0.38, 18, 'rgba(46,196,134,0.18)', '#2EC486', 'Goal B');

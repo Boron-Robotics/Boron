@@ -33,9 +33,9 @@ core::ProjectData MakeProject(const std::filesystem::path& dir) {
     core::ProjectData p;
     std::string err;
     REQUIRE(studio::CreateNewProjectOnDisk(dir, "Test", core::ProjectTemplateKind::StarterRcPlane, 2, p, err));
-    // The tests click on rows and wire the blueprint themselves: five trees in no group, and nothing connected yet.
+    // The tests click on rows and wire the blueprint themselves: five objects in no group, and nothing connected yet.
     p.containers.clear();
-    std::erase_if(p.obstacles, [](const auto& o) { return o.id.starts_with("obs_crown"); });
+    p.obstacles.resize(5);
     for (auto& o : p.obstacles) o.parent_id.clear();
     p.blueprint = {};
     core::SetUpRobotNodes(p);

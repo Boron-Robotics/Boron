@@ -5,6 +5,7 @@
 #include "core/scene_ops.h"
 #include "core/text.h"
 #include "core/training_changes.h"
+#include "starter_templates/starter_templates.h"
 #include "studio/agent/agent_view.h"
 #include "studio/agent/ai_agent.h"
 #include "studio/agent/tool_agent.h"
@@ -56,6 +57,7 @@ StudioWorkspace::StudioWorkspace(
     dock_.Add(ContentPanel(browser_, editor_, [this] { BrowseForModel(window_); }));
     dock_.Add(AiChatPanel(chat_, [this] { return LookAtScreen(editor_, train_.Current()); }, [this] { OpenChat(); }));
     browser_.Refresh(editor_.project);
+    viewport_.StartWith(starter_templates::ShownFirst(editor_.project));
     RestoreView();
     if (const auto missing = MissingModels(editor_.project); !missing.empty()) {
         editor_.toast.Show(Say("workspace.model_missing", {{"file", missing.front()}}), 10.0f);

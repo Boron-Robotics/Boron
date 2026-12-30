@@ -1521,7 +1521,7 @@
   "hub": {
     "template": {
       "plane": "Aerial RC Flight",
-      "plane_about": "RC plane flying through a mountain valley",
+      "plane_about": "RC plane flying through a field of tall poles",
       "rover": "Ground Rover Maze",
       "rover_about": "Two-wheeled rover in a walled maze",
       "rocket": "Rocket Landing",

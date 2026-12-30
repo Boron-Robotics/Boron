@@ -9,30 +9,32 @@ namespace boron::starter_templates {
 
 namespace {
 
-// A trunk of 6 m on the ground, with a crown that belongs to it.
-void AddTree(core::ProjectData& p, const std::string& group, int number, float x, float y) {
-    const std::string n = std::to_string(number);
-    core::Obstacle trunk;
-    trunk.id = "obs_" + n;
-    trunk.name = "Tree_" + n;
-    trunk.parent_id = group;
-    trunk.half_extents = {0.25f, 0.25f, 3.0f};
-    trunk.transform.pos = {x, y, core::TerrainHeightAt(p, x, y) + 2.9f};
-    core::Obstacle crown;
-    crown.id = "obs_crown_" + n;
-    crown.name = "Crown_" + n;
-    crown.parent_id = trunk.id;
-    crown.shape = core::ProxyShape::Sphere;
-    const float radius = number % 2 ? 1.6f : 1.3f;
-    crown.half_extents = {radius, radius, radius};
-    crown.transform.pos = {0, 0, 3.0f};
-    p.obstacles.push_back(std::move(trunk));
-    p.obstacles.push_back(std::move(crown));
+struct Pole {
+    float x, y, radius, height;
+};
+// Rows across the way, each one shifted against the one before, so no wide lane leads straight through.
+constexpr Pole kPoles[] = {
+    {-24, 11.5f, 0.85f, 18},   {-25, 4, 0.8f, 16.4f},    {-25, -4, 0.8f, 16.4f},     {-24, -11.5f, 0.75f, 15},
+    {-13, 8, 0.8f, 16.4f},     {-12, 0, 0.85f, 18},      {-13, -8, 0.8f, 16.4f},
+    {-1, 12.5f, 0.75f, 15},    {0, 4.2f, 0.85f, 18},     {0, -4.2f, 0.85f, 18},      {-1, -12.5f, 0.75f, 15},
+    {11, 8.2f, 0.8f, 16.4f},   {12, 0, 0.85f, 18},       {11, -8.2f, 0.8f, 16.4f},
+    {22, 12, 0.75f, 15},       {23, 4.2f, 0.85f, 18},    {23, -4.2f, 0.8f, 16.4f},   {22, -12, 0.75f, 15},
+};
+
+void AddPole(core::ProjectData& p, const std::string& group, int number, const Pole& pole) {
+    core::Obstacle o;
+    o.id = "obs_" + std::to_string(number);
+    o.name = "Pole_" + std::to_string(number);
+    o.parent_id = group;
+    o.half_extents = {pole.radius, pole.radius, 0.5f * pole.height};
+    // A little below the ground, which is not level.
+    o.transform.pos = {pole.x, pole.y, core::TerrainHeightAt(p, pole.x, pole.y) + 0.5f * pole.height - 0.1f};
+    p.obstacles.push_back(std::move(o));
 }
 
 }  // namespace
 
-// Flies through a mountain valley with trees, from one end to the other.
+// Flies low through a field of tall poles in a mountain valley, from one side to the other.
 void MakeRcPlane(core::ProjectData& p) {
     using core::EngineKind;
     using core::TriggerKind;
@@ -42,11 +44,19 @@ void MakeRcPlane(core::ProjectData& p) {
     p.sim.wind_gust_amplitude = 1.2f;
 
     p.triggers = {
-        MakeTrigger("spawn_a", "Spawn Point A", TriggerKind::SpawnPoint, {-40, 0, 12}, {2, 2, 1}),
-        MakeTrigger("goal_b", "Goal Zone B", TriggerKind::GoalZone, {45, 0, 12}, {6, 6, 6}),
+        MakeTrigger("spawn_a", "Spawn Point A", TriggerKind::SpawnPoint, {-40, 0, 5}, {2, 3, 1}),
+        MakeTrigger("goal_b", "Goal Zone B", TriggerKind::GoalZone, {38, 0, 5}, {2, 5, 3}),
     };
     p.triggers[0].initial_speed = 14.0f;
     p.triggers[0].yaw_jitter_deg = 5.0f;
+
+    // Points for the way around the poles, not straight at them, and more to lose close to one.
+    p.rewards.progress_around = true;
+    p.rewards.goal_bonus = 120;
+    p.rewards.clearance = 0.8f;
+    p.rewards.crash_penalty = 85;
+    p.rewards.touch_penalty = 15;
+    p.trainer.entropy_coef = 0.005f;
 
     const core::Vec3 up = {0, 0, 1};
     p.parts = {
@@ -120,11 +130,9 @@ void MakeRcPlane(core::ProjectData& p) {
     p.sensors = {fan, alt};
 
     core::ApplyLandscape(p, core::LandscapeKind::Mountains);
-    const std::string trees = AddGroup(p, "con_trees", "Trees");
+    const std::string poles = AddGroup(p, "con_poles", "Poles");
     int number = 0;
-    for (const auto& [x, y] : {std::pair{-15.f, 6.f}, {-4.f, -7.f}, {8.f, 4.f}, {18.f, -5.f}, {28.f, 8.f}}) {
-        AddTree(p, trees, ++number, x, y);
-    }
+    for (const Pole& pole : kPoles) AddPole(p, poles, ++number, pole);
 
     WireBrain(p, {
         {core::kRobotId, "goal_dir"}, {core::kRobotId, "goal_dist"}, {"part_fuselage", "velocity"},

@@ -130,11 +130,11 @@ The rocket above and these four come with body, motors, sensors, network and rew
 
 <table>
 <tr>
-<td width="50%"><img src="docs/readme/starter-plane.webp" alt="RC plane flying towards a mountain range"></td>
+<td width="50%"><img src="docs/readme/starter-plane.webp" alt="RC plane in front of a field of tall poles in a mountain valley"></td>
 <td width="50%"><img src="docs/readme/starter-rover.webp" alt="Rover measuring the distance to the walls of its maze"></td>
 </tr>
 <tr>
-<td align="center"><b>RC Plane:</b> fly through a mountain valley, in the wind</td>
+<td align="center"><b>RC Plane:</b> fly between tall poles to the goal, in the wind</td>
 <td align="center"><b>Rover:</b> find the way through a maze among rocks</td>
 </tr>
 <tr>

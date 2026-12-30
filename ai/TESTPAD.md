@@ -96,8 +96,9 @@ quit
 | 3.29 | C | `Map`: `Detail` 0.25 and `Apply Size`, then 0.05; save, close, open again | The shape stays. 0.05 is corrected with a line that explains it. The ground is the same after opening |
 | 3.30 | C | Drive over a stamp and a ramp in Preview with the rover | The wheels follow the ground that is shown |
 | 3.31 Q | C | `Terrains` folder: double-click all six, `Ctrl+Z` after each; then one with the buttons in the Inspector of `Terrain` | The ground gets its shape and colors, start, goal and walls stand on level ground, and one Undo brings the old ground back |
-| 3.32 | C | New project from every starter, zoom out, then Preview | Plane in a mountain valley, rover yard among rocks, pad between dunes, duck lanes in a meadow, arm on a flat floor. Nothing is buried or floats |
+| 3.32 | C | New project from every starter, zoom out, then Preview | Plane in front of 18 tall poles in a mountain valley, rover yard among rocks, pad between dunes, duck lanes in a meadow, arm on a flat floor. Nothing is buried or floats |
 | 3.33 | C | Tree or cylinder: `R`, drag the red handle to its middle until it is flat, let go, drag the red one out again, then the green one. The same with one side of a box | It opens again within one or two drags. A round shape stays round with either handle, and its outline fits it |
+| 3.34 | C | New project `Aerial RC Flight`; then Preview with `Follow`, with a trained brain if there is one | It opens on the whole field: 18 poles, the plane at one end, the goal at the other. A pole that comes between the camera and the plane becomes see-through, the view never turns dark |
 
 ### Every setting of motors and sensors
 Do these with **every** starter: `Aerial RC Flight`, `Ground Rover Maze`, `Rocket Landing`, `Walking Duck` and `Robot Arm`. Click each motor and sensor in the Hierarchy and read its card in the Inspector. Write down every value that looks wrong, also when nothing is broken yet.
@@ -257,6 +258,7 @@ Newest first. Keep the last ten.
 
 | Date | System | Round | Result |
 | :--- | :--- | :--- | :--- |
+| 2026-12-30 | macOS 27 | 3.34 | Passed, with a copy of a brain the user had trained with the same poles and another start and goal: 70 of 100 flights reached the goal (`Success Test`). About 2,300 pictures of its flights, none dark. The project was made without the dialog; nothing was trained |
 | 2026-12-30 | macOS 27 | 3.33 | Passed, in part: a tree of the plane project was made flat and opened again with one drag of the red handle, then widened with the green one. The box was not tried in the app (covered by automatic tests) |
 | 2026-12-29 | macOS 27 | 11.18 | Passed, in part, by the user with the real Antigravity in the plane project: 14 trees made taller, added and spread out, each change a row. The questions of the test were not asked. Claude and other apps are open |
 | 2026-12-29 | macOS 27 | 11.16, 11.17 | Passed, with a pretend app and the real `boron_mcp`: answers in about 8 ms, also while hidden. The older `Undo` was seen switched off, not clicked. 11.18 and 11.19 need real apps: not run |
@@ -266,4 +268,3 @@ Newest first. Keep the last ten.
 | 2026-12-28 | macOS 27 | 3.31, 3.32 | Passed, in part: five of the six terrains by double-click on the rover (it starts on the sixth), Undo after three of them. The Inspector buttons were seen, not clicked. Projects of all five starters were made without the dialog; Preview for the plane, the rocket and the duck |
 | 2026-12-28 | macOS 27 | 3.26 to 3.29 | Passed, in part: `Smooth` and `Flatten`, `Turn`, `Detail` 0.05 and opening again were not clicked through (covered by automatic tests, except `Turn`). 3.30 is open |
 | 2026-12-28 | macOS 27 | 1.6, 5.6 to 5.8 | Passed, in part, with the 3D models: projects opened, not made by clicking; Preview without moving a motor. `Train` lists no problems for the three. Nothing was trained |
-| 2026-12-28 | macOS 27 | 2.8 | Passed |

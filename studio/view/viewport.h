@@ -76,7 +76,9 @@ public:
     ModelCache& Models() noexcept { return models_; }
 
     OrbitCamera camera;
-    // Starts from this view instead of framing the robot.
+    // Starts by framing these instead of the robot.
+    void StartWith(std::vector<std::string> ids) { first_ = std::move(ids); }
+    // Starts from this view instead.
     void StartAt(const OrbitCamera& view) {
         camera = view;
         glide_.Stop();  // a move that still goes on would take it away again
@@ -165,6 +167,7 @@ private:
     EditTool tool_kind_ = EditTool::Move;
     ImVec2 origin_{}, size_{};
     bool framed_ = false;
+    std::vector<std::string> first_;  // see StartWith
     CameraGlide glide_;
     std::optional<core::Vec3> followed_;  // where the robot was last frame
     int drag_button_ = -1;

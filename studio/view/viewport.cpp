@@ -782,7 +782,8 @@ void Viewport::EditFrame(Editor& ed) {
     ScenePoses poses = EditPoses(p);
     if (!framed_) {
         framed_ = true;
-        if (!poses.parts.empty()) camera = FocusOn(p, poses, {kSelectRobot});
+        if (!first_.empty()) camera = FocusOn(p, poses, first_);
+        else if (!poses.parts.empty()) camera = FocusOn(p, poses, {kSelectRobot});
     }
     glide_.Step(camera, std::min(ImGui::GetIO().DeltaTime, 0.05f));  // still a glide after a slow frame
     BeginScene(p, ed.Revision());

@@ -158,7 +158,7 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   ├── export_brain.py           # Writes and checks an exported brain, with its own ONNX writer (core/brain_export.h)
 │   └── run_brain.py              # Goes with every exported brain: runs it without Boron
 ├── starter_templates/            # What a new project can start with, one folder each: robot, motors, sensors, rewards and network, as C++
-│   ├── starter_templates.h/.cpp  # `Fill()` picks one, `ModelOf()` names its 3D model
+│   ├── starter_templates.h/.cpp  # `Fill()` picks one, `ModelOf()` names its 3D model, `ShownFirst()` what the camera shows at first
 │   ├── build_helpers.h/.cpp      # `AddPartAt`, `AddServoAt`, `AddSensorAt`, `WireBrain`
 │   ├── rc_plane/, rover_maze/    # Plain shapes only
 │   ├── rocket_landing/, walking_duck/, robot_arm/  # With a .glb, and its license if it is not ours. CMake ships them as `starter_models`
