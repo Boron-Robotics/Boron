@@ -3,6 +3,7 @@
 #include "core/scene_json.h"
 #include "core/scene_ops.h"
 #include "core/simulation.h"
+#include "core/wind.h"
 #include "studio/serializer.h"
 #include "tests/robot_helpers.h"
 
@@ -153,7 +154,7 @@ TEST_CASE("Wind takes light things along, and still air slows them") {
     ProjectData p = Floating();
     p.sim.base_wind = {10, 0, 0};
     auto sim = Run(p);
-    CHECK(sim->Wind() == Vec3{10, 0, 0});
+    CHECK(sim->WindNow() == Vec3{10, 0, 0});
     // 0.5 * 1.204 * 1.05 * 0.04 m2 * 100, at 5 m up.
     CHECK(sim->Air(0).drag[0] == doctest::Approx(2.53).epsilon(0.01));
     Go(*sim, 0.1);
@@ -203,16 +204,66 @@ TEST_CASE("Each episode has its own gusts, and one that is continued keeps them"
     const auto a = Run(p), b = Run(p);
     a->Reset(1);
     b->Reset(2);
-    CHECK(a->Wind() != b->Wind());
+    CHECK(a->WindNow() != b->WindNow());
     b->Reset(1);
-    CHECK(a->Wind() == b->Wind());
+    CHECK(a->WindNow() == b->WindNow());
     Go(*a, 1);
     b->Reset(3);
     b->ContinueFrom(*a);
-    CHECK(a->Wind() == b->Wind());
+    CHECK(a->WindNow() == b->WindNow());
     Go(*a, 1);
     Go(*b, 1);
     CHECK(a->PartPose(0).pos == b->PartPose(0).pos);
+}
+
+TEST_CASE("The wind of an episode differs by no more than the setting, in every direction") {
+    CHECK(WindChange(0, 5) == Vec3{0, 0, 0});
+    CHECK(WindChange(7, 0) == Vec3{0, 0, 0});
+    CHECK(WindChange(7, 5) == WindChange(7, 5));
+    int quarters[4] = {}, strong = 0;
+    for (uint32_t seed = 1; seed <= 1000; ++seed) {
+        const Vec3 change = WindChange(seed, 5);
+        CHECK(Length(change) <= 5.001f);
+        CHECK(change[2] == 0);
+        ++quarters[(change[0] > 0 ? 1 : 0) + (change[1] > 0 ? 2 : 0)];
+        strong += Length(change) > 2.5f;
+    }
+    for (const int n : quarters) CHECK(n > 180);
+    CHECK(strong > 650);  // three quarters of a disc are in its outer half
+    CHECK(strong < 850);
+
+    ProjectData p = Floating();
+    p.sim.base_wind = {10, 0, 0};
+    p.sim.wind_change = 3;
+    const auto a = Run(p), b = Run(p);
+    CHECK(a->WindNow() == Vec3{10, 0, 0});  // from the middle of the spawn point, the wind is the one that was set
+    a->Reset(1);
+    b->Reset(2);
+    CHECK(a->WindNow() != b->WindNow());
+    CHECK(Length(a->WindNow() - Vec3{10, 0, 0}) <= 3.001f);
+    b->ContinueFrom(*a);
+    CHECK(a->WindNow() == b->WindNow());
+}
+
+TEST_CASE("The ground slows the wind when that is on") {
+    CHECK(WindShare(-1) == 0);
+    CHECK(WindShare(0) == 0);
+    CHECK(WindShare(1) == doctest::Approx(0.61).epsilon(0.02));
+    CHECK(WindShare(9.99f) == doctest::Approx(1).epsilon(0.001));
+    CHECK(WindShare(50) == 1);
+    for (float h = 0; h < 12; h += 0.1f) CHECK(WindShare(h) <= WindShare(h + 0.1f));
+
+    ProjectData p = Floating();
+    for (float& z : p.terrain_heights) z = 20;  // above the ground, not above zero
+    p.sim.base_wind = {10, 0, 0};
+    p.triggers[0].pos = {0, 0, 21};
+    CHECK(Run(p)->Air(0).flow[0] == doctest::Approx(10));
+    p.sim.calm_near_ground = true;
+    const auto low = Run(p);
+    CHECK(low->Air(0).flow[0] == doctest::Approx(10 * WindShare(1)).epsilon(0.001));
+    CHECK(low->WindNow()[0] == doctest::Approx(10 * WindShare(1)).epsilon(0.001));
+    p.triggers[0].pos = {0, 0, 40};
+    CHECK(Run(p)->Air(0).flow[0] == doctest::Approx(10));
 }
 
 TEST_CASE("The brain feels the wind") {

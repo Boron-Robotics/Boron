@@ -111,9 +111,9 @@ public:
     struct Share { float command = 0, force = 0; };
     Share PowerShare(size_t engine) const;
 
-    // The wind right now, with its gust, and what the air does to a part, in world directions. A part that is no
+    // The wind at the robot right now, with its gust, and what the air does to a part, in world directions. A part that is no
     // wing only has drag.
-    Vec3 Wind() const;
+    Vec3 WindNow() const;
     AirForce Air(size_t part) const;
 
     // About the whole robot. With several goals, the nearest counts.

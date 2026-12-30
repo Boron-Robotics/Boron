@@ -67,7 +67,8 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   ├── engine_control.h          # What an engine is told: power or position, limits, engines that follow others
 │   ├── scene_data.h              # Authoritative 1-scene structs (terrain, props, triggers, parts, aero, engines, sensors, blueprint, sim/train settings)
 │   ├── scene_compiler.h          # Studio Scene -> MuJoCo mjSpec -> mjModel (mjsSite mounts, part CoM/inertia, geomgroup masks)
-│   ├── air.h                     # Air density, gusts, lift and drag of wings, drag of everything else that moves
+│   ├── wind.h                    # The wind of an episode: steady, changed per episode, gusts, weaker near the ground
+│   ├── air.h                     # Air density, lift and drag of wings, drag of everything else that moves
 │   ├── scaling.h                # What dragging a scale handle does: flat things open again, round ones stay round
 │   ├── play_area.h              # How far from the map a robot can go: further is a crash, in Preview by hand it is put back
 │   ├── placing.h                # Where engines and sensors point, putting them on a surface, and what an engine moves

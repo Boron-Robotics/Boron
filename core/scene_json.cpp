@@ -109,6 +109,8 @@ json ProjectToJson(const ProjectData& p) {
         {"gravity", p.sim.gravity},
         {"base_wind", p.sim.base_wind},
         {"wind_gust_amplitude", p.sim.wind_gust_amplitude},
+        {"wind_change", p.sim.wind_change},
+        {"calm_near_ground", p.sim.calm_near_ground},
         {"ambient_temp_celsius", p.sim.ambient_temp_celsius},
         {"containers", env_containers},
         {"triggers", p.triggers},
@@ -212,6 +214,8 @@ bool ProjectFromJson(const json& doc, ProjectData& out_project, std::string& out
         Read(env, "gravity", p.sim.gravity);
         Read(env, "base_wind", p.sim.base_wind);
         Read(env, "wind_gust_amplitude", p.sim.wind_gust_amplitude);
+        Read(env, "wind_change", p.sim.wind_change);
+        Read(env, "calm_near_ground", p.sim.calm_near_ground);
         Read(env, "ambient_temp_celsius", p.sim.ambient_temp_celsius);
         Read(env, "containers", p.containers);
         Read(env, "triggers", p.triggers);

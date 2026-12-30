@@ -1682,7 +1682,7 @@ function showBrush() { document.getElementById('st-card-terrain').innerHTML = br
 function pickBrush(name) { brush = name; showBrush(); }
 function envCard() {
   return card('Environment Fields', numRow('Gravity', -9.81, { min: -100, max: 0, smin: -25, smax: 0, unit: 'm/s2' }) + vecRow('Wind (m/s)', ['3.5', '0.0', '0.0']) +
-    numRow('Gusts', 2, { min: 0, max: 60, smin: 0, smax: 15, unit: 'm/s' }) + numRow('Temp', 20, { min: -100, max: 100, smin: -15, smax: 45, unit: 'C' }));
+    numRow('Gusts', 2, { min: 0, max: 60, smin: 0, smax: 15, unit: 'm/s' }) + numRow('Wind Change', 0, { min: 0, max: 60, smin: 0, smax: 15, unit: 'm/s' }) + chkRow('Calm Near Ground', false) + numRow('Temp', 20, { min: -100, max: 100, smin: -15, smax: 45, unit: 'C' }));
 }
 function computeCard() {
   return withHelp(card('Compute', numRow('Instances', 16, { min: 1, max: 256, smin: 1, smax: 40, whole: true }) + chkRow('Keep UI Smooth', true) +

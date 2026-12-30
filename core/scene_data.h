@@ -37,6 +37,8 @@ struct SimulationSettings {
     std::array<float, 3> gravity = {0.0f, 0.0f, -9.81f};
     std::array<float, 3> base_wind = {0.0f, 0.0f, 0.0f};
     float wind_gust_amplitude = 0.0f;      // m/s; the wind never changes by more
+    float wind_change = 0.0f;              // m/s; how far the steady wind of an episode can be from base_wind
+    bool calm_near_ground = false;         // the ground slows the wind, see WindShare()
     float ambient_temp_celsius = 20.0f;
 };
 

@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <random>
 
 namespace boron::core {
 
@@ -28,28 +27,6 @@ float AirDensity(float celsius, float height) {
     constexpr float kPressure = 101325, kGas = 287.05f, kGravity = 9.80665f;
     const float kelvin = std::max(1.0f, celsius + 273.15f);
     return kPressure * std::exp(-kGravity * height / (kGas * kelvin)) / (kGas * kelvin);
-}
-
-Gusts::Gusts(uint32_t seed, float amplitude) {
-    // Slow and strong to quick and weak. Together the axes never exceed 1.
-    constexpr std::array kStrength = {0.4f, 0.3f, 0.2f, 0.1f}, kSeconds = {9.0f, 3.7f, 1.6f, 0.6f};
-    constexpr std::array kAxis = {0.7f, 0.65f, 0.29f};  // gusts are mostly level
-    std::mt19937 random(seed ^ 0x57a9e11u);  // not the numbers that the sensors use
-    const auto share = [&] { return static_cast<float>(random()) / 4294967296.0f; };  // the same on every system
-    for (size_t axis = 0; axis < 3; ++axis) {
-        for (size_t i = 0; i < 4; ++i) {
-            const float rate = 2 * kPi / kSeconds[i] * (0.75f + 0.5f * share());
-            waves_[axis][i] = {std::max(0.0f, amplitude) * kAxis[axis] * kStrength[i], rate, 2 * kPi * share()};
-        }
-    }
-}
-
-Vec3 Gusts::At(double seconds) const {
-    Vec3 out = {0, 0, 0};
-    for (size_t axis = 0; axis < 3; ++axis) {
-        for (const Wave& w : waves_[axis]) if (w.strength > 0) out[axis] += w.strength * static_cast<float>(std::sin(w.rate * seconds + w.phase));
-    }
-    return out;
 }
 
 bool HasWingDirections(const AeroSurface& wing) {

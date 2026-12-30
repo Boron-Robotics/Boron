@@ -5,6 +5,7 @@
 #include "core/scene_ops.h"
 #include "core/text.h"
 #include "core/touch_rules.h"
+#include "core/wind.h"
 
 #include <mujoco/mujoco.h>
 
@@ -91,7 +92,7 @@ struct Simulation::State {
         const AeroSurface* wing = nullptr;
     };
     std::vector<InAir> in_air;
-    Gusts gusts;
+    Wind wind;
 
     struct Follower { size_t engine; float share; };
     std::vector<std::vector<Follower>> followers;  // by engine
@@ -136,9 +137,10 @@ struct Simulation::State {
         return std::nullopt;
     }
 
-    Vec3 Wind() const {
-        const auto& steady = scene->project.sim.base_wind;
-        return Vec3{steady[0], steady[1], steady[2]} + gusts.At(data->time);
+    // At a place, of the `wind` high above the ground.
+    Vec3 WindAt(const Vec3& at, const Vec3& wind) const {
+        const ProjectData& p = scene->project;
+        return p.sim.calm_near_ground ? wind * WindShare(at[2] - TerrainHeightAt(p, at[0], at[1])) : wind;
     }
     // In world directions.
     AirForce Air(const InAir& a, const Vec3& wind) const {
@@ -147,7 +149,7 @@ struct Simulation::State {
         const Vec3 at = pose.Apply(a.wing ? a.wing->center : a.center);
         const float density = AirDensity(scene->project.sim.ambient_temp_celsius, at[2]);
         const Mat3 in = Transposed(pose.rot);
-        const Vec3 flow = in * (wind - PointVelocity(m, data.get(), a.body, at));
+        const Vec3 flow = in * (WindAt(at, wind) - PointVelocity(m, data.get(), a.body, at));
         AirForce out;
         if (a.wing) {
             out = WingForce(*a.wing, flow, density);
@@ -297,7 +299,7 @@ void Simulation::Reset(uint32_t seed) {
     const mjModel* m = s_->scene->compiled.model.get();
     mjData* d = s_->data.get();
     s_->random.seed(seed);
-    s_->gusts = Gusts(seed, s_->scene->project.sim.wind_gust_amplitude);
+    s_->wind = Wind(seed, s_->scene->project.sim);
     s_->held.assign(s_->goals.size(), 0);
     s_->hard_landing.clear();
     // A start inside an object would end the episode at once.
@@ -336,7 +338,7 @@ void Simulation::ContinueFrom(const Simulation& other) {
         d->ctrl[engine.actuator] = std::clamp(value, range[0], range[1]);
         if (const int act = m->actuator_actadr[engine.actuator]; act >= 0) d->act[act] = d->ctrl[engine.actuator];
     }
-    s_->gusts = other.s_->gusts;
+    s_->wind = other.s_->wind;
     s_->held = other.s_->held;
     s_->hard_landing = other.s_->hard_landing;
     mj_forward(m, d);
@@ -386,7 +388,7 @@ void Simulation::ApplyAir() {
     const mjModel* m = s_->scene->compiled.model.get();
     mjData* d = s_->data.get();
     mju_zero(d->xfrc_applied, static_cast<int>(6 * m->nbody));
-    const Vec3 wind = s_->Wind();
+    const Vec3 wind = s_->wind.At(d->time);
     const float step = static_cast<float>(m->opt.timestep);
     for (const auto& a : s_->in_air) {
         const AirForce air = s_->Air(a, wind);
@@ -414,9 +416,13 @@ void Simulation::ApplyAir() {
     }
 }
 
-Vec3 Simulation::Wind() const { return s_->Wind(); }
+Vec3 Simulation::WindNow() const {
+    const Vec3 wind = s_->wind.At(s_->data->time);
+    const int robot = s_->scene->compiled.robot;
+    return robot < 0 ? wind : s_->WindAt(ToVec(s_->data->xpos + 3 * robot), wind);
+}
 
-AirForce Simulation::Air(size_t part) const { return part < s_->scene->project.parts.size() && s_->scene->compiled.robot >= 0 ? s_->Air(s_->in_air[part], s_->Wind()) : AirForce{}; }
+AirForce Simulation::Air(size_t part) const { return part < s_->scene->project.parts.size() && s_->scene->compiled.robot >= 0 ? s_->Air(s_->in_air[part], s_->wind.At(s_->data->time)) : AirForce{}; }
 
 bool Simulation::Step() {
     const mjModel* m = s_->scene->compiled.model.get();

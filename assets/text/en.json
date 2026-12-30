@@ -621,6 +621,8 @@
     "gravity": "Gravity",
     "wind_ms": "Wind (m/s)",
     "gusts": "Gusts",
+    "wind_change": "Wind Change",
+    "calm_near_ground": "Calm Near Ground",
     "temperature": "Temp",
     "total_mass": "Total Mass",
     "name": "Name",

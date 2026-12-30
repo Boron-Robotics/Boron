@@ -429,6 +429,7 @@ add_library(boron_core STATIC
     core/simulation.cpp
     core/surroundings.cpp
     core/air.cpp
+    core/wind.cpp
     core/file_io.cpp
     core/project_files.cpp
     core/process.cpp

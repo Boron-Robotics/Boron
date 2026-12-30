@@ -328,6 +328,8 @@ bool ImportEnvironmentFrom(const fs::path& source_dir, core::ProjectData& projec
     project.sim.gravity = src.sim.gravity;
     project.sim.base_wind = src.sim.base_wind;
     project.sim.wind_gust_amplitude = src.sim.wind_gust_amplitude;
+    project.sim.wind_change = src.sim.wind_change;
+    project.sim.calm_near_ground = src.sim.calm_near_ground;
     project.sim.ambient_temp_celsius = src.sim.ambient_temp_celsius;
     return true;
 }

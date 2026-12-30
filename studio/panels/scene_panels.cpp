@@ -296,7 +296,7 @@ void EnvironmentCard(Editor& ed) {
     CardBox("##env", Word("card.environment"), [&] {
         SettingRows rows([&] { return core::EnvironmentSettings(ed.project.sim); });
         bool c = false;
-        for (const char* name : {"field.gravity", "field.wind_ms", "field.gusts", "field.temperature"}) c |= rows.Row(name);
+        for (const char* name : {"field.gravity", "field.wind_ms", "field.gusts", "field.wind_change", "field.calm_near_ground", "field.temperature"}) c |= rows.Row(name);
         if (c) ed.Changed();
     });
 }

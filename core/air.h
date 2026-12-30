@@ -2,27 +2,11 @@
 
 #include "core/scene_data.h"
 
-#include <array>
-#include <cstdint>
-
-// Wind, lift and drag. Simulation applies them before every physics step.
+// Lift and drag. Simulation applies them before every physics step. What the air itself does is in wind.h.
 namespace boron::core {
 
 // kg/m^3 at a height in metres above zero. 1.2 at 20 degrees.
 float AirDensity(float celsius, float height = 0);
-
-// How the wind changes over time. No gust is stronger than the amplitude, and the same seed always gives the
-// same gusts.
-class Gusts {
-public:
-    Gusts() = default;
-    Gusts(uint32_t seed, float amplitude);
-    Vec3 At(double seconds) const;        // m/s, to add to the steady wind
-
-private:
-    struct Wave { float strength, rate, phase; };
-    std::array<std::array<Wave, 4>, 3> waves_{};
-};
 
 // What the air does to one part. Vectors point the way the user sees them: in the frame of whoever asked.
 struct AirForce {

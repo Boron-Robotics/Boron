@@ -91,7 +91,7 @@ void AirCard(const core::ProjectData& p, const core::Simulation& sim, std::optio
             drag = core::operator+(drag, air.drag);
             if (air.stalled) stalled += (stalled.empty() ? "" : ", ") + p.parts[i].name;
         }
-        PropertyValue(Word("field.wind"), Amount(core::Length(sim.Wind()), "m/s", 1));
+        PropertyValue(Word("field.wind"), Amount(core::Length(sim.WindNow()), "m/s", 1));
         const bool wings = part ? p.parts[*part].aero.enabled : std::any_of(p.parts.begin(), p.parts.end(), [](const auto& e) { return e.aero.enabled; });
         if (part) {
             const core::AirForce air = sim.Air(*part);

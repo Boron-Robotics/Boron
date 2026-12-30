@@ -90,10 +90,12 @@ When an engineer attaches a **Thruster** near a wingtip, physics must reflect th
   * **Planar reflection** mirrors attachment position $\mathbf{p}' = \mathbf{p} - 2(\mathbf{p}\cdot\hat{\mathbf{n}})\hat{\mathbf{n}}$ and reflects the local thrust/sensor forward & lateral axes across the plane so toe-in/dihedral angles mirror symmetrically.
   * Mirrored pairs hold a `symmetry_partner_id`: editing physical limits (`F_max`, lag `alpha`, aero coefficients, sensor range/FOV) on either side syncs both automatically, while Blueprint codegen exposes independent `_L` and `_R` pins (or a combinable `[2]` pin).
 
-### Wind, Lift and Drag (`core/air.h`)
+### Wind, Lift and Drag (`core/wind.h`, `core/air.h`)
 Simple formulas instead of CFD. `Simulation::ApplyAir()` adds the forces between the two halves of every physics step (`mj_step1` / `mj_step2`), in `xfrc_applied`. No global MuJoCo callback, so any number of scenes and threads can run.
 * **Air density** from the temperature and the height: $\rho = \frac{P(h)}{R \cdot T}$, 1.2 kg/m³ at 20 °C.
-* **Wind** is the steady wind plus gusts: four sine waves per axis, from 9 s to 0.6 s long, mostly level. They never add up to more than `Gusts`. The episode's seed picks them, so every training episode has other gusts and the same seed always repeats them, on every system.
+* **Wind** is the steady wind plus gusts: four sine waves per axis, from 9 s to 0.6 s long, mostly level. They never add up to more than `Gusts`. The episode's seed picks them, so every training episode has other gusts and the same seed always repeats them, on every system. It is the same everywhere on the map.
+  * **`Wind Change`** (off at first) adds a level wind of its own to every episode, in any direction and up to that strength, so a brain does not get used to one wind. Preview without a brain, and the first start from the middle of the spawn point, keep the wind that was set.
+  * **`Calm Near Ground`** (off at first) weakens steady wind and gusts below 10 m above the ground, for each part at its own height: $\ln(1 + h/0.03) / \ln(1 + 10/0.03)$, about 60 % at 1 m. It makes the physics of the plane starter about 2 % slower; without it nothing is computed.
 * **Airflow** at the aero center of a wing includes its turning: $\mathbf{v}_{\text{rel}} = \mathbf{v}_{\text{surf}} - \mathbf{v}_{\text{wind}}, \quad q = \frac{1}{2}\rho \|\mathbf{v}_{\text{rel}}\|^2$
 * **A wing** (`Generates Lift`) has lift $L = q S C_L(\alpha)$ across the air and drag $D = q S C_D(\alpha)$ along it. Air along its length makes neither.
   * Below the stall angle: $C_L = C_{L0} + C_{L\alpha}\,\alpha$ and $C_D = C_{D0} + 0.066\,C_L^2$.
