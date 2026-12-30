@@ -734,7 +734,9 @@ void Viewport::PreviewFrame(Editor& ed, const core::ProjectData& p, const SceneP
             glide_.Start(camera, FocusOn(p, poses, ids));
         }
     }
+    if (follow && !poses.parts.empty()) keep_visible_ = ToGlm(poses.parts.front().pos);
     DrawScene(p, poses, ed.Selection());
+    keep_visible_.reset();
 }
 
 OrbitCamera Viewport::WatchCamera(const core::ProjectData& p, const ScenePoses& start) const {

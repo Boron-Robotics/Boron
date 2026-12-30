@@ -314,7 +314,7 @@ All Studio views assemble exclusively from these tested building blocks:
    * Text looks slightly soft above 100% until Dear ImGui is updated to 1.92.
    * **Reopening a project** brings back its camera, selection, collapsed and locked Hierarchy rows, open tabs and whether the icons of engines and sensors show. They are kept per project on this computer (`recent_projects.json`), not in the project, so they never count as a change. It always opens in Edit Mode.
 5. **Preview Mode (`#screen-preview`):** One copy of the scene runs with MuJoCo in real time, starting at the spawn point. The project is not changed.
-   * **Top right:** `Pause` / `Play` (`P`), `Reset`, speed (`0.1x` to `1x`), `Follow` (the view moves with the robot), `Rays` (sensor rays in the 3D view) and `Forces` (lift, drag and wind). A computer that cannot keep up shows slow motion.
+   * **Top right:** `Pause` / `Play` (`P`), `Reset`, speed (`0.1x` to `1x`), `Follow` (the view moves with the robot, and objects between it and the camera become see-through), `Rays` (sensor rays in the 3D view) and `Forces` (lift, drag and wind). A computer that cannot keep up shows slow motion.
    * The Hierarchy only selects. Undo, delete, rename and drag wait until Edit Mode, and the camera returns to where it was there.
    * **`Who Drives`:** `Me` or `Brain`. With `Brain`, a list offers every saved brain of the project with its score, `Best` first. The driver can change at any moment; the robot goes on from where it is.
      * The brain only does what it learned, without the random tries of training. The motor sliders then show what it does and cannot be dragged.
