@@ -2,7 +2,7 @@
 #include "core/terrain/landscape.h"
 #include "core/terrain/noise.h"
 #include "starter_templates/build_helpers.h"
-#include "starter_templates/starter_templates.h"
+#include "starter_templates/starters.h"
 
 #include <algorithm>
 #include <array>
@@ -53,13 +53,10 @@ void MakeGround(core::ProjectData& p) {
     }
 }
 
-}  // namespace
-
 // Two legs of five servos each, and a head on a neck that stays still. Every try starts on one of four kinds of ground.
-void MakeWalkingDuck(core::ProjectData& p) {
+void Make(core::ProjectData& p) {
     using core::EngineKind;
     using core::ProxyShape;
-    p.template_id = "walking_duck";
     p.robot_name = "Duck_v1";
     p.sim.max_episode_sec = 45;
     p.rewards.progress = 2;
@@ -159,5 +156,18 @@ void MakeWalkingDuck(core::ProjectData& p) {
         {"eng_hip_turn_r", "speed"}, {"eng_hip_side_r", "speed"}, {"eng_hip_r", "speed"}, {"eng_knee_r", "speed"}, {"eng_ankle_r", "speed"},
     });
 }
+
+}  // namespace
+
+const Starter kWalkingDuck = {
+    .kind = core::ProjectTemplateKind::WalkingDuck,
+    .saved = "walking_duck",
+    .title = "hub.template.duck",
+    .about = "hub.template.duck_about",
+    .chips = {"hub.template.ten_servos", "hub.template.camera"},
+    .project_name = "Walking_Duck",
+    .make = Make,
+    .model = "duck.glb",
+};
 
 }  // namespace boron::starter_templates

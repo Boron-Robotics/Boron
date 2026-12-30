@@ -1,17 +1,18 @@
 #include "core/math3d.h"
 #include "starter_templates/build_helpers.h"
-#include "starter_templates/starter_templates.h"
+#include "starter_templates/starters.h"
 
 #include <array>
 #include <string>
 
 namespace boron::starter_templates {
 
+namespace {
+
 // Seven joints and a gripper, bolted to the floor in front of a table.
-void MakeRobotArm(core::ProjectData& p) {
+void Make(core::ProjectData& p) {
     using core::EngineKind;
     using core::ProxyShape;
-    p.template_id = "robot_arm";
     p.robot_name = "Arm_v1";
     p.robot_fixed = true;
     p.sim.max_episode_sec = 40;
@@ -138,5 +139,18 @@ void MakeRobotArm(core::ProjectData& p) {
         {"eng_joint_6", "position"}, {"eng_joint_7", "position"}, {"eng_grip", "position"},
     });
 }
+
+}  // namespace
+
+const Starter kRobotArm = {
+    .kind = core::ProjectTemplateKind::RobotArm,
+    .saved = "robot_arm",
+    .title = "hub.template.arm",
+    .about = "hub.template.arm_about",
+    .chips = {"hub.template.seven_joints", "hub.template.gripper"},
+    .project_name = "Robot_Arm",
+    .make = Make,
+    .model = "arm.glb",
+};
 
 }  // namespace boron::starter_templates

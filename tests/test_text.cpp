@@ -69,7 +69,7 @@ TEST_CASE("Every text is used, and every use has a text and its values") {
     for (const auto& [key, text] : AllTexts()) groups.insert(key.substr(0, key.find('.')));
     size_t calls = 0;
     static const std::regex kKey(R"re("([a-z0-9_]+(?:\.[a-z0-9_]+)+)")re"), kValue(R"re(\{\s*"([a-z_]+)"\s*,)re");
-    for (const char* folder : {"agent", "core", "mcp", "studio"}) {
+    for (const char* folder : {"agent", "core", "mcp", "starter_templates", "studio"}) {
         for (const auto& entry : fs::recursive_directory_iterator(fs::path(BORON_SOURCE) / folder)) {
             const auto name = entry.path().filename().string();
             if ((entry.path().extension() != ".cpp" && entry.path().extension() != ".h") || name == "text.cpp") continue;

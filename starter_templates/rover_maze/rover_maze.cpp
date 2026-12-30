@@ -1,6 +1,6 @@
 #include "core/terrain/landscape.h"
 #include "starter_templates/build_helpers.h"
-#include "starter_templates/starter_templates.h"
+#include "starter_templates/starters.h"
 
 #include <string>
 
@@ -21,13 +21,10 @@ void AddWall(core::ProjectData& p, const std::string& group, float x, float y, f
     p.obstacles.push_back(std::move(o));
 }
 
-}  // namespace
-
 // Drives around four walls to the other end of a closed yard, among rocks.
-void MakeRoverMaze(core::ProjectData& p) {
+void Make(core::ProjectData& p) {
     using core::EngineKind;
     using core::TriggerKind;
-    p.template_id = "ground_rover_maze";
     p.robot_name = "Rover_v1";
     p.triggers = {
         MakeTrigger("spawn_a", "Spawn Point A", TriggerKind::SpawnPoint, {-11.5f, 0, 0.3f}, {0.8f, 3, 0.1f}),
@@ -102,5 +99,18 @@ void MakeRoverMaze(core::ProjectData& p) {
         {"part_chassis", "gyro"},
     });
 }
+
+}  // namespace
+
+const Starter kRoverMaze = {
+    .kind = core::ProjectTemplateKind::GroundRoverMaze,
+    .saved = "ground_rover_maze",
+    .title = "hub.template.rover",
+    .about = "hub.template.rover_about",
+    .chips = {"hub.template.two_wheels", "hub.template.lidar"},
+    .project_name = "Ground_Rover_Maze",
+    .make = Make,
+    .status = "hub.status.lidar",
+};
 
 }  // namespace boron::starter_templates

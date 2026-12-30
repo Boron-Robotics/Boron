@@ -1,5 +1,6 @@
 #include "core/graph.h"
 #include "core/scoring.h"
+#include "core/text.h"
 #include "core/torch_code.h"
 #include "starter_templates/starter_templates.h"
 #include "studio/glb_model.h"
@@ -83,8 +84,8 @@ TEST_CASE("A starter can be trained as it comes") {
 TEST_CASE("Every starter has its own terrain, and what stands on it touches it") {
     const TempFolder dir;
     std::set<LandscapeKind> terrains;
-    for (const auto kind : {ProjectTemplateKind::StarterRcPlane, ProjectTemplateKind::GroundRoverMaze, ProjectTemplateKind::RocketLanding, ProjectTemplateKind::WalkingDuck, ProjectTemplateKind::RobotArm}) {
-        const ProjectData p = Starter(dir, kind);
+    for (const auto* starter : starter_templates::AllStarters()) {
+        const ProjectData p = Starter(dir, starter->kind);
         CAPTURE(p.robot_name);
         terrains.insert(p.landscape);
         for (const auto& o : p.obstacles) {
@@ -99,7 +100,24 @@ TEST_CASE("Every starter has its own terrain, and what stands on it touches it")
         CHECK(p.robot_pose.pos == start);
         CHECK(std::abs(TerrainHeightAt(p, start[0], start[1])) < 0.01f);
     }
-    CHECK(terrains.size() == 5);
+    CHECK(terrains.size() == starter_templates::AllStarters().size());
+}
+
+TEST_CASE("Every starter describes itself") {
+    const TempFolder dir;
+    std::set<std::string_view> names;
+    for (const auto* starter : starter_templates::AllStarters()) {
+        CAPTURE(starter->saved);
+        CHECK(names.insert(starter->saved).second);
+        CHECK(starter_templates::Find(starter->kind) == starter);
+        CHECK(starter_templates::Find(starter->saved) == starter);
+        for (const char* key : {starter->title, starter->about, starter->chips[0], starter->chips[1]}) CHECK(!std::string_view(Word(key)).empty());
+        const ProjectData p = Starter(dir, starter->kind);
+        CHECK(p.template_id == starter->saved);
+        CHECK(starter_templates::ShownFirst(p).size() == (starter->shown_first ? 1 : 0));
+    }
+    CHECK(starter_templates::Find(ProjectTemplateKind::EmptyArena) == nullptr);
+    CHECK(starter_templates::Find("empty_arena") == nullptr);
 }
 
 TEST_CASE("What a starter shows first is in it") {
@@ -110,15 +128,14 @@ TEST_CASE("What a starter shows first is in it") {
     // Without the poles, as in projects made before there were any, it is the robot.
     p.containers.clear();
     CHECK(starter_templates::ShownFirst(p).empty());
-    CHECK(starter_templates::ShownFirst(Starter(dir, ProjectTemplateKind::GroundRoverMaze)).empty());
 }
 
 TEST_CASE("A 3D model fits the parts of its starter") {
     const TempFolder dir;
-    for (const auto kind : {ProjectTemplateKind::StarterRcPlane, ProjectTemplateKind::GroundRoverMaze, ProjectTemplateKind::RocketLanding, ProjectTemplateKind::WalkingDuck, ProjectTemplateKind::RobotArm}) {
-        const ProjectData p = Starter(dir, kind);
+    for (const auto* starter : starter_templates::AllStarters()) {
+        const ProjectData p = Starter(dir, starter->kind);
         CAPTURE(p.robot_name);
-        const std::string file(starter_templates::ModelOf(kind));
+        const std::string file = starter->model ? starter->model : "";
         if (file.empty()) {
             for (const auto& part : p.parts) CHECK(part.glb_relpath.empty());
             continue;

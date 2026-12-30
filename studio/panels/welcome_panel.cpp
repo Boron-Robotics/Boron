@@ -3,6 +3,7 @@
 #include "core/scene_compiler.h"
 #include "core/scene_ops.h"
 #include "core/text.h"
+#include "starter_templates/starter_templates.h"
 #include "studio/file_dialogs.h"
 #include "studio/package.h"
 #include "studio/serializer.h"
@@ -46,25 +47,18 @@ void CopyStringToBuffer(const std::string& src, std::array<char, N>& dst) {
     std::snprintf(dst.data(), dst.size(), "%s", src.c_str());
 }
 
-// Everything the hub knows about a starter template. A new one only needs a line here, with the keys of its texts.
-struct StarterTemplate {
-    core::ProjectTemplateKind kind;
-    std::string_view title;
-    std::string_view description;
-    const char* project_name;  // suggested for the new project
-    std::array<std::string_view, 2> chips;
-};
-constexpr std::array<StarterTemplate, 5> kStarterTemplates = {{
-    {core::ProjectTemplateKind::StarterRcPlane, "hub.template.plane", "hub.template.plane_about", "RC_Plane_Forest_A_to_B", {"hub.template.one_thruster", "hub.template.three_hinges"}},
-    {core::ProjectTemplateKind::GroundRoverMaze, "hub.template.rover", "hub.template.rover_about", "Ground_Rover_Maze", {"hub.template.two_wheels", "hub.template.lidar"}},
-    {core::ProjectTemplateKind::RocketLanding, "hub.template.rocket", "hub.template.rocket_about", "Rocket_Landing", {"hub.template.five_thrusters", "hub.template.two_hinges"}},
-    {core::ProjectTemplateKind::WalkingDuck, "hub.template.duck", "hub.template.duck_about", "Walking_Duck", {"hub.template.ten_servos", "hub.template.camera"}},
-    {core::ProjectTemplateKind::RobotArm, "hub.template.arm", "hub.template.arm_about", "Robot_Arm", {"hub.template.seven_joints", "hub.template.gripper"}},
-}};
-
-// `starter` is an index into them, below 0 = none: flat ground with a start and a goal.
-const char* SuggestedName(int starter) { return starter < 0 ? "New_Project" : kStarterTemplates[static_cast<size_t>(starter)].project_name; }
-core::ProjectTemplateKind KindOf(int starter) { return starter < 0 ? core::ProjectTemplateKind::EmptyArena : kStarterTemplates[static_cast<size_t>(starter)].kind; }
+// `starter` is an index into all starters, below 0 = none: flat ground with a start and a goal.
+const starter_templates::Starter* StarterAt(int starter) {
+    return starter < 0 ? nullptr : starter_templates::AllStarters()[static_cast<size_t>(starter)];
+}
+const char* SuggestedName(int starter) {
+    const auto* s = StarterAt(starter);
+    return s ? s->project_name : "New_Project";
+}
+core::ProjectTemplateKind KindOf(int starter) {
+    const auto* s = StarterAt(starter);
+    return s ? s->kind : core::ProjectTemplateKind::EmptyArena;
+}
 
 }  // namespace
 
@@ -490,8 +484,8 @@ void WelcomePanel::RenderRecentProjectsMain(
         } else if (entry.template_id == "empty_arena" || entry.template_id == "blank_import_glb") {
             status_txt = Word("hub.status.draft");
             status_tone = ui::ChipTone::Neutral;
-        } else if (entry.template_id == "ground_rover_maze") {
-            status_txt = Word("hub.status.lidar");
+        } else if (const auto* starter = starter_templates::Find(entry.template_id); starter && starter->status) {
+            status_txt = Word(starter->status);
             status_tone = ui::ChipTone::Teal;
         } else if (entry.is_imported) {
             status_txt = ".brn";
@@ -577,14 +571,15 @@ void WelcomePanel::RenderTemplatesMain() {
     ui::Gap(14.0f);
 
     ui::WrapLayout cards;
-    for (size_t i = 0; i < kStarterTemplates.size(); ++i) {
-        const auto& starter = kStarterTemplates[i];
+    const auto starters = starter_templates::AllStarters();
+    for (size_t i = 0; i < starters.size(); ++i) {
+        const auto& starter = *starters[i];
         std::vector<ui::ProjectCardChip> chips;
-        for (const auto text : starter.chips) if (!text.empty()) chips.push_back({Word(text)});
+        for (const char* text : starter.chips) chips.push_back({Word(text)});
         cards.Next(ui::kProjectCardSize.x);
         if (ui::ProjectCard(("starter_" + std::to_string(i)).c_str(), {
                 .title = Word(starter.title),
-                .description = Word(starter.description),
+                .description = Word(starter.about),
                 .meta_chips = chips,
                 .stamp = {Word("hub.starter"), ui::ChipTone::Blue},
             })) {
@@ -702,8 +697,8 @@ void WelcomePanel::RenderNewProjectModal(
             ui::Text(ui::TextVariant::CardTitle, Word("hub.create.template"));
             ui::Gap(ui::tokens::SpaceSm);
 
-            std::array<std::string_view, kStarterTemplates.size()> titles;
-            std::transform(kStarterTemplates.begin(), kStarterTemplates.end(), titles.begin(), [](const auto& t) { return Word(t.title); });
+            std::vector<std::string_view> titles;
+            for (const auto* starter : starter_templates::AllStarters()) titles.push_back(Word(starter->title));
             const std::string_view suggested = SuggestedName(new_template_idx_);
             if (ui::ChoiceButtons("starters", titles, &new_template_idx_) && suggested == new_project_name_.data()) {
                 CopyStringToBuffer(SuggestedName(new_template_idx_), new_project_name_);

@@ -81,8 +81,8 @@ bool CreateNewProjectOnDisk(
     proj.sim.max_episode_sec = 30.0f;
 
     starter_templates::Fill(template_kind, proj);
-    if (const auto model = starter_templates::ModelOf(template_kind); !model.empty()) {
-        const auto file = StarterModelFile(model);
+    if (const auto* starter = starter_templates::Find(template_kind); starter && starter->model) {
+        const auto file = StarterModelFile(starter->model);
         std::string relpath;
         if (!std::filesystem::is_regular_file(file, ec)) {
             out_error = "A file of Boron is missing: " + file.string() + ". Please install Boron again.";

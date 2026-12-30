@@ -1,16 +1,17 @@
 #include "core/terrain/landscape.h"
 #include "starter_templates/build_helpers.h"
-#include "starter_templates/starter_templates.h"
+#include "starter_templates/starters.h"
 
 #include <array>
 
 namespace boron::starter_templates {
 
+namespace {
+
 // Falls from high up, beside the pad, and has to stand on it, upright and still.
-void MakeRocketLanding(core::ProjectData& p) {
+void Make(core::ProjectData& p) {
     using core::EngineKind;
     using core::ProxyShape;
-    p.template_id = "rocket_landing";
     p.robot_name = "Rocket_v1";
     p.sim.max_episode_sec = 20;
     p.sim.base_wind = {1.5f, 0.5f, 0};
@@ -80,5 +81,18 @@ void MakeRocketLanding(core::ProjectData& p) {
         {"part_body", "gravity_dir"},
     });
 }
+
+}  // namespace
+
+const Starter kRocketLanding = {
+    .kind = core::ProjectTemplateKind::RocketLanding,
+    .saved = "rocket_landing",
+    .title = "hub.template.rocket",
+    .about = "hub.template.rocket_about",
+    .chips = {"hub.template.five_thrusters", "hub.template.two_hinges"},
+    .project_name = "Rocket_Landing",
+    .make = Make,
+    .model = "rocket.glb",
+};
 
 }  // namespace boron::starter_templates

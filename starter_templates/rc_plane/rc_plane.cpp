@@ -1,6 +1,6 @@
 #include "core/terrain/landscape.h"
 #include "starter_templates/build_helpers.h"
-#include "starter_templates/starter_templates.h"
+#include "starter_templates/starters.h"
 
 #include <string>
 #include <utility>
@@ -8,6 +8,8 @@
 namespace boron::starter_templates {
 
 namespace {
+
+constexpr const char* kPoleGroup = "con_poles";
 
 struct Pole {
     float x, y, radius, height;
@@ -32,13 +34,10 @@ void AddPole(core::ProjectData& p, const std::string& group, int number, const P
     p.obstacles.push_back(std::move(o));
 }
 
-}  // namespace
-
 // Flies low through a field of tall poles in a mountain valley, from one side to the other.
-void MakeRcPlane(core::ProjectData& p) {
+void Make(core::ProjectData& p) {
     using core::EngineKind;
     using core::TriggerKind;
-    p.template_id = "starter_rc_plane";
     p.robot_name = "RC_Plane_v1";
     p.sim.base_wind = {-2.5f, 0.4f, 0.0f};
     p.sim.wind_gust_amplitude = 1.2f;
@@ -130,7 +129,7 @@ void MakeRcPlane(core::ProjectData& p) {
     p.sensors = {fan, alt};
 
     core::ApplyLandscape(p, core::LandscapeKind::Mountains);
-    const std::string poles = AddGroup(p, "con_poles", "Poles");
+    const std::string poles = AddGroup(p, kPoleGroup, "Poles");
     int number = 0;
     for (const Pole& pole : kPoles) AddPole(p, poles, ++number, pole);
 
@@ -139,5 +138,19 @@ void MakeRcPlane(core::ProjectData& p) {
         {"part_fuselage", "gyro"}, {"part_fuselage", "gravity_dir"},
     });
 }
+
+}  // namespace
+
+const Starter kRcPlane = {
+    .kind = core::ProjectTemplateKind::StarterRcPlane,
+    .saved = "starter_rc_plane",
+    .title = "hub.template.plane",
+    .about = "hub.template.plane_about",
+    .chips = {"hub.template.one_thruster", "hub.template.three_hinges"},
+    .project_name = "RC_Plane_Forest_A_to_B",
+    .make = Make,
+    // The plane is small, what it has to fly through is not.
+    .shown_first = kPoleGroup,
+};
 
 }  // namespace boron::starter_templates
