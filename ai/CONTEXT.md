@@ -149,7 +149,7 @@ Real flight/robot controllers run inner physics continuously while neural polici
 ### Background training (`core/training.h`)
 * `boron_trainer <folder>` runs one training. The studio starts it with `StartTraining()`, detached, and finds all trainings again with `FindTrainings()`.
 * One folder per project, named after a hash of the project's path, so a project trains only once at a time. It holds a copy of the project, so later edits do not reach the training.
-* **Files:** `options.json` and `status.json` (written every second), `command.json` (run, pause, stop), `watch.json` (IDs to record), `robot_<id>.episode` (latest recording; also `robot_best` and `robot_worst`). Every file is replaced in one go, so nobody reads half of it.
+* **Files:** `options.json` and `status.json` (written every second), `command.json` (run, pause, stop), `watch.json` (IDs to record), `robot_<id>.episode` (latest recording; also `robot_best` and `robot_worst`). Every file is replaced in one go, so nobody reads half of it. With wind in the settings, a recording also has the wind at the robot and the share of its gust per frame (`BEP3`, without wind still `BEP2`).
 * **Alive or not:** the program holds `lock` through the operating system, which lets go however the program ends. An unfinished training without its lock was interrupted.
 * **Watching** has to be repeated within 10 seconds, so a crashed studio does not leave recordings running. A recording is replaced only after it could be watched to its end at 4x.
 * **A deleted folder** ends its training, because nobody could see or stop it any more.

@@ -52,6 +52,8 @@ float WindShare(float height) {
     return std::log1p(std::max(0.0f, height) / kRoughness) / kFull;
 }
 
+bool HasWind(const SimulationSettings& s) { return Length(s.base_wind) > 0 || s.wind_gust_amplitude > 0 || s.wind_change > 0; }
+
 Wind::Wind(uint32_t seed, const SimulationSettings& s) : steady_(s.base_wind + WindChange(seed, s.wind_change)), gusts_(seed, s.wind_gust_amplitude) {}
 
 }  // namespace boron::core

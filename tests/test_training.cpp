@@ -162,6 +162,18 @@ TEST_CASE("Any robot can be watched by its ID, and its recording survives the fi
     REQUIRE_MESSAGE(LoadEpisode(file, back, err), err);
     CHECK(back.poses == e.poses);
     CHECK(back.engines == 0);
+    CHECK(e.winds.empty());  // nor is there any wind here
+    // One with wind.
+    Episode windy = e;
+    for (size_t i = 0; i < e.Frames(); ++i) windy.winds.insert(windy.winds.end(), {static_cast<float>(i), -1.0f});
+    REQUIRE_MESSAGE(SaveEpisode(windy, file, err), err);
+    REQUIRE_MESSAGE(LoadEpisode(file, back, err), err);
+    CHECK(back.winds == windy.winds);
+    CHECK(back.powers == e.powers);
+    CHECK(back.poses == e.poses);
+    CHECK(back.WindAt(1.5 * static_cast<double>(e.frame_seconds)).wind == doctest::Approx(1.5));
+    CHECK(back.WindAt(99).wind == static_cast<float>(e.Frames() - 1));
+    CHECK(back.WindAt(0).gust == -1);
     REQUIRE_MESSAGE(SaveEpisode(e, file, err), err);
     // Damaged files are refused.
     std::string bytes;

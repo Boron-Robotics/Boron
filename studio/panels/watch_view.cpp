@@ -1,6 +1,7 @@
 #include "studio/panels/watch_view.h"
 
 #include "core/text.h"
+#include "studio/amount.h"
 #include "studio/app_config.h"
 #include "studio/panels/training_look.h"
 
@@ -44,6 +45,24 @@ Outcome OutcomeOf(core::EpisodeEnd end) {
     if (end == core::EpisodeEnd::Goal) return {Word("blueprint.goal"), ChipTone::Green};
     if (core::IsCrash(end)) return {Word("touch_rule.crash"), ChipTone::Red};
     return {Word("watching.time_up"), ChipTone::Amber};
+}
+
+// The wind at the robot at this moment of the recording, and how much of it is the gust. One below the other in a very narrow view.
+void WindPill(const core::Episode::WindSpeed& now, bool gusts) {
+    const float room = ImGui::GetContentRegionAvail().x;
+    HudPill("##wind", [&] {
+        float used = 16;  // the edges of the pill
+        const auto value = [&](const char* label, const std::string& text) {
+            const float width = MeasureText(TextVariant::Label, label).x + tokens::SpaceSm + MeasureText(TextVariant::MonoValue, text).x;
+            if (used > 16 && used + tokens::SpaceLg + width <= room) ImGui::SameLine(0, tokens::SpaceLg);
+            used += tokens::SpaceLg + width;
+            Text(TextVariant::Label, TextTone::Secondary, label);
+            ImGui::SameLine(0, tokens::SpaceSm);
+            Text(TextVariant::MonoValue, text);
+        };
+        value(Word("field.wind"), Amount(now.wind, "m/s", 1));
+        if (gusts) value(Word("watching.gust"), (now.gust >= 0.05f ? "+" : "") + Amount(now.gust, "m/s", 1));
+    });
 }
 
 }  // namespace
@@ -144,6 +163,7 @@ bool WatchView::One(const core::Training& training, Viewport& viewport, size_t v
     const auto& now = session_.At(view);
     ImGui::SetCursorScreenPos(ImVec2(origin.x + kEdge, origin.y + kEdge));
     if (Button((WatchName(now.id) + "##pick").c_str(), {.size = ButtonSize::Sm, .tooltip = Word("watching.choose")})) ImGui::OpenPopup("##who");
+    const float under_name = ImGui::GetItemRectMax().y + tokens::SpaceXs;
     MenuPopup("##who", [&] { Picker(training, view); });
 
     if (!now.episode) {
@@ -158,6 +178,11 @@ bool WatchView::One(const core::Training& training, Viewport& viewport, size_t v
     const float chip_w = MeasureText(TextVariant::MonoChip, result).x + 12;
     ImGui::SetCursorScreenPos(ImVec2(origin.x + size.x - chip_w - kEdge, origin.y + kEdge + 2));
     Chip(result, outcome.tone);
+
+    if (!e.winds.empty()) {
+        ImGui::SetCursorScreenPos(ImVec2(origin.x + kEdge, under_name));
+        WindPill(e.WindAt(now.at), session_.Project().sim.wind_gust_amplitude > 0);
+    }
 
     std::string about = Say("watching.episode", {{"number", GroupedNumber(static_cast<int64_t>(e.number))}});
     if (now.id >= core::kWorstEpisode) about = WatchName(e.robot) + ", " + about;

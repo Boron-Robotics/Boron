@@ -119,6 +119,10 @@ struct Simulation::State {
         const ProjectData& p = scene->project;
         return p.sim.calm_near_ground ? wind * WindShare(at[2] - TerrainHeightAt(p, at[0], at[1])) : wind;
     }
+    Vec3 AtRobot(const Vec3& wind) const {
+        const int robot = scene->compiled.robot;
+        return robot < 0 ? wind : WindAt(ToVec(data->xpos + 3 * robot), wind);
+    }
     // In world directions.
     AirForce Air(const InAir& a, const Vec3& wind) const {
         const mjModel* m = scene->compiled.model.get();
@@ -381,11 +385,9 @@ void Simulation::ApplyAir() {
     }
 }
 
-Vec3 Simulation::WindNow() const {
-    const Vec3 wind = s_->wind.At(s_->data->time);
-    const int robot = s_->scene->compiled.robot;
-    return robot < 0 ? wind : s_->WindAt(ToVec(s_->data->xpos + 3 * robot), wind);
-}
+Vec3 Simulation::WindNow() const { return s_->AtRobot(s_->wind.At(s_->data->time)); }
+
+float Simulation::GustNow() const { return Length(WindNow()) - Length(s_->AtRobot(s_->wind.Steady())); }
 
 AirForce Simulation::Air(size_t part) const { return part < s_->scene->project.parts.size() && s_->scene->compiled.robot >= 0 ? s_->Air(s_->in_air[part], s_->wind.At(s_->data->time)) : AirForce{}; }
 

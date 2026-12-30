@@ -336,7 +336,8 @@ All Studio views assemble exclusively from these tested building blocks:
    * **Before the first training:** one column with `Start Training`: the instances, the Python and every warning or error, and the Python list when none is ready.
    * **Middle, once it trains:** 1, 2, 4 or 8 robots side by side (`Robots on Screen`), in even rows that fill the space. The number is remembered. Each view shows:
      * its name (`Robot 3`), a button that opens a searchable list of all IDs, `Best Lately` and `Worst Lately` (of the last 100 episodes of all robots);
-     * how the episode ended and its score, its number, and a playback line that can be dragged.
+     * how the episode ended and its score, its number, and a playback line that can be dragged;
+     * with wind in the settings, a pill below its name: `Wind`, all of it at the robot at that moment of the recording, and with `Gusts` also `Gust`, how much the gust adds to it (`+`) or takes from it (`-`). Recordings from before this was kept show neither.
    * A training runs hundreds of times faster than real time, so a view plays a finished episode and then the newest one of that robot. `Hold` and `0.5x` to `4x` change only the pictures, never the training.
    * Double-click a view to see only it; `Show All` or another double-click goes back. All views share one camera; `Follow` keeps it on each robot. Objects between the camera and the robot become see-through.
    * The views show the scene as it was when the training started, also when the project has changed since. They stay after the training ended.

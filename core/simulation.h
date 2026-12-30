@@ -115,6 +115,7 @@ public:
     // The wind at the robot right now, with its gust, and what the air does to a part, in world directions. A part that is no
     // wing only has drag.
     Vec3 WindNow() const;
+    float GustNow() const;  // m/s that the gust adds to the speed of that wind, or takes from it
     AirForce Air(size_t part) const;
 
     // About the whole robot. With several goals, the nearest counts.

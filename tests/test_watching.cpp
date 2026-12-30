@@ -102,6 +102,37 @@ TEST_CASE("The best and the worst episode of all robots are found") {
     CHECK_FALSE(pool->TakeExtremes().best);
 }
 
+TEST_CASE("A recording has the wind of its own robot, when there is any") {
+    const TempFolder dir;
+    ProjectData p = Rover(dir.path / "p", 0.2f);
+    const auto record = [&] {
+        std::string err;
+        const auto pool = RobotPool::Create(p, 2, 1, err);
+        REQUIRE_MESSAGE(pool, err);
+        const uint32_t both[] = {1, 2};
+        pool->Watch(both);
+        const std::vector<float> actions(pool->Robots() * pool->Actions(), 0.0f);
+        std::vector<Episode> out;
+        while (out.size() < 2) {
+            pool->Step(actions);
+            for (Episode& e : pool->TakeRecordings()) out.push_back(std::move(e));
+        }
+        return out;
+    };
+    CHECK(record()[0].winds.empty());
+    p.sim.base_wind = {3, 0, 0};
+    auto e = record();
+    REQUIRE(e[0].winds.size() == 2 * e[0].Frames());
+    CHECK(e[0].WindAt(0.1).wind == doctest::Approx(3));
+    CHECK(e[0].WindAt(0.1).gust == doctest::Approx(0));
+    p.sim.wind_change = 2;
+    p.sim.wind_gust_amplitude = 2;
+    e = record();
+    CHECK(e[0].WindAt(0.1).wind != e[1].WindAt(0.1).wind);
+    CHECK(e[0].WindAt(0.1).gust != 0);
+    CHECK(std::abs(e[0].WindAt(0.1).gust) <= 2.001f);
+}
+
 TEST_CASE("Progress is read while it is written") {
     const TempFolder dir;
     const fs::path file = dir.path / "progress.csv";

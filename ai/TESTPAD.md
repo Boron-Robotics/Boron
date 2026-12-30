@@ -155,6 +155,7 @@ Use a new rover project; its blueprint is ready. 20 to 30 seconds are enough: th
 | 6.2 Q | C | `Start Training`, wait 15 s | Episodes, curves and `Last Checkpoint` go up; the robots move in their views |
 | 6.3 Q | C | `Pause`, wait, `Resume` | The time and episodes stand still, then go on. Both buttons stay in place |
 | 6.4 | C | `Robots on Screen` 1, 2, 4, 8, choose another robot, `Best Lately`, `Hold`, `4x` | The views change, the training does not |
+| 6.20 | C | Train with `Wind` 3, `Gusts` 2 and `Wind Change` 2, `Robots on Screen` 8, then without any wind | Each view shows its own `Wind` and `Gust` below the name, and they change as it plays. `Hold` stops them. Nothing overlaps. Without wind there are none |
 | 6.5 Q | C | While it trains: `File > Close Project`, then quit Boron and start it again | Still under `Trainings in the Background` with more episodes; `Watch` opens it |
 | 6.6 Q | C | `Stop`, then `Go On` | Goes on from the last checkpoint, not from zero |
 | 6.7 | C | Stop, change a mass, open `Train` | Lists the change; offers `Go On With Changes`, `Go On As Before` and `Start From Scratch` |
@@ -265,6 +266,7 @@ Newest first. Keep the last ten.
 
 | Date | System | Round | Result |
 | :--- | :--- | :--- | :--- |
+| 2026-12-30 | macOS 27 | 6.20 | Passed, in part, with the plane and engines that only wander (nothing learned): 4 and 8 views, each with its own wind and gust, and no pill without wind. `Hold` was not clicked |
 | 2026-12-30 | macOS 27 | 6.19 | Passed, in part: with a copy of a real old rover training at the place of a new plane project. `Train` showed the rover before the fix and is empty after it. The project was not deleted and made by clicking |
 | 2026-12-30 | macOS 27 | 3.36 to 3.38 | Passed, in part, with the plane: the ray fan, its `Errors`, the orange note of a sensor from before, and an `Accelerometer` in Preview while flying. `Make Realistic` was seen, not clicked, and the robot did not stand. 3.39 not clicked (covered by automatic tests) |
 | 2026-12-30 | macOS 27 | 3.35 | Passed, in part: about 2 m/s of 10 at the plane on the ground. Without `Calm Near Ground` it was not tried in the app (covered by automatic tests) |
@@ -274,4 +276,3 @@ Newest first. Keep the last ten.
 | 2026-12-29 | macOS 27 | 11.18 | Passed, in part, by the user with the real Antigravity in the plane project: 14 trees made taller, added and spread out, each change a row. The questions of the test were not asked. Claude and other apps are open |
 | 2026-12-29 | macOS 27 | 11.16, 11.17 | Passed, with a pretend app and the real `boron_mcp`: answers in about 8 ms, also while hidden. The older `Undo` was seen switched off, not clicked. 11.18 and 11.19 need real apps: not run |
 | 2026-12-29 | macOS 27 | 11.11, 11.1 | Passed, in part, with a pretend Claude on this computer: the wrong and the right key in two separate runs. The answer changed an engine and added a sensor. Its `Undo` was not clicked (covered by automatic tests). 11.12 to 11.14 need real keys: not run, for any provider |
-| 2026-12-29 | macOS 27 | 11.6 to 11.9 | Passed, in part, after a fix: bold names were only bold in part. The changed force was seen in the saved file, not in the Inspector. The change by hand (11.7) and the locked part (11.8) were not clicked through (covered by automatic tests). 11.5 and 11.10 are open |

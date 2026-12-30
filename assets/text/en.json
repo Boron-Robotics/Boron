@@ -1245,7 +1245,8 @@
     "choose": "Choose whom to watch",
     "robot": "Robot {id}",
     "best": "Best Lately",
-    "worst": "Worst Lately"
+    "worst": "Worst Lately",
+    "gust": "Gust"
   },
   "python_setup": {
     "looking": "Looking...",

@@ -28,6 +28,7 @@ struct Episode {
     std::vector<float> poses;           // 7 numbers each: position, then rotation as w, x, y, z
     uint32_t engines = 0;               // powers per frame; 0 in recordings from before they were kept
     std::vector<float> powers;          // of every engine, -1 to 1 of its max force
+    std::vector<float> winds;           // 2 per frame, m/s at the robot: the wind, and what the gust adds to it. Empty without wind
 
     size_t PerFrame() const { return parts + objects.size(); }
     size_t Frames() const { return PerFrame() ? poses.size() / (7 * PerFrame()) : 0; }
@@ -35,6 +36,8 @@ struct Episode {
     Rigid Pose(size_t frame, size_t item) const;
     Rigid PoseAt(double seconds, size_t item) const;  // smooth between two frames; stays at the first and last one
     float PowerAt(double seconds, size_t engine) const;
+    struct WindSpeed { float wind = 0, gust = 0; };
+    WindSpeed WindAt(double seconds) const;           // only when there are `winds`
     void Add(const Rigid& pose);
 };
 

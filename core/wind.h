@@ -29,11 +29,15 @@ Vec3 WindChange(uint32_t seed, float most);
 // measured; about 60 % at 1 m, as over short grass.
 float WindShare(float height);
 
+// Whether there can be any wind with these settings.
+bool HasWind(const SimulationSettings& s);
+
 // All of it together.
 class Wind {
 public:
     Wind() = default;
     Wind(uint32_t seed, const SimulationSettings& s);
+    const Vec3& Steady() const noexcept { return steady_; }                 // without the gusts
     Vec3 At(double seconds) const { return steady_ + gusts_.At(seconds); }  // m/s, high above the ground
 
 private:
