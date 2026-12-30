@@ -49,7 +49,7 @@ void TrainPanel::Update(const Editor& ed, bool shown) {
 
 void TrainPanel::Refresh(const Editor& ed, bool shown) {
     next_refresh_ = Clock::now() + std::chrono::milliseconds(500);
-    training_ = core::ReadTraining(core::TrainingFolder(trainings_, ed.project.project_dir));
+    training_ = core::ProjectTraining(trainings_, ed.project.project_dir);
     const bool active = training_ && training_->Active();
     if (active) ended_unseen_ = false;
     else if (going_on_) ended_unseen_ = training_ && training_->status.state != TrainingState::Stopped;

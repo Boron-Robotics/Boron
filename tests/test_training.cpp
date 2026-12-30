@@ -1,6 +1,7 @@
 #include "core/file_io.h"
 #include "core/graph.h"
 #include "core/process.h"
+#include "core/project_files.h"
 #include "core/robot_pool.h"
 #include "core/training.h"
 #include "core/speed_test.h"
@@ -23,6 +24,7 @@
 #include <chrono>
 #include <cmath>
 #include <csignal>
+#include <fstream>
 #include <functional>
 #include <thread>
 
@@ -332,6 +334,46 @@ TEST_CASE("A training that cannot run says why") {
     // The same project, however its folder is written.
     CHECK(TrainingFolder(dir.path, dir.path / "p") == TrainingFolder(dir.path, dir.path / "x" / ".." / "p" / ""));
     CHECK(TrainingFolder(dir.path, dir.path / "p") != TrainingFolder(dir.path, dir.path / "q"));
+}
+
+TEST_CASE("A new project does not take over the training of a deleted one with the same name") {
+    const TempFolder dir;
+    const fs::path place = dir.path / "p", run = place / "checkpoints" / "2026-12-24_20-47-12";
+    const fs::path folder = TrainingFolder(dir.Trainings(), place);
+    std::string err;
+    // What a finished training of a rover leaves behind.
+    const ProjectData rover = Rover(place, 1.0f);
+    fs::create_directories(folder);
+    fs::create_directories(run);
+    REQUIRE_MESSAGE(WriteProjectFiles(rover, folder, err), err);
+    const auto write = [&](const char* name, const std::string& text) { std::ofstream(folder / name) << text; };
+    write("options.json", R"({"project_name": "p", "robots": 2, "project_dir": ")" + place.generic_string() + R"(", "run": ")" + run.generic_string() + "\"}");
+    write("status.json", R"({"state": "Stopped", "started": 100, "updated": 200})");
+    write("robot_1.episode", "");
+    studio::TrainPanel panel(dir.Trainings(), BORON_TRAINER);
+    studio::Editor ed(rover);
+    panel.Refresh(ed, true);
+    REQUIRE(ProjectTraining(dir.Trainings(), place));
+    CHECK(panel.Current());
+    CHECK(panel.CanWatch());
+
+    // The project is deleted, and a plane is made in its place.
+    fs::remove_all(place);
+    ProjectData plane;
+    REQUIRE_MESSAGE(studio::CreateNewProjectOnDisk(place, "p", ProjectTemplateKind::StarterRcPlane, 2, plane, err), err);
+    CHECK_FALSE(ProjectTraining(dir.Trainings(), place));
+    panel.Refresh(studio::Editor(plane), true);
+    CHECK_FALSE(panel.Current());
+    CHECK_FALSE(panel.CanWatch());
+    TrainingOptions options{.project_dir = place.string(), .python = "python3", .go_on = true};
+    CHECK_FALSE(StartTraining(dir.Trainings(), BORON_TRAINER, plane, options, err));
+    CHECK(err == "There is no training to go on with.");
+
+    // One that still runs stays in reach, to be stopped.
+    const auto alive = FileLock::Take(folder / "lock");
+    REQUIRE(alive);
+    write("status.json", R"({"state": "Running", "started": 100, "updated": 200})");
+    CHECK(ProjectTraining(dir.Trainings(), place));
 }
 
 TEST_CASE("The device is read, also for a folder that does not exist yet") {

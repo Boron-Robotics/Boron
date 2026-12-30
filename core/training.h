@@ -92,6 +92,9 @@ std::optional<ProjectData> TrainedProject(const Training& t, std::string& out_er
 
 std::vector<Training> FindTrainings(const std::filesystem::path& root);  // newest first
 std::optional<Training> ReadTraining(const std::filesystem::path& folder);
+// The training of the project in this folder. Nothing when it was of an earlier project there: one that was deleted
+// or moved took its checkpoints with it, and a new one with the same name must not show or go on with its training.
+std::optional<Training> ProjectTraining(const std::filesystem::path& root, const std::filesystem::path& project_dir);
 
 bool SendCommand(const std::filesystem::path& folder, TrainingCommand command, std::string& out_error);
 

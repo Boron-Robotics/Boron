@@ -155,7 +155,7 @@ std::optional<ProjectData> TrainedProjectOf(const BrainFile& brain, const std::s
     ProjectData out;
     std::string ignored;
     if (ReadProjectFiles(brain.Run() / "trained" / "project.json", out, ignored)) return out;
-    const auto t = ReadTraining(TrainingFolder(trainings, project_dir));
+    const auto t = ProjectTraining(trainings, project_dir);
     return t && fs::path(t->options.run) == brain.Run() ? TrainedProject(*t, ignored) : std::nullopt;
 }
 

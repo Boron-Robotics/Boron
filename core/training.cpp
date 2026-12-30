@@ -181,7 +181,7 @@ bool StartTraining(const fs::path& root, const fs::path& program, const ProjectD
     if (!options.python.empty()) {
         if (!(net = WriteTorchCode(p, out_error))) return false;
         if (options.go_on) {
-            const auto old = ReadTraining(folder);
+            const auto old = ProjectTraining(root, options.project_dir);
             if (!old) {
                 out_error = Say("training.nothing_to_go_on");
                 return false;
@@ -282,6 +282,15 @@ std::optional<Training> ReadTraining(const fs::path& folder) {
     if (!Read(folder / "options.json", t.options) || !Read(folder / "status.json", t.status)) return std::nullopt;
     const bool starting = t.status.state == TrainingState::Starting && Now() - t.status.started < kStartSeconds;
     if (!alive && t.Active() && !starting) t.status.state = TrainingState::Interrupted;
+    return t;
+}
+
+std::optional<Training> ProjectTraining(const fs::path& root, const fs::path& project_dir) {
+    auto t = ReadTraining(TrainingFolder(root, project_dir));
+    if (!t || t->Active() || t->options.run.empty()) return t;
+    std::error_code ec;
+    // When it cannot be looked up, it is kept.
+    if (!fs::exists(t->options.run, ec) && !ec) return std::nullopt;
     return t;
 }
 
