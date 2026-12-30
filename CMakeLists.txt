@@ -427,6 +427,7 @@ add_library(boron_core STATIC
     core/components/sensors/tracker.cpp
     core/scene_compiler.cpp
     core/simulation.cpp
+    core/sensing.cpp
     core/surroundings.cpp
     core/air.cpp
     core/wind.cpp

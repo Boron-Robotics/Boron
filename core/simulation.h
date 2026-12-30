@@ -144,8 +144,8 @@ public:
     size_t ObservationSize() const;
     void Observe(std::span<float> out) const;
     // As of its last update, which follows the sensor's own rate.
-    const SensorReading& Sensor(size_t i) const { return readings_[i]; }
-    std::span<const SensorReading> Sensors() const { return readings_; }
+    const SensorReading& Sensor(size_t i) const;
+    std::span<const SensorReading> Sensors() const;
 
 private:
     struct State;
@@ -155,11 +155,10 @@ private:
     // Whether a goal zone has what it takes right now, no matter for how long.
     std::optional<RobotEvent> GoalNow(size_t goal) const;
     void ApplyAir();
-    void UpdateSensors(bool all);
-    void Read(size_t sensor);
+    // Where what a sensor follows is.
+    std::optional<Vec3> TargetNow(size_t sensor, const Vec3& from) const;
 
     std::unique_ptr<State> s_;
-    std::vector<SensorReading> readings_;
 };
 
 }  // namespace boron::core

@@ -2,12 +2,12 @@
 
 #include "core/play_area.h"
 #include "core/graph.h"
+#include "core/mujoco_math.h"
 #include "core/scene_ops.h"
+#include "core/sensing.h"
 #include "core/text.h"
 #include "core/touch_rules.h"
 #include "core/wind.h"
-
-#include <mujoco/mujoco.h>
 
 #include <algorithm>
 #include <array>
@@ -20,22 +20,6 @@ namespace boron::core {
 namespace {
 
 constexpr double kRadToDeg = 180 / mjPI;
-
-Vec3 ToVec(const mjtNum* v) { return {static_cast<float>(v[0]), static_cast<float>(v[1]), static_cast<float>(v[2])}; }
-
-Rigid BodyPose(const mjData* d, int body) {
-    Rigid r;
-    for (size_t i = 0; i < 3; ++i) r.rot[i] = ToVec(d->xmat + 9 * body + 3 * i);
-    r.pos = ToVec(d->xpos + 3 * body);
-    return r;
-}
-
-// Velocity of the point of a body that is now at `at`.
-Vec3 PointVelocity(const mjModel* m, const mjData* d, int body, const Vec3& at) {
-    mjtNum v[6];  // rotation, then movement, in world directions
-    mj_objectVelocity(m, d, mjOBJ_XBODY, body, v, 0);
-    return ToVec(v + 3) + Cross(ToVec(v), at - ToVec(d->xpos + 3 * body));
-}
 
 using Input = PreparedScene::Input;
 
@@ -54,17 +38,10 @@ Input::Kind KindOf(const Signal& s, EntityKind source) {
 
 struct Simulation::State {
     struct FreeData { void operator()(mjData* d) const { mj_deleteData(d); } };
-    struct Mount {
-        int body = -1;               // -1 = not on the robot
-        Rigid local;
-        std::vector<Vec3> dirs;      // in that body
-        double next_update = 0;
-        std::optional<EntityRef> target;  // of a sensor that follows something
-    };
-
     std::shared_ptr<const PreparedScene> scene;
     std::unique_ptr<mjData, FreeData> data;
-    std::vector<Mount> mounts;
+    std::optional<Sensing> sensing;
+    std::vector<std::optional<EntityRef>> targets;  // of the sensors that follow one certain thing
     std::mt19937 random;
     std::vector<int> robot_geoms, object_geoms, goal_geoms, kill_geoms;
     std::vector<const TriggerVolume*> goals;  // of goal_geoms
@@ -165,9 +142,6 @@ struct Simulation::State {
         return out;
     }
 
-    // Reused by every reading.
-    std::vector<mjtNum> dirs, distances;
-    std::vector<int> geoms;
     std::vector<char> costly;        // by part
 
     const TouchRules* RulesOf(int geom) const {
@@ -222,17 +196,9 @@ std::unique_ptr<Simulation> Simulation::Create(std::shared_ptr<const PreparedSce
         out_error = Say("error.no_memory");
         return nullptr;
     }
-    for (const auto& sensor : p.sensors) {
-        auto& mount = s.mounts.emplace_back();
-        Rigid offset;
-        if (const auto* part = OwningPart(p, sensor.id, &offset)) {
-            mount.body = s.scene->compiled.parts[static_cast<size_t>(part - p.parts.data())];
-            mount.local = offset * Rigid{MatFromEulerDeg(sensor.rot_deg), sensor.pos};
-            mount.target = TargetOf(p, sensor);
-            for (const Vec3& dir : SensorRays(sensor)) mount.dirs.push_back(mount.local.rot * dir);
-        }
-        sim->readings_.emplace_back();
-    }
+    for (const auto& sensor : p.sensors) s.targets.push_back(TargetOf(p, sensor));
+    // Neither moves for as long as there is a simulation.
+    s.sensing.emplace(p, s.scene->compiled, [sim = sim.get()](size_t sensor, const Vec3& from) { return sim->TargetNow(sensor, from); });
     const mjModel* m = s.scene->compiled.model.get();
     const int robot = s.scene->compiled.robot;
     s.terrain_geom = mj_name2id(m, mjOBJ_GEOM, "Terrain");
@@ -266,7 +232,7 @@ std::unique_ptr<Simulation> Simulation::Create(std::shared_ptr<const PreparedSce
             if (p.parts[i].aero.enabled) a.wing = &p.parts[i].aero;
         }
     }
-    for (size_t i = 0; i < p.sensors.size() && !s.hand; ++i) if (FollowsNext(p.sensors[i]) && s.mounts[i].body >= 0) s.hand = i;
+    for (size_t i = 0; i < p.sensors.size() && !s.hand; ++i) if (FollowsNext(p.sensors[i]) && s.sensing->OnRobot(i)) s.hand = i;
     for (size_t i = 0; i < p.obstacles.size(); ++i) {
         if (p.obstacles[i].mass > 0) s.movers.push_back(i);
         const auto& at = s.scene->compiled.obstacles[i];
@@ -312,7 +278,7 @@ void Simulation::Reset(uint32_t seed) {
     }
     ApplyAir();
     mj_forward(m, d);  // so that the first reading of an accelerometer has it too
-    UpdateSensors(true);
+    s_->sensing->Restart(d, s_->random);
 }
 
 void Simulation::ContinueFrom(const Simulation& other) {
@@ -345,8 +311,7 @@ void Simulation::ContinueFrom(const Simulation& other) {
     ApplyAir();
     mj_forward(m, d);
     s_->random = other.s_->random;
-    for (size_t i = 0; i < s_->mounts.size(); ++i) s_->mounts[i].next_update = other.s_->mounts[i].next_update;
-    readings_ = other.readings_;
+    s_->sensing->ContinueFrom(*other.s_->sensing);
 }
 
 void Simulation::ScatterStart() {
@@ -456,7 +421,7 @@ bool Simulation::Step() {
     for (size_t g = 0; g < s_->goals.size(); ++g) {
         if (s_->goals[g]->hold_sec > 0) s_->held[g] = GoalNow(g) ? s_->held[g] + TimeStep() : 0;
     }
-    UpdateSensors(false);
+    s_->sensing->Update(d, s_->random);
     return true;
 }
 
@@ -669,8 +634,7 @@ ObjectsState Simulation::Objects() const {
         if (!s_->start_heights.empty()) out.lifted += std::max(0.0f, at[2] - s_->start_heights[o]);
     }
     if (s_->hand) {
-        const auto& mount = s_->mounts[*s_->hand];
-        const Vec3 from = BodyPose(s_->data.get(), mount.body).Apply(mount.local.pos);
+        const Vec3 from = s_->sensing->PlaceOf(*s_->hand, s_->data.get());
         if (const auto next = NextObject(from)) out.reach = Length(s_->MiddleOf(*next) - from);
     }
     return out;
@@ -800,7 +764,7 @@ void Simulation::Observe(std::span<float> out) const {
                 write({endless ? std::remainder(value, static_cast<float>(2 * mjPI)) : value});
                 break;
             }
-            case Input::Kind::Reading: SpecOf(p.sensors[i].kind).write(p.sensors[i], readings_[i], out.subspan(at, input.size)); break;
+            case Input::Kind::Reading: SpecOf(p.sensors[i].kind).write(p.sensors[i], Sensor(i), out.subspan(at, input.size)); break;
         }
         at += input.size;
     }
@@ -832,80 +796,19 @@ PartState Simulation::Part(size_t i) const {
     return out;
 }
 
-void Simulation::UpdateSensors(bool all) {
-    const double now = s_->data->time;
-    for (size_t i = 0; i < s_->mounts.size(); ++i) {
-        auto& mount = s_->mounts[i];
-        if (all) mount.next_update = 0;
-        // Half a step of slack, so that rounding never delays an update by a whole step.
-        if (mount.body < 0 || now + 0.5 * TimeStep() < mount.next_update) continue;
-        Read(i);
-        const double every = 1.0 / std::max(1u, s_->scene->project.sensors[i].update_hz);
-        mount.next_update = std::max(mount.next_update + every, now);
-    }
-}
+const SensorReading& Simulation::Sensor(size_t i) const { return s_->sensing->Readings()[i]; }
+std::span<const SensorReading> Simulation::Sensors() const { return s_->sensing->Readings(); }
 
-void Simulation::Read(size_t i) {
-    const mjModel* m = s_->scene->compiled.model.get();
-    mjData* d = s_->data.get();
-    const SensorMount& spec = s_->scene->project.sensors[i];
-    const auto& mount = s_->mounts[i];
-    SensorReading& out = readings_[i];
-
-    const Rigid body = BodyPose(d, mount.body);
-    std::normal_distribution<float> noise(0, 1);
-    std::uniform_real_distribution<float> chance(0, 1);
-    if (SpecOf(spec.kind).follows) {
-        std::optional<Vec3> target;
-        if (mount.target && mount.target->kind == EntityKind::Trigger) {
-            target = ToVec(d->geom_xpos + 3 * (s_->terrain_geom + 1 + static_cast<int>(mount.target->index)));
-        } else if (mount.target) {
-            target = s_->MiddleOf(mount.target->index);
-        } else if (FollowsNext(spec)) {
-            if (const auto next = NextObject(body.Apply(mount.local.pos))) target = s_->MiddleOf(*next);
-        }
-        if (target && spec.dropout > 0 && chance(s_->random) < spec.dropout) target.reset();
-        out = TrackerReading(spec, body * mount.local, target);
-        if (out.rays[0].hit && spec.noise_std > 0) {
-            out.nearest = out.rays[0].distance = std::clamp(out.nearest + spec.noise_std * noise(s_->random), spec.min_range, spec.max_range);
-        }
-        return;
+std::optional<Vec3> Simulation::TargetNow(size_t sensor, const Vec3& from) const {
+    const ProjectData& p = s_->scene->project;
+    if (FollowsNext(p.sensors[sensor])) {
+        const auto next = NextObject(from);
+        return next ? std::optional(s_->MiddleOf(*next)) : std::nullopt;
     }
-    out.origin = body.Apply(mount.local.pos);
-    out.rays.resize(mount.dirs.size());
-    s_->dirs.resize(3 * mount.dirs.size());
-    s_->distances.resize(mount.dirs.size());
-    s_->geoms.resize(mount.dirs.size());
-    for (size_t r = 0; r < mount.dirs.size(); ++r) {
-        out.rays[r].dir = Normalized(body.rot * mount.dirs[r]);
-        for (size_t k = 0; k < 3; ++k) s_->dirs[3 * r + k] = out.rays[r].dir[k];
-    }
-    mjtByte groups[mjNGROUP];
-    for (int g = 0; g < mjNGROUP; ++g) groups[g] = spec.geomgroup_mask >> g & 1;
-    const mjtNum origin[3] = {out.origin[0], out.origin[1], out.origin[2]};
-    mj_multiRay(m, d, origin, s_->dirs.data(), groups, 1, mount.body, s_->geoms.data(), s_->distances.data(), nullptr,
-                static_cast<int>(out.rays.size()), spec.max_range);
-
-    const Vec3 own_velocity = PointVelocity(m, d, mount.body, out.origin);
-    out.nearest = spec.max_range;
-    const bool measures_speed = SpecOf(spec.kind).measures_speed;
-    for (size_t r = 0; r < out.rays.size(); ++r) {
-        auto& ray = out.rays[r];
-        const float distance = static_cast<float>(s_->distances[r]);
-        // Closer than the blind zone, the sensor sees nothing.
-        ray.hit = s_->geoms[r] >= 0 && distance >= spec.min_range && distance <= spec.max_range;
-        if (ray.hit && spec.dropout > 0 && chance(s_->random) < spec.dropout) ray.hit = false;
-        ray.distance = spec.max_range;
-        ray.closing = 0;
-        if (!ray.hit) continue;
-        ray.distance = distance;
-        if (spec.noise_std > 0) ray.distance = std::clamp(distance + spec.noise_std * noise(s_->random), spec.min_range, spec.max_range);
-        if (measures_speed) {
-            const Vec3 at = out.origin + ray.dir * distance;
-            ray.closing = Dot(own_velocity - PointVelocity(m, d, m->geom_bodyid[s_->geoms[r]], at), ray.dir);
-        }
-        out.nearest = std::min(out.nearest, ray.distance);
-    }
+    const auto& target = s_->targets[sensor];
+    if (!target) return std::nullopt;
+    if (target->kind == EntityKind::Obstacle) return s_->MiddleOf(target->index);
+    return ToVec(s_->data->geom_xpos + 3 * (s_->terrain_geom + 1 + static_cast<int>(target->index)));
 }
 
 }  // namespace boron::core
