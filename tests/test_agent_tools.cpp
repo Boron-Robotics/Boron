@@ -1,6 +1,8 @@
 #include "agent/tools/things.h"
+#include "core/components/sensor_kinds.h"
 #include "core/graph.h"
 #include "core/placing.h"
+#include "core/settings/setting.h"
 #include "core/text.h"
 #include "tests/agent_helpers.h"
 
@@ -254,4 +256,31 @@ TEST_CASE("The training can be read and checked, but not started") {
     s.notes = {{CheckLevel::Error, "No engine."}, {CheckLevel::Warning, "On battery."}};
     CHECK(s.Read("training.check") == "Before a training:\n- **Has to be fixed:** No engine.\n- On battery.");
     for (const auto& tool : agent::AllTools()) CHECK((std::string(tool.area) != "training" || !tool.changes));
+}
+
+TEST_CASE("An AI can add every kind of sensor and change all that a person can") {
+    Scene s;
+    for (const auto* spec : core::AllSensorSpecs()) {
+        CAPTURE(spec->saved);
+        const std::string name = "New_" + std::string(spec->saved);
+        s.Do("scene.add", {{"kind", Word(spec->name)}, {"on", "Body"}, {"name", name}});
+        REQUIRE(s.p.sensors.back().kind == spec->kind);
+        const auto all = core::SettingsOf(s.p, s.p.sensors.back().id);
+        const std::string told = s.Read("settings.list", {{"item", name}});
+        for (const auto& setting : all) CHECK_MESSAGE(s.Has(told, "**" + std::string(Word(setting.name)) + "**"), setting.name);
+        s.Do("settings.set", {{"item", name}, {"name", "Works Like"}, {"value", "Perfect (Not Real)"}});
+        CHECK(core::IsPerfect(s.p.sensors.back()));
+        s.Do("settings.set", {{"item", name}, {"name", "Delay"}, {"value", "80 ms"}});
+        s.Do("settings.set", {{"item", name}, {"name", "Fixed Error"}, {"value", 0.05}});
+        CHECK(s.p.sensors.back().errors.delay_ms == 80);
+        CHECK(core::PresetOf(s.p.sensors.back()) == nullptr);
+        s.Do("settings.set", {{"item", name}, {"name", "Works Like"}, {"value", Word(spec->presets.front().name)}});
+        CHECK(core::PresetOf(s.p.sensors.back()) == &spec->presets.front());
+    }
+    s.Do("settings.set", {{"item", "environment"}, {"name", "Sunlight"}, {"value", 50}});
+    CHECK(s.p.sim.sunlight == 50);
+    s.Do("scene.add", {{"kind", "box"}, {"name", "Window"}});
+    s.Do("settings.set", {{"item", "Window"}, {"name", "Finish"}, {"value", "glass"}});
+    CHECK(s.p.obstacles.back().finish == core::Finish::Glass);
+    s.Read("world.look", {{"item", "New_Accelerometer"}});  // it sees nothing itself, so it tells what is around
 }
