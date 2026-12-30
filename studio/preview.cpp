@@ -1,7 +1,6 @@
 #include "studio/preview.h"
 
 #include "core/graph.h"
-#include "core/play_area.h"
 #include "core/text.h"
 
 #include <algorithm>
@@ -18,7 +17,6 @@ constexpr double kNextEpisode = 1.5;      // seconds to see how the last one end
 void PreviewSession::Start(const core::ProjectData& p, uint64_t revision) {
     project_ = core::WithoutHidden(p);
     problems_ = core::CheckPhysics(project_);
-    area_ = core::PlayArea(project_);
     std::string err;
     sim_ = core::Simulation::Create(project_, core::Driver::Hand, err);
     const bool explained = std::any_of(problems_.begin(), problems_.end(), [](const auto& problem) { return problem.blocks; });
@@ -165,7 +163,7 @@ void PreviewSession::Advance(double real_seconds) {
             Reset();
             return;
         }
-        if (!brain_ && !project_.parts.empty() && !core::Contains(area_, sim_->PartPose(0).pos)) {
+        if (!brain_ && sim_->LeftMap()) {
             robot_left_ = true;
             Reset();
             return;

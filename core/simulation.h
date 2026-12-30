@@ -4,6 +4,7 @@
 #include "core/components/sensor_kinds.h"
 #include "core/episode.h"
 #include "core/scene_compiler.h"
+#include "core/scene_ops.h"
 #include "core/way_map.h"
 
 #include <cstdint>
@@ -66,6 +67,7 @@ struct PreparedScene {
     };
     std::vector<Input> inputs;   // of the network, in order
     std::shared_ptr<const WayMap> ways;  // for the Progress reward, when it goes around objects and there is a way
+    Box area{};                  // see PlayArea()
 };
 // Null when the scene cannot run; `out_error` then says why.
 // `project` in it is without the hidden things.
@@ -115,7 +117,9 @@ public:
     AirForce Air(size_t part) const;
 
     // About the whole robot. With several goals, the nearest counts.
-    std::optional<RobotEvent> Event() const;       // a crash, by the touch rules of the parts, an object that fell off, or the goal
+    std::optional<RobotEvent> Event() const;       // a crash, by the touch rules of the parts, a robot that left the map, an object that fell off, or the goal
+    // Below the ground or too far away, see PlayArea(). Never without a robot.
+    bool LeftMap() const;
     // How many parts touch something that costs them points.
     int CostlyTouches() const;
     std::optional<float> GoalDistance() const;     // from its first part to the goal's middle, m

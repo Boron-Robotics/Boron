@@ -69,7 +69,7 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   ├── scene_compiler.h          # Studio Scene -> MuJoCo mjSpec -> mjModel (mjsSite mounts, part CoM/inertia, geomgroup masks)
 │   ├── air.h                     # Air density, gusts, lift and drag of wings, drag of everything else that moves
 │   ├── scaling.h                # What dragging a scale handle does: flat things open again, round ones stay round
-│   ├── play_area.h              # How far from the map a robot can go in Preview before it is put back
+│   ├── play_area.h              # How far from the map a robot can go: further is a crash, in Preview by hand it is put back
 │   ├── placing.h                # Where engines and sensors point, putting them on a surface, and what an engine moves
 │   ├── simulation.h              # One running copy of a scene: stepping, engine commands (saturation & lag), sensor readings via mj_multiRay
 │   ├── way_map.h                 # WayMap: how far it is to the goal around fixed objects, for the Progress reward

@@ -115,6 +115,7 @@ std::string EventText(const RobotEvent& e) {
         case EpisodeEnd::Fell: return Say("episode.end.fell");
         case EpisodeEnd::HardLanding: return Say("episode.end.hard_landing", {{"part", e.part}});
         case EpisodeEnd::ObjectLost: return Say("episode.end.object_lost", {{"object", e.other}});
+        case EpisodeEnd::LeftMap: return Say("episode.end.left_map");
     }
     return {};
 }

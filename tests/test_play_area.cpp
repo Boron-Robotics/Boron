@@ -1,4 +1,6 @@
 #include "core/play_area.h"
+#include "core/robot_pool.h"
+#include "core/scoring.h"
 #include "studio/preview.h"
 #include "tests/robot_helpers.h"
 
@@ -53,6 +55,33 @@ TEST_CASE("The play area has room around the ground and everything in the scene"
     ProjectData small = Map({0, 0, 1});
     small.terrain_cell_size = 0.05f;
     CHECK(Contains(PlayArea(small), {15, 15, 15}));
+}
+
+TEST_CASE("Flying too far from the map ends an episode as a crash, in training as well") {
+    ProjectData p = Map({0, 0, 3});
+    REQUIRE_FALSE(AddEngine(p, EngineKind::Thruster, p.parts[0].id).empty());
+    p.engines[0].max_force = 400;
+    p.sim.max_episode_sec = 30;
+    p.rewards = {};
+    p.rewards.crash_penalty = 50;
+    std::string err;
+    const auto pool = RobotPool::Create(p, 2, 1, err);
+    REQUIRE_MESSAGE(pool, err);
+    const std::vector<float> actions(2, 1.0f);
+    for (uint32_t i = 0; i < DecisionsPerEpisode(p.sim) && !pool->Results()[0].ended; ++i) pool->Step(actions);
+    REQUIRE(pool->Results()[0].ended);
+    CHECK(pool->Results()[0].end == EpisodeEnd::LeftMap);
+    CHECK(pool->Results()[0].reward < -40);
+
+    // The same limit as in Preview, and it says why.
+    const auto sim = Simulation::Create(p, Driver::Hand, err);
+    REQUIRE_MESSAGE(sim, err);
+    CHECK_FALSE(sim->Event());
+    sim->SetCommand(0, 100);
+    while (!sim->Event() && sim->Time() < 30) REQUIRE(sim->Step());
+    REQUIRE(sim->Event());
+    CHECK(sim->LeftMap());
+    CHECK(EventText(*sim->Event()) == "The robot went too far from the map");
 }
 
 TEST_CASE("In Preview a robot that fell off the terrain is put back at the start") {

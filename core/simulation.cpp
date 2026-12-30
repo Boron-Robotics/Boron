@@ -1,5 +1,6 @@
 #include "core/simulation.h"
 
+#include "core/play_area.h"
 #include "core/graph.h"
 #include "core/scene_ops.h"
 #include "core/text.h"
@@ -193,6 +194,7 @@ std::shared_ptr<const PreparedScene> PrepareScene(const ProjectData& all, Driver
     scene->project = WithoutHidden(all);
     const ProjectData& p = scene->project;
     if (!CompileScene(p, driver, scene->compiled, out_error)) return nullptr;
+    scene->area = PlayArea(p);
     if (p.rewards.progress_around && p.rewards.progress != 0) scene->ways = WayMap::Build(p);
     for (const Signal& s : ChosenSignals(p)) {
         const auto ref = FindEntity(p, s.source_id);
@@ -560,6 +562,11 @@ std::optional<RobotEvent> Simulation::GoalNow(size_t i) const {
     return part ? std::optional(RobotEvent{EpisodeEnd::Goal, GeomName(m, *part), GeomName(m, s_->goal_geoms[i])}) : std::nullopt;
 }
 
+bool Simulation::LeftMap() const {
+    const int robot = s_->scene->compiled.robot;
+    return robot >= 0 && !Contains(s_->scene->area, ToVec(s_->data->xpos + 3 * robot));
+}
+
 std::optional<RobotEvent> Simulation::Event() const {
     const mjModel* m = s_->scene->compiled.model.get();
     mjData* d = s_->data.get();
@@ -577,6 +584,7 @@ std::optional<RobotEvent> Simulation::Event() const {
     if (crash) return crash;
     if (!s_->hard_landing.empty()) return RobotEvent{EpisodeEnd::HardLanding, s_->hard_landing};
     if (ToVec(d->xpos + 3 * robot)[2] < s_->lowest_ground - 1) return RobotEvent{EpisodeEnd::Fell};
+    if (LeftMap()) return RobotEvent{EpisodeEnd::LeftMap};
     if (s_->object_goal && !s_->start_heights.empty()) {
         // One that lay on the ground from the start is not lost there.
         constexpr float kFellBy = 0.1f;

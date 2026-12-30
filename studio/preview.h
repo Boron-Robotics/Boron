@@ -32,7 +32,7 @@ public:
     // The physics broke down since the last call. It is then paused, back at the start.
     bool TakeBreakdown() { return std::exchange(broke_down_, false); }
 
-    // The robot fell off the terrain or got too far away since the last call, with the user driving. It is then back at
+    // The robot left the map since the last call (Simulation::LeftMap()), with the user driving. It is then back at
     // the start. With a brain, the episode ends as it does in training.
     bool TakeRobotLeft() { return std::exchange(robot_left_, false); }
 
@@ -71,7 +71,6 @@ private:
 
     core::ProjectData project_;
     std::unique_ptr<core::Simulation> sim_;
-    core::Box area_;  // see core::PlayArea()
     std::vector<core::PhysicsProblem> problems_;
     core::Judge judge_;
     uint32_t steps_ = 0;  // since the last decision

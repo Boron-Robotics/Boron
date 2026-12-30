@@ -831,6 +831,7 @@
       "hit_ground": "{part} touched the ground",
       "kill_zone": "{part} touched {other}",
       "fell": "The robot fell off the terrain",
+      "left_map": "The robot went too far from the map",
       "hard_landing": "{part} landed too fast",
       "object_lost": "{object} fell to the ground"
     }
@@ -1147,6 +1148,7 @@
       "ground": "Hit the Ground",
       "kill_zone": "Entered a Kill Zone",
       "fell": "Fell off the Terrain",
+      "left_map": "Went Too Far Away",
       "hard_landing": "Landed Too Fast",
       "object_lost": "Dropped an Object",
       "unstable": "Physics Broke Down"
