@@ -264,6 +264,9 @@ TEST_CASE("A sonar misses what is slanted, small or soft") {
     CHECK_FALSE(SeesAnything(lab.Now()));
     lab.S().errors.needs_echo = false;
     CHECK(SeesAnything(lab.Now()));
+    wall.finish = Finish::Soft;  // that does not matter to it either
+    CHECK(SeesAnything(lab.Now()));
+    wall.finish = Finish::Normal;
     lab.S().errors.needs_echo = true;
     wall.transform.rot_deg = {0, 0, 0};
     wall.finish = Finish::Soft;

@@ -49,7 +49,7 @@ Sensing::Sensing(const ProjectData& p, const CompiledScene& scene, FindTarget ta
             for (const Vec3& dir : SensorRays(sensor)) mount.dirs.push_back(mount.local.rot * dir);
         }
         if (SpecOf(sensor.kind).wave == Wave::Light) mount.sun = SunShare(p.sim.sunlight, sensor.errors.sun_limit);
-        mount.needs_facing = any_finish_ || sensor.errors.needs_echo;
+        mount.needs_facing = SpecOf(sensor.kind).wave == Wave::Sound ? sensor.errors.needs_echo : any_finish_;
     }
     running_.resize(mounts_.size());
     readings_.resize(mounts_.size());
