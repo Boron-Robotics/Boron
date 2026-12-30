@@ -1,3 +1,4 @@
+#include "core/components/sensor_kinds.h"
 #include "core/graph.h"
 #include "core/robot_pool.h"
 #include "core/scene_ops.h"
@@ -153,6 +154,9 @@ TEST_CASE("An object tracker knows where its target is, also while both move") {
     AddSensor(b.p, SensorKind::ObjectTracker, b.body);
     auto& s = b.p.sensors[0];
     CHECK(s.target_id == ball);  // the only thing that moves
+    ApplyPreset(s, kPerfect);
+    s.min_range = 0;
+    s.fov_deg = 360;
     s.max_range = 8;
     s.pos = {0, 0, 0};
     Near(Look(*b.Sim()), {0, 1, 0, 0.5f});

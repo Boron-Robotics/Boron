@@ -1,3 +1,4 @@
+#include "core/components/sensor_kinds.h"
 #include "core/terrain/landscape.h"
 #include "starter_templates/build_helpers.h"
 #include "starter_templates/starters.h"
@@ -16,6 +17,7 @@ void Make(core::ProjectData& p) {
     p.sim.max_episode_sec = 20;
     p.sim.base_wind = {1.5f, 0.5f, 0};
     p.sim.wind_gust_amplitude = 0.8f;
+    p.sim.sunlight = 20;
     p.rewards.progress = 2;
     p.rewards.goal_bonus = 200;
     p.rewards.crash_penalty = 100;  // more than it gets for falling towards the pad
@@ -70,7 +72,7 @@ void Make(core::ProjectData& p) {
 
     auto& alt = AddSensorAt(p, "sens_altimeter", "Altimeter", core::SensorKind::Altimeter, "part_body", {0.3f, 0.2f, -1.52f}, {0, 90, 0});
     alt.num_rays = 1;
-    alt.max_range = 60;
+    core::ApplyPreset(alt, "sensor_preset.long_laser");
 
     // A pad between dunes. Below every start the ground is level, so that they are all equally high.
     constexpr core::LevelArea kPan = {{-16, -16}, {16, 16}};

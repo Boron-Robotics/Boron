@@ -147,6 +147,7 @@ bool PutOnSurface(core::ProjectData& p, const std::string& id, ModelCache* model
 }
 
 void StartOnSurface(core::ProjectData& p, const std::string& sensor_id) {
+    if (const auto ref = core::FindEntity(p, sensor_id); ref && core::SpecOf(p.sensors[ref->index].kind).feels) return;  // it looks at nothing
     const auto on = PartOf(p, sensor_id);
     const auto frame = core::EntityFrame(p, sensor_id);
     if (!on || !frame) return;
@@ -238,7 +239,7 @@ std::map<std::string, std::string> MountProblems(const core::ProjectData& p, std
                 continue;
             }
         }
-        if (!sensor || core::SpecOf(p.sensors[m.index].kind).follows) continue;  // nothing blocks that one
+        if (!sensor || core::SpecOf(p.sensors[m.index].kind).follows || core::SpecOf(p.sensors[m.index].kind).feels) continue;  // it has no rays
         const glm::vec3 dir = ToGlm(m.pose.rot * core::Vec3{1, 0, 0});
         const Ray ray{ToGlm(m.pose.pos) + dir * (1e-3f * robot), dir};
         size_t blocked = parts.size();

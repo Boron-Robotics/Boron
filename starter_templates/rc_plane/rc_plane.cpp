@@ -1,3 +1,4 @@
+#include "core/components/sensor_kinds.h"
 #include "core/terrain/landscape.h"
 #include "starter_templates/build_helpers.h"
 #include "starter_templates/starters.h"
@@ -41,6 +42,7 @@ void Make(core::ProjectData& p) {
     p.robot_name = "RC_Plane_v1";
     p.sim.base_wind = {-2.5f, 0.4f, 0.0f};
     p.sim.wind_gust_amplitude = 1.2f;
+    p.sim.sunlight = 20;
 
     p.triggers = {
         MakeTrigger("spawn_a", "Spawn Point A", TriggerKind::SpawnPoint, {-40, 0, 5}, {2, 3, 1}),
@@ -116,7 +118,7 @@ void Make(core::ProjectData& p) {
     fan.part_id = "part_fuselage";
     fan.pos = {0.57f, 0, 0};
     fan.num_rays = 21;
-    fan.max_range = 50.0f;
+    core::ApplyPreset(fan, "sensor_preset.long_lidar");
     core::SensorMount alt;
     alt.id = "sens_belly_alt";
     alt.name = "Belly_Altimeter";
@@ -125,7 +127,7 @@ void Make(core::ProjectData& p) {
     alt.pos = {0, 0, -0.08f};
     alt.rot_deg = {0, 90, 0};
     alt.num_rays = 1;
-    alt.max_range = 30.0f;
+    core::ApplyPreset(alt, "sensor_preset.long_laser");
     p.sensors = {fan, alt};
 
     core::ApplyLandscape(p, core::LandscapeKind::Mountains);

@@ -100,6 +100,10 @@ quit
 | 3.33 | C | Tree or cylinder: `R`, drag the red handle to its middle until it is flat, let go, drag the red one out again, then the green one. The same with one side of a box | It opens again within one or two drags. A round shape stays round with either handle, and its outline fits it |
 | 3.34 | C | New project `Aerial RC Flight`; then Preview with `Follow`, with a trained brain if there is one | It opens on the whole field: 18 poles, the plane at one end, the goal at the other. A pole that comes between the camera and the plane becomes see-through, the view never turns dark |
 | 3.35 | C | `Aerial RC Flight`, `Environment`: `Wind` 10, 0, 0, `Gusts` 0, `Calm Near Ground` on. Open Preview with `Forces`, do nothing | The `Air` card shows less than 10 m/s, and less still as the plane sinks. Off, it stays at 10 |
+| 3.36 Q | C | Add one sensor of each kind, look at `Works Like`, open `Errors` | None is `Perfect (Not Real)` or `Custom`. Changing an error shows `Custom` |
+| 3.37 | C | Open a project from before 2026-12-30, select a sensor, `Make Realistic`, then `Ctrl+Z` | It says that its readings are perfect. The button adds errors and keeps `Max Range`, `Update Rate` and `Rays`; undo takes them back |
+| 3.38 | C | Add an `Accelerometer`, let the robot stand in Preview, then select it | About 9.8 m/s2, nearly all of it `Up`, shaking a little |
+| 3.39 | C | A wall in front of a `Sonar`: turn it by 45 degrees; then `Finish` `Glass` in front of an `Altimeter` that looks ahead | The sonar loses it; the laser looks through |
 
 ### Every setting of motors and sensors
 Do these with **every** starter: `Aerial RC Flight`, `Ground Rover Maze`, `Rocket Landing`, `Walking Duck` and `Robot Arm`. Click each motor and sensor in the Hierarchy and read its card in the Inspector. Write down every value that looks wrong, also when nothing is broken yet.
@@ -260,6 +264,7 @@ Newest first. Keep the last ten.
 
 | Date | System | Round | Result |
 | :--- | :--- | :--- | :--- |
+| 2026-12-30 | macOS 27 | 3.36 to 3.38 | Passed, in part, with the plane: the ray fan, its `Errors`, the orange note of a sensor from before, and an `Accelerometer` in Preview while flying. `Make Realistic` was seen, not clicked, and the robot did not stand. 3.39 not clicked (covered by automatic tests) |
 | 2026-12-30 | macOS 27 | 3.35 | Passed, in part: about 2 m/s of 10 at the plane on the ground. Without `Calm Near Ground` it was not tried in the app (covered by automatic tests) |
 | 2026-12-30 | macOS 27 | 5.10 | Passed, in part: the plane slid over the edge and was back at the start, motors at 0, with the message. Getting too far away in the air was not reached in the app (covered by automatic tests) |
 | 2026-12-30 | macOS 27 | 3.34 | Passed, with a copy of a brain the user had trained with the same poles and another start and goal: 70 of 100 flights reached the goal (`Success Test`). About 2,300 pictures of its flights, none dark. The project was made without the dialog; nothing was trained |
@@ -269,4 +274,3 @@ Newest first. Keep the last ten.
 | 2026-12-29 | macOS 27 | 11.11, 11.1 | Passed, in part, with a pretend Claude on this computer: the wrong and the right key in two separate runs. The answer changed an engine and added a sensor. Its `Undo` was not clicked (covered by automatic tests). 11.12 to 11.14 need real keys: not run, for any provider |
 | 2026-12-29 | macOS 27 | 11.6 to 11.9 | Passed, in part, after a fix: bold names were only bold in part. The changed force was seen in the saved file, not in the Inspector. The change by hand (11.7) and the locked part (11.8) were not clicked through (covered by automatic tests). 11.5 and 11.10 are open |
 | 2026-12-29 | macOS 27 | 11.1 to 11.4 | Passed, in part: seen on every screen at `Bottom` and `Side`, `Full` only in Train; the smallest window only in the 3D Viewport. The height at the bottom, `Undo`, `Esc` and `Delete` were not clicked through (covered by automatic tests). 11.5 is open |
-| 2026-12-28 | macOS 27 | 3.31, 3.32 | Passed, in part: five of the six terrains by double-click on the rover (it starts on the sixth), Undo after three of them. The Inspector buttons were seen, not clicked. Projects of all five starters were made without the dialog; Preview for the plane, the rocket and the duck |

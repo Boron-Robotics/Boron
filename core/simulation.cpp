@@ -278,7 +278,7 @@ void Simulation::Reset(uint32_t seed) {
     }
     ApplyAir();
     mj_forward(m, d);  // so that the first reading of an accelerometer has it too
-    s_->sensing->Restart(d, s_->random);
+    s_->sensing->Restart(d, s_->random, seed != 0);
 }
 
 void Simulation::ContinueFrom(const Simulation& other) {
@@ -799,16 +799,18 @@ PartState Simulation::Part(size_t i) const {
 const SensorReading& Simulation::Sensor(size_t i) const { return s_->sensing->Readings()[i]; }
 std::span<const SensorReading> Simulation::Sensors() const { return s_->sensing->Readings(); }
 
-std::optional<Vec3> Simulation::TargetNow(size_t sensor, const Vec3& from) const {
+std::optional<Sensing::Target> Simulation::TargetNow(size_t sensor, const Vec3& from) const {
     const ProjectData& p = s_->scene->project;
     if (FollowsNext(p.sensors[sensor])) {
         const auto next = NextObject(from);
-        return next ? std::optional(s_->MiddleOf(*next)) : std::nullopt;
+        if (!next) return std::nullopt;
+        return Sensing::Target{s_->MiddleOf(*next), s_->scene->compiled.obstacles[*next].geom};
     }
     const auto& target = s_->targets[sensor];
     if (!target) return std::nullopt;
-    if (target->kind == EntityKind::Obstacle) return s_->MiddleOf(target->index);
-    return ToVec(s_->data->geom_xpos + 3 * (s_->terrain_geom + 1 + static_cast<int>(target->index)));
+    if (target->kind == EntityKind::Obstacle) return Sensing::Target{s_->MiddleOf(target->index), s_->scene->compiled.obstacles[target->index].geom};
+    const int g = s_->terrain_geom + 1 + static_cast<int>(target->index);
+    return Sensing::Target{ToVec(s_->data->geom_xpos + 3 * g), g};
 }
 
 }  // namespace boron::core

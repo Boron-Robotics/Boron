@@ -425,9 +425,11 @@ add_library(boron_core STATIC
     core/components/sensors/altimeter.cpp
     core/components/sensors/depth_grid.cpp
     core/components/sensors/tracker.cpp
+    core/components/sensors/accelerometer.cpp
     core/scene_compiler.cpp
     core/simulation.cpp
     core/sensing.cpp
+    core/finish.cpp
     core/surroundings.cpp
     core/air.cpp
     core/wind.cpp
@@ -646,6 +648,7 @@ set(BORON_COMPONENT_LOOKS
     studio/components/sensors/altimeter.cpp
     studio/components/sensors/depth_grid.cpp
     studio/components/sensors/tracker.cpp
+    studio/components/sensors/accelerometer.cpp
 )
 
 # Shaping the ground in the 3D view. What the brushes do is in core/terrain.
@@ -874,6 +877,7 @@ if(BUILD_TESTING)
         tests/fake_server.cpp
         tests/test_internet.cpp
         tests/test_security.cpp
+        tests/test_sensing.cpp
         tests/test_connector.cpp
         tests/test_connect_ai.cpp
         tests/test_world_tools.cpp

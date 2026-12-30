@@ -13,6 +13,12 @@ namespace {
 using namespace ui;
 using core::Word;
 
+bool Rows(const Editor& ed, SettingRows& rows, const core::SensorMount& s) {
+    bool c = RayRows(ed, rows, s);
+    for (const char* name : {"field.speed_limit", "field.speed_noise", "field.ghosts"}) c |= rows.Row(name);
+    return c;
+}
+
 // Like a ray fan, in the color of the speed.
 void Reading(const core::SensorMount& s, const core::SensorReading& now, size_t hits) {
     RaysHit(now, hits);
@@ -39,7 +45,7 @@ constinit const SensorLook kRadar = {
     .asset = "Doppler_Radar",
     .menu = "asset.radar",
     .choice = "sensor_kind.radar",
-    .rows = RayRows,
+    .rows = Rows,
     .reading = Reading,
     .guide = FanGuide,
 };

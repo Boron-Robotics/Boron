@@ -66,9 +66,11 @@ ordered_json InputOf(const ProjectData& p, const Signal& s) {
     if (ref && ref->kind == EntityKind::Sensor) {
         const SensorMount& sensor = p.sensors[ref->index];
         const SensorSpec& spec = SpecOf(sensor.kind);
-        unit = "share";
+        unit = spec.unit;
         text = spec.meaning(p, sensor);
-        more = {{"max_range", Plain(sensor.max_range)}, {"min_range", Plain(sensor.min_range)}, {"readings_per_second", sensor.update_hz}};
+        if (spec.feels) more = {{"max_g", Plain(sensor.max_range)}};
+        else more = {{"max_range", Plain(sensor.max_range)}, {"min_range", Plain(sensor.min_range)}};
+        more["readings_per_second"] = sensor.update_hz;
         if (spec.is_grid) {
             const auto [columns, rows] = GridOf(sensor);
             more["columns"] = columns;

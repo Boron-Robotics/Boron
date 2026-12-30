@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-// Where one chosen thing is: its direction and distance. Nothing blocks its view.
+// Where one chosen thing is: its direction and distance.
 namespace boron::core {
 
 std::optional<EntityRef> TargetOf(const ProjectData& p, const SensorMount& s) {
@@ -47,11 +47,19 @@ namespace {
 
 void Usual(const ProjectData& p, SensorMount& s) {
     s.num_rays = 1;
-    s.fov_deg = 360;
     // What the robot can move is the most likely thing to follow.
     const auto moves = std::find_if(p.obstacles.begin(), p.obstacles.end(), [&](const auto& o) { return o.mass > 0 && !IsHidden(p, o.id); });
     if (moves != p.obstacles.end()) s.target_id = moves->id;
 }
+
+constexpr SensorPreset kPresets[] = {
+    // A camera that finds printed markers. Measured with a robot's own camera: 12 to 45 mm off, about 70 ms late.
+    {.name = "sensor_preset.marker_camera", .max_range = 5, .min_range = 0.1f, .update_hz = 30, .fov_deg = 80, .noise_std = 0.01f, .dropout = 0.02f,
+     .errors = {.noise_growth = 0.5f, .fixed_error = 0.01f, .delay_ms = 70, .can_be_blocked = true, .direction_noise = 0.4f}},
+    // Cameras all around the room, so nothing hides it.
+    {.name = "sensor_preset.motion_capture", .max_range = 40, .update_hz = 100, .fov_deg = 360, .noise_std = 0.001f,
+     .errors = {.fixed_error = 0.001f, .delay_ms = 5, .direction_noise = 0.05f}},
+};
 
 void Write(const SensorMount& s, const SensorReading& reading, std::span<float> out) {
     for (size_t i = 0; i < 3; ++i) out[i] = reading.toward[i];
@@ -72,7 +80,8 @@ std::vector<Setting> Settings(const ProjectData& p, SensorMount& s) {
     for (const auto& t : p.triggers) target.Add(t.name, t.id);
     target.now = target.IndexOf(s.target_id);
     target.set = [&s, ids = target.ids](int i) { s.target_id = ids[static_cast<size_t>(i)]; };
-    return {{.name = "field.follows", .value = std::move(target)}, ViewSetting(s, 360)};
+    return {{.name = "field.follows", .value = std::move(target)}, ViewSetting(s, 360), {.name = "field.can_be_blocked", .value = &s.errors.can_be_blocked},
+            {.name = "field.direction_noise", .value = &s.errors.direction_noise, .limits = {.max = 45, .slider_max = 5, .unit = "deg"}}};
 }
 
 }  // namespace
@@ -84,6 +93,9 @@ constinit const SensorSpec kTracker = {
     .name = "kind.tracker.name",
     .a = "kind.tracker.a",
     .follows = true,
+    .has_beam = false,
+    .wave = Wave::None,
+    .presets = kPresets,
     .usual = Usual,
     .settings = Settings,
     .rays = [](const SensorMount&) -> std::vector<Vec3> { return {{1, 0, 0}}; },

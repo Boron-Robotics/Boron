@@ -89,6 +89,38 @@ Setting SeesSetting(std::string_view name, SensorMount& s, int group) {
                                           [&s, bit](int on) { s.geomgroup_mask = on ? s.geomgroup_mask | bit : s.geomgroup_mask & ~bit; }}};
 }
 
+// The real sensors it can be like, a perfect one, and its own mix.
+Setting PresetSetting(SensorMount& s) {
+    const auto presets = SpecOf(s.kind).presets;
+    const SensorPreset* now = PresetOf(s);
+    Choice out;
+    for (const auto& preset : presets) out.names.emplace_back(Word(preset.name));
+    out.names.emplace_back(Word(kPerfect.name));
+    if (!now) out.names.emplace_back(Word("sensor_preset.custom"));
+    out.now = static_cast<int>(!now ? presets.size() + 1 : now == &kPerfect ? presets.size() : static_cast<size_t>(now - presets.data()));
+    out.set = [&s, presets](int i) {
+        const auto at = static_cast<size_t>(i);
+        if (at < presets.size()) ApplyPreset(s, presets[at]);
+        else if (at == presets.size()) ApplyPreset(s, kPerfect);
+    };
+    return {.name = "field.works_like", .value = std::move(out)};
+}
+
+// What every kind can get wrong.
+void AddErrors(std::vector<Setting>& out, SensorMount& s) {
+    const SensorSpec& spec = SpecOf(s.kind);
+    SensorErrors& e = s.errors;
+    const char* unit = spec.feels ? "m/s2" : "m";
+    out.push_back({.name = "field.noise_std", .value = &s.noise_std, .limits = {.max = 10, .slider_max = 0.5, .unit = unit}});
+    if (!spec.feels) out.push_back({.name = "field.noise_growth", .value = &e.noise_growth, .limits = {.max = 50, .slider_max = 5, .unit = "%"}});
+    out.push_back({.name = "field.fixed_error", .value = &e.fixed_error, .limits = {.max = 10, .slider_max = 0.5, .unit = unit}});
+    out.push_back({.name = "field.step", .value = &e.step, .limits = {.max = 10, .slider_max = 0.2, .unit = unit}});
+    out.push_back({.name = "field.dropout", .value = &s.dropout, .limits = {.slider_max = 1}});
+    out.push_back({.name = "field.delay", .value = &e.delay_ms, .limits = {.max = 2000, .slider_max = 200, .unit = "ms"}});
+    if (spec.has_beam) out.push_back({.name = "field.beam", .value = &e.beam_deg, .limits = {.max = 90, .slider_max = 20, .unit = "deg"}});
+    if (spec.wave == Wave::Light) out.push_back({.name = "field.sun_limit", .value = &e.sun_limit, .limits = {.max = 200, .slider_max = 120, .unit = "klux"}});
+}
+
 }  // namespace
 
 std::vector<Setting> TriggerSettings(TriggerVolume& t) {
@@ -103,6 +135,7 @@ std::vector<Setting> ObstacleSettings(Obstacle& o) {
     out.push_back({.name = "field.mass", .value = &o.mass, .limits = {.max = 100000, .unit = "kg"}});
     if (o.mass > 0) out.push_back({.name = "field.start_jitter_m", .value = &o.start_jitter, .limits = kAnywhere});
     AddGrip(out, o.grip);
+    out.push_back({.name = "field.finish", .value = EnumChoice(o.finish, {Word("finish.normal"), Word("finish.dark"), Word("finish.shiny"), Word("finish.glass"), Word("finish.soft")})});
     return out;
 }
 
@@ -176,13 +209,17 @@ std::vector<Setting> SensorSettings(const ProjectData& p, SensorMount& s) {
     const SensorSpec& spec = SpecOf(s.kind);
     std::vector<Setting> out = {
         {.name = "field.kind", .value = KindChoice(s.kind, AllSensorSpecs()), .then = [&p, &s] { SetUsualSensor(p, s); }},
-        {.name = "field.max_range", .value = &s.max_range, .limits = {.min = std::max(0.01, static_cast<double>(s.min_range)), .max = 2000, .unit = "m"}},
-        {.name = "field.blind_zone", .value = &s.min_range, .limits = {.max = s.max_range, .unit = "m"}},
-        {.name = "field.noise_std", .value = &s.noise_std, .limits = {.max = 10, .slider_max = 0.5}},
-        {.name = "field.dropout", .value = &s.dropout, .limits = {.slider_max = 1}},
-        {.name = "field.update_rate", .value = &s.update_hz, .limits = {.min = 1, .max = 1000, .unit = "Hz"}}};
+        PresetSetting(s)};
+    if (spec.feels) {
+        out.push_back({.name = "field.measures_up_to", .value = &s.max_range, .limits = {.min = 0.1, .max = 1000, .slider_min = 2, .slider_max = 16, .unit = "g"}});
+    } else {
+        out.push_back({.name = "field.max_range", .value = &s.max_range, .limits = {.min = std::max(0.01, static_cast<double>(s.min_range)), .max = 2000, .unit = "m"}});
+        out.push_back({.name = "field.blind_zone", .value = &s.min_range, .limits = {.max = s.max_range, .unit = "m"}});
+    }
+    out.push_back({.name = "field.update_rate", .value = &s.update_hz, .limits = {.min = 1, .max = 1000, .unit = "Hz"}});
+    AddErrors(out, s);
     if (spec.settings) for (auto& own : spec.settings(p, s)) out.push_back(std::move(own));
-    if (!spec.follows) {
+    if (!spec.follows && !spec.feels) {
         out.push_back(SeesSetting("field.sees_terrain", s, kGeomGroupTerrain));
         out.push_back(SeesSetting("field.sees_objects", s, kGeomGroupObstacle));
         out.push_back(SeesSetting("field.sees_robot", s, kGeomGroupRobot));

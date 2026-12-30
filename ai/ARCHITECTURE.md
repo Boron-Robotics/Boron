@@ -72,7 +72,10 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   ├── scaling.h                # What dragging a scale handle does: flat things open again, round ones stay round
 │   ├── play_area.h              # How far from the map a robot can go: further is a crash, in Preview by hand it is put back
 │   ├── placing.h                # Where engines and sensors point, putting them on a surface, and what an engine moves
-│   ├── simulation.h              # One running copy of a scene: stepping, engine commands (saturation & lag), sensor readings via mj_multiRay
+│   ├── simulation.h              # One running copy of a scene: stepping, engine commands (saturation & lag), goals and crashes
+│   ├── sensing.h                 # What the sensors measure: rays, when each measures, the errors every kind can have, delays
+│   ├── finish.h                  # How the finish of an object, and sunlight, change what a sensor gets back
+│   ├── mujoco_math.h             # Small helpers between MuJoCo's numbers and ours
 │   ├── way_map.h                 # WayMap: how far it is to the goal around fixed objects, for the Progress reward
 │   ├── scoring.h                 # Judge: when an episode ends (goal, crash, time) and its points from the reward settings
 │   ├── robot_pool.h              # Many robots of one scene at once, with IDs, episodes and recordings (threads: thread_pool.h, format: episode.h)
@@ -211,7 +214,7 @@ To add a sensor or an engine:
 3. Add a line for each to the lists in `sensor_kinds.cpp` and `sensor_looks.cpp` (or `engine_...`), and to `CMakeLists.txt`.
 4. Add its texts to `assets/text/en.json` and its icon to `assets/icons/`.
 
-`tests/test_component_kinds.cpp` says what is missing. The Content Browser, the menus, saving, the blueprint, training and export then know it. A sensor that measures in a new way may also need code in `Simulation::Read()`, and an engine with a new kind of joint in `core/scene_compiler.cpp`. Never change `saved`, or what `shape` and `write` give the network: old projects and trained brains depend on them.
+`tests/test_component_kinds.cpp` says what is missing. The Content Browser, the menus, saving, the blueprint, training and export then know it. A sensor that measures in a new way may also need code in `core/sensing.cpp`, and an engine with a new kind of joint in `core/scene_compiler.cpp`. Never change `saved`, or what `shape` and `write` give the network: old projects and trained brains depend on them.
 
 ### Terrain: a list of brushes and a list of tools (`core/terrain/`, `studio/terrain/`, `studio/view/tools.h`)
 **A new brush** needs:
@@ -254,7 +257,7 @@ To add a sensor or an engine:
 * **Shared `mjModel` + $N$ Forked `mjData` Workers:** Compiles `mjSpec` once into 1 read-only `mjModel` and forks $N$ lightweight `mjData` buffers across a C++ thread pool (`d->userdata` points to per-fork state: lagged actuator states, RNG seed, wind gust phase, latched sub-step flags, and decimated sensor caches).
 * **Physics-Hz vs. Brain-Hz Sub-Stepping:** Inside `parallel_runner.step(actions_batch)`, each worker thread steps MuJoCo $K = \text{round}(f_{\text{physics}} / f_{\text{brain}})$ times in native C++ without touching Python, continuously integrating first-order actuator lag ($\dot{f} = (f_{\text{cmd}} - f)/\alpha$), wind/temperature air density ($\rho = P / (R_{\text{specific}} T)$), and per-part analytical lift/drag, while latching transient ground/obstacle crashes or Goal Zone entries that happen on intermediate sub-steps.
 * **Engine Actuators:** **Hinge** (rotational torque), **Piston** (linear force), and **Thruster** (`mjsSite` directional force wrench), each limited to its `Min Power` and `Max Power` (% of `F_max`) and with lag time constant $\alpha$.
-* **Sensor Raycast Suite (`mj_multiRay` / `mj_ray`):** **Ray Fan / Ring** (`[nray]`), **Cone / Echo Sonar** (`[1]` min cluster echo), **Doppler Radar** (`[nray, 2]` range + radial closing velocity $\dot{r}$ with optional surface-normal grazing filter), **Point Distance / Altimeter** (`[1]`) and **Depth Grid** (`[rows, columns]`, at most 32 x 32), all supporting `min_range` blind zone, `max_range` cutoff, Gaussian noise, dropout probability, `geomgroup` filtering, and `update_hz` decimation.
+* **Sensor Raycast Suite (`mj_multiRay` / `mj_ray`):** **Ray Fan / Ring** (`[nray]`), **Cone / Echo Sonar** (`[1]` min cluster echo), **Doppler Radar** (`[nray, 2]` range + radial closing velocity $\dot{r}$ with optional surface-normal grazing filter), **Point Distance / Altimeter** (`[1]`) **Depth Grid** (`[rows, columns]`, at most 32 x 32), **Object Tracker** (`[4]`) and **Accelerometer** (`[3]`, m/s², no rays). What they get wrong is in "Sensors like real ones" in `ai/CONTEXT.md`. All with rays support `min_range` blind zone, `max_range` cutoff, Gaussian noise, dropout probability, `geomgroup` filtering, and `update_hz` decimation.
 * **Object Tracker** (`[4]`): direction and distance to one chosen object or trigger, or to the nearest object that is not at its goal yet. It uses no rays, so nothing blocks its view, like a marker tracker.
 * **Background Training Program:**
   * On macOS the build makes `build/Boron.app` with the studio, the trainer and `uv` in it; `build/boron_studio` is a script that starts it. The app still needs the build folder, because MuJoCo is not in it yet (a task for the installer).

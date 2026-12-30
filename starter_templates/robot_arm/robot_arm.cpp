@@ -1,3 +1,4 @@
+#include "core/components/sensor_kinds.h"
 #include "core/math3d.h"
 #include "starter_templates/build_helpers.h"
 #include "starter_templates/starters.h"
@@ -128,9 +129,11 @@ void Make(core::ProjectData& p) {
     const core::Vec3 grasp = {kWrist[0], 0, 0.5218f};
     auto& next = AddSensorAt(p, "sens_ball", "Ball_Tracker", core::SensorKind::ObjectTracker, "part_palm", grasp, {0, 0, 0});
     next.target_id = core::kNextObject;
+    core::ApplyPreset(next, "sensor_preset.motion_capture");
     next.max_range = 1.5f;
     auto& goal = AddSensorAt(p, "sens_basket", "Basket_Tracker", core::SensorKind::ObjectTracker, "part_palm", grasp, {0, 0, 0});
     goal.target_id = "goal_basket";
+    core::ApplyPreset(goal, "sensor_preset.motion_capture");
     goal.max_range = 1.5f;
 
     WireBrain(p, {

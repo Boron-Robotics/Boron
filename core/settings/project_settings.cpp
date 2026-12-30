@@ -15,7 +15,8 @@ std::vector<Setting> EnvironmentSettings(SimulationSettings& s) {
             {.name = "field.gusts", .value = &s.wind_gust_amplitude, .limits = {.max = 60, .slider_max = 15, .unit = "m/s"}},
             {.name = "field.wind_change", .value = &s.wind_change, .limits = {.max = 60, .slider_max = 15, .unit = "m/s"}},
             {.name = "field.calm_near_ground", .value = &s.calm_near_ground},
-            {.name = "field.temperature", .value = &s.ambient_temp_celsius, .limits = {.min = -100, .max = 100, .slider_min = -15, .slider_max = 45, .unit = "C"}}};
+            {.name = "field.temperature", .value = &s.ambient_temp_celsius, .limits = {.min = -100, .max = 100, .slider_min = -15, .slider_max = 45, .unit = "C"}},
+            {.name = "field.sunlight", .value = &s.sunlight, .limits = {.max = 150, .slider_max = 120, .unit = "klux"}}};
 }
 
 std::vector<Setting> ComputeSettings(SimulationSettings& s) {

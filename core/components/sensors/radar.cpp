@@ -1,5 +1,7 @@
 #include "core/components/sensors/sensors.h"
 
+#include <cmath>
+
 // Like a ray fan, and for each ray how fast what it sees comes closer.
 namespace boron::core::sensors {
 
@@ -13,6 +15,37 @@ void Write(const SensorMount& s, const SensorReading& reading, std::span<float> 
     }
 }
 
+constexpr SensorPreset kPresets[] = {
+    // Like an IWR6843 board. How wide its rays are is from the makers' forum, how often it sees ghosts is an estimate.
+    {.name = "sensor_preset.small_radar", .max_range = 12.8f, .min_range = 0.3f, .update_hz = 10, .fov_deg = 120, .noise_std = 0.03f, .dropout = 0.05f,
+     .errors = {.beam_deg = 15, .fixed_error = 0.03f, .step = 0.125f, .delay_ms = 50, .speed_limit = 4.8f, .speed_noise = 0.05f, .ghosts = 0.01f}},
+};
+
+void Spoil(const SensorMount& s, std::span<const Echo>, std::mt19937& random, SensorReading::Ray& ray) {
+    std::uniform_real_distribution<float> chance(0, 1);
+    const SensorErrors& e = s.errors;
+    if (e.ghosts > 0 && chance(random) < e.ghosts) {
+        // An echo that took a longer way. In front of something real it counts instead.
+        const float at = std::lerp(s.min_range, s.max_range, chance(random));
+        if (!ray.hit || at < ray.distance) {
+            ray.distance = at;
+            ray.hit = true;
+        }
+    }
+    if (!ray.hit) return;
+    if (e.speed_noise > 0) ray.closing += e.speed_noise * std::normal_distribution<float>(0, 1)(random);
+    // It cannot tell a speed from one that is twice the limit higher or lower.
+    if (e.speed_limit > 0) ray.closing = std::remainder(ray.closing, 2 * e.speed_limit);
+}
+
+std::vector<Setting> Settings(const ProjectData& p, SensorMount& s) {
+    auto out = RaySettings(p, s);
+    out.push_back({.name = "field.speed_limit", .value = &s.errors.speed_limit, .limits = {.max = 200, .slider_max = 20, .unit = "m/s"}});
+    out.push_back({.name = "field.speed_noise", .value = &s.errors.speed_noise, .limits = {.max = 10, .slider_max = 0.5, .unit = "m/s"}});
+    out.push_back({.name = "field.ghosts", .value = &s.errors.ghosts, .limits = {.slider_max = 0.2}});
+    return out;
+}
+
 }  // namespace
 
 constinit const SensorSpec kRadar = {
@@ -22,14 +55,14 @@ constinit const SensorSpec kRadar = {
     .name = "kind.radar.name",
     .a = "kind.radar.a",
     .measures_speed = true,
+    .wave = Wave::Radio,
+    .presets = kPresets,
     .start = [](SensorMount& s) {
         s.num_rays = 8;
-        s.fov_deg = 60;
-        s.min_range = 0.6f;
-        s.max_range = 35;
     },
-    .settings = RaySettings,
+    .settings = Settings,
     .rays = FanRays,
+    .spoil = Spoil,
     .shape = [](const SensorMount& s) -> std::vector<int> { return {RayCount(s), 2}; },
     .write = Write,
     .meaning = [](const ProjectData&, const SensorMount&) {

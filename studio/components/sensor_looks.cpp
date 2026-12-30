@@ -6,7 +6,7 @@ namespace boron::studio {
 
 namespace {
 
-constexpr const SensorLook* kAll[] = {&sensors::kRayFan, &sensors::kSonar, &sensors::kRadar, &sensors::kAltimeter, &sensors::kDepthGrid, &sensors::kTracker};
+constexpr const SensorLook* kAll[] = {&sensors::kRayFan, &sensors::kSonar, &sensors::kRadar, &sensors::kAltimeter, &sensors::kDepthGrid, &sensors::kTracker, &sensors::kAccelerometer};
 
 }  // namespace
 

@@ -1,3 +1,4 @@
+#include "core/components/sensor_kinds.h"
 #include "core/scene_ops.h"
 #include "core/terrain/landscape.h"
 #include "core/terrain/noise.h"
@@ -140,6 +141,7 @@ void Make(core::ProjectData& p) {
     for (size_t i = 10; i < p.engines.size(); ++i) p.engines[i].in_network = false;
 
     auto& eyes = AddSensorAt(p, "sens_ground", "Ground_Camera", core::SensorKind::DepthGrid, "part_head", {0.15f, 0, 0.26f}, {0, 50, 0});
+    core::ApplyPreset(eyes, "sensor_preset.depth_chip");
     eyes.num_rays = 6;
     eyes.rows = 5;
     eyes.fov_deg = 50;

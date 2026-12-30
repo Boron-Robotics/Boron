@@ -1,3 +1,4 @@
+#include "core/components/sensor_kinds.h"
 #include "core/terrain/landscape.h"
 #include "starter_templates/build_helpers.h"
 #include "starter_templates/starters.h"
@@ -75,8 +76,7 @@ void Make(core::ProjectData& p) {
     fan.name = "RayFan_LiDAR";
     fan.part_id = "part_lidar";
     fan.pos = {0.05f, 0, 0.01f};
-    fan.max_range = 35.0f;
-    fan.update_hz = 40;
+    core::ApplyPreset(fan, "sensor_preset.small_lidar");
     p.sensors = {fan};
 
     // Between the start and the goal stand four walls. Each has its gap at the other side than the one before.

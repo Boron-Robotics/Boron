@@ -5,6 +5,7 @@
 #include "core/episode.h"
 #include "core/scene_compiler.h"
 #include "core/scene_ops.h"
+#include "core/sensing.h"
 #include "core/way_map.h"
 
 #include <cstdint>
@@ -156,7 +157,7 @@ private:
     std::optional<RobotEvent> GoalNow(size_t goal) const;
     void ApplyAir();
     // Where what a sensor follows is.
-    std::optional<Vec3> TargetNow(size_t sensor, const Vec3& from) const;
+    std::optional<Sensing::Target> TargetNow(size_t sensor, const Vec3& from) const;
 
     std::unique_ptr<State> s_;
 };

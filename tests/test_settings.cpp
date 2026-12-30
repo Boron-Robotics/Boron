@@ -130,10 +130,11 @@ TEST_CASE("Things with the same name are told apart by their id") {
     Scene s;
     s.p.obstacles.push_back(s.p.obstacles[0]);
     s.p.obstacles.back().id = "other";
-    const std::string tracker = s.p.sensors.back().id;
+    const auto tracks = std::find_if(s.p.sensors.begin(), s.p.sensors.end(), [](const auto& sensor) { return sensor.kind == SensorKind::ObjectTracker; });
+    const std::string tracker = tracks->id;
     CHECK(s.Set(tracker, "field.follows", s.p.obstacles[0].name) == "There are 2 things called " + s.p.obstacles[0].name + ". Use the id instead.");
     CHECK(s.Set(tracker, "field.follows", "other") == "");
-    CHECK(s.p.sensors.back().target_id == "other");
+    CHECK(tracks->target_id == "other");
 }
 
 TEST_CASE("Names are compared the way people read them") {

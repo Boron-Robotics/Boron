@@ -38,7 +38,11 @@ const std::map<std::string_view, std::string_view> kLabels = {
     {"update_hz", "field.update_rate"}, {"geomgroup", "field.group"}, {"geomgroup_mask", "field.sees"},
     {"parallel_instances", "setting.instances"}, {"physics_hz", "setting.physics_rate"}, {"brain_hz", "setting.brain_rate"},
     {"max_episode_sec", "setting.max_episode"}, {"base_wind", "field.wind"}, {"wind_gust_amplitude", "field.gusts"}, {"wind_change", "field.wind_change"}, {"calm_near_ground", "field.calm_near_ground"},
-    {"ambient_temp_celsius", "field.temperature"}, {"width", "field.terrain_width"}, {"height", "field.terrain_height"},
+    {"ambient_temp_celsius", "field.temperature"}, {"sunlight", "field.sunlight"}, {"finish", "field.finish"},
+    {"beam_deg", "field.beam"}, {"noise_growth", "field.noise_growth"}, {"fixed_error", "field.fixed_error"}, {"step", "field.step"}, {"delay_ms", "field.delay"},
+    {"sun_limit", "field.sun_limit"}, {"spins", "field.spins"}, {"needs_echo", "field.needs_echo"}, {"speed_limit", "field.speed_limit"}, {"speed_noise", "field.speed_noise"},
+    {"ghosts", "field.ghosts"}, {"lost_edges", "field.lost_edges"}, {"can_be_blocked", "field.can_be_blocked"}, {"direction_noise", "field.direction_noise"},
+    {"width", "field.terrain_width"}, {"height", "field.terrain_height"},
     {"cell_size", "field.terrain_cell"}, {"crash_penalty", "setting.crash"}, {"attitude_penalty", "setting.attitude"},
     {"effort_penalty", "setting.effort"}, {"smoothness_penalty", "setting.smoothness"}, {"time_penalty", "setting.time"},
     {"touch_penalty", "setting.touch"}, {"hard_landing", "setting.hard_landing"}, {"pace", "setting.pace"}, {"pace_speed", "setting.pace_speed"},
@@ -79,7 +83,7 @@ void Fields(const json& a, const json& b, std::vector<std::string>& out) {
     for (const auto& [key, now] : b.items()) {
         const auto before = a.find(key);
         if (kUnnoticed.contains(key) || before == a.end() || *before == now) continue;
-        if (key == "transform") {
+        if (key == "transform" || key == "errors") {
             Fields(*before, now, out);
             continue;
         }
@@ -215,7 +219,7 @@ std::vector<ProjectChange> ChangesSince(const ProjectData& all_trained, const Pr
     for (const char* list : {"triggers", "obstacles", "containers"}) d.Entities(ChangeKind::Scene, "environment", list);
     if (trained.terrain_width != now.terrain_width || trained.terrain_height != now.terrain_height ||
         trained.terrain_cell_size != now.terrain_cell_size || trained.terrain_heights != now.terrain_heights) d.out.push_back({ChangeKind::Scene, Say("entity.terrain")});
-    d.Settings(ChangeKind::Scene, "environment", {"gravity", "base_wind", "wind_gust_amplitude", "wind_change", "calm_near_ground", "ambient_temp_celsius"});
+    d.Settings(ChangeKind::Scene, "environment", {"gravity", "base_wind", "wind_gust_amplitude", "wind_change", "calm_near_ground", "ambient_temp_celsius", "sunlight"});
     d.Settings(ChangeKind::Scene, "simulation_settings", {"physics_hz", "brain_hz", "max_episode_sec"});
     d.Settings(ChangeKind::Learning, "simulation_settings", {"parallel_instances"});
     d.Settings(ChangeKind::Learning, "trainer");

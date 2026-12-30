@@ -2090,6 +2090,7 @@ std::string_view AssetIconName(AssetIcon icon) noexcept {
         case AssetIcon::Altimeter:  return "arrow-bar-to-down";
         case AssetIcon::DepthGrid:  return "grid-dots";
         case AssetIcon::Tracker:    return "focus-2";
+        case AssetIcon::Accelerometer: return "accelerometer";
         case AssetIcon::Spawn:      return "map-pin";
         case AssetIcon::Goal:       return "target";
         case AssetIcon::Kill:       return "skull";

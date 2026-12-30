@@ -135,7 +135,7 @@ void PreviewSession::Sample() {
     switch (watched_ref_->kind) {
         case core::EntityKind::Part: value = sim_->Part(i).speed; break;
         case core::EntityKind::Engine: value = sim_->Engine(i).force; break;
-        case core::EntityKind::Sensor: value = sim_->Sensor(i).nearest; break;
+        case core::EntityKind::Sensor: value = core::MainValue(project_.sensors[i], sim_->Sensor(i)); break;
         default: return;
     }
     if (history_.size() == kHistory) history_.erase(history_.begin());

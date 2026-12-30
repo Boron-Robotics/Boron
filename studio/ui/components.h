@@ -377,7 +377,7 @@ float HierarchyLabelOffset(int indent_level);  // from the left edge of the row
 
 // Line icons for the Content Browser and the Hierarchy (cbIconSvg in boron_product_ui.html).
 enum class AssetIcon : uint8_t {
-    Folder, Mesh, Thruster, Hinge, Piston, RayFan, Sonar, Radar, Altimeter, DepthGrid, Tracker,
+    Folder, Mesh, Thruster, Hinge, Piston, RayFan, Sonar, Radar, Altimeter, DepthGrid, Tracker, Accelerometer,
     Spawn, Goal, Kill, Terrain, Cylinder, Sphere, Box, Blueprint, Checkpoint, Container, World, Robot,
 };
 // The file in assets/icons that stands for an asset type.

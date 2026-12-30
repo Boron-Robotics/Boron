@@ -111,7 +111,7 @@ TEST_CASE("Kinds keep the names they are saved with") {
     for (const auto* e : AllEngineSpecs()) AddEngine(p, e->kind, body);
     for (const auto* t : AllTriggerSpecs()) AddTrigger(p, t->kind, {0, 0, 0});
     for (const auto* s : AllShapeSpecs()) AddObstacle(p, s->shape, {0, 0, 0});
-    CheckSaved("sensors", "kind", p, {"RayFan", "ConeSonar", "DopplerRadar", "Altimeter", "DepthGrid", "ObjectTracker"});
+    CheckSaved("sensors", "kind", p, {"RayFan", "ConeSonar", "DopplerRadar", "Altimeter", "DepthGrid", "ObjectTracker", "Accelerometer"});
     CheckSaved("engines", "kind", p, {"Thruster", "Hinge", "Piston"});
     CheckSaved("triggers", "kind", p, {"SpawnPoint", "GoalZone", "KillZone"});
     CheckSaved("obstacles", "shape", p, {"Box", "Sphere", "Capsule", "Cylinder"});
@@ -152,6 +152,8 @@ TEST_CASE("What the network reads of every sensor stays the same") {
     check(SensorKind::Altimeter, {1}, {0.2f});
     check(SensorKind::DepthGrid, {2, 3}, {0.2f, 0.3f, 0.4f, 0.5f, 0.6f, 0.7f});
     check(SensorKind::ObjectTracker, {4}, {0.6f, 0.8f, 0, 0.2f});
+    now.felt = {1, -2, 9.81f};
+    check(SensorKind::Accelerometer, {3}, {1, -2, 9.81f});
 }
 
 TEST_CASE("A new component starts with the usual values of its kind") {
@@ -162,11 +164,14 @@ TEST_CASE("A new component starts with the usual values of its kind") {
         return p.sensors.back();
     };
     CHECK(sensor(SensorKind::RayFan).num_rays == 16);
-    CHECK(sensor(SensorKind::ConeSonar).max_range == 10);
-    CHECK(sensor(SensorKind::DopplerRadar).min_range == doctest::Approx(0.6));
+    CHECK(sensor(SensorKind::ConeSonar).max_range == 4);
+    CHECK(sensor(SensorKind::DopplerRadar).min_range == doctest::Approx(0.3));
     CHECK(sensor(SensorKind::Altimeter).rot_deg == Vec3{0, 90, 0});
     CHECK(GridOf(sensor(SensorKind::DepthGrid)) == std::array<uint32_t, 2>{8, 8});
-    CHECK(sensor(SensorKind::ObjectTracker).fov_deg == 360);
+    CHECK(sensor(SensorKind::ObjectTracker).fov_deg == 80);
+    CHECK(sensor(SensorKind::Accelerometer).max_range == 16);
+    // Every one of them is like a real one.
+    for (const auto& s : p.sensors) CHECK(PresetOf(s) == &SpecOf(s.kind).presets.front());
     const auto engine = [&](EngineKind kind) {
         AddEngine(p, kind, body);
         return p.engines.back();
@@ -205,7 +210,7 @@ TEST_CASE("Every kind can be added from the Content Browser, with an icon of its
     for (size_t i = 0; i < AllSensorSpecs().size(); ++i) CHECK(count(EntityKind::Sensor, i) == 1);
     for (size_t i = 0; i < AllEngineSpecs().size(); ++i) CHECK(count(EntityKind::Engine, i) == 1);
     for (size_t i = 0; i < AllTriggerSpecs().size(); ++i) CHECK(count(EntityKind::Trigger, i) == 1);
-    CHECK(assets.size() == 17);
+    CHECK(assets.size() == 18);
     std::set<std::string> names;
     std::set<studio::ui::AssetIcon> icons;
     for (const auto& a : assets) {

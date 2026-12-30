@@ -251,7 +251,7 @@ ToolResult Look(const Workplace& at, const Inputs& in) {
     const auto world = core::Surroundings::Create(p, err);
     if (!world) return Failed(err);
     const auto ref = start.id.empty() ? std::nullopt : core::FindEntity(p, start.id);
-    if (ref && ref->kind == EntityKind::Sensor && !in.Has("along") && !core::SpecOf(p.sensors[ref->index].kind).follows) return SensorView(p, *world, p.sensors[ref->index]);
+    if (ref && ref->kind == EntityKind::Sensor && !in.Has("along") && !core::SensorRays(p.sensors[ref->index]).empty() && !core::SpecOf(p.sensors[ref->index].kind).follows) return SensorView(p, *world, p.sensors[ref->index]);
 
     std::set<std::string> ignored;
     if (ref && ref->kind >= EntityKind::Engine) {

@@ -7,6 +7,11 @@ namespace boron::studio::sensors {
 
 namespace {
 
+bool Rows(const Editor& ed, SettingRows& rows, const core::SensorMount& s) {
+    const bool c = RayRows(ed, rows, s);
+    return rows.Row("field.needs_echo") || c;
+}
+
 // The rim of its cone, and of its blind zone.
 void Guide(const Pen& pen, const SensorScene& scene) {
     const core::SensorMount& s = scene.sensor;
@@ -31,7 +36,7 @@ constinit const SensorLook kSonar = {
     .asset = "Cone_Sonar",
     .menu = "asset.sonar",
     .choice = "sensor_kind.sonar",
-    .rows = RayRows,
+    .rows = Rows,
     .guide = Guide,
 };
 

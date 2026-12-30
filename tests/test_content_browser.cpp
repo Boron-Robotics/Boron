@@ -56,7 +56,7 @@ TEST_CASE("Content Browser groups built-in assets and project files into folders
     b.Refresh(t.data);
 
     b.Open("Content/Sensors");
-    CHECK(Names(b) == Strings{"Altimeter", "Cone_Sonar", "Depth_Grid", "Doppler_Radar", "Object_Tracker", "RayFan_LiDAR"});
+    CHECK(Names(b) == Strings{"Accelerometer", "Altimeter", "Cone_Sonar", "Depth_Grid", "Doppler_Radar", "Object_Tracker", "RayFan_LiDAR"});
     b.Open("Content/Engines");
     CHECK(Names(b) == Strings{"Hinge_Engine", "Piston_Engine", "Thruster_Engine"});
     b.Open("Content/Triggers");
@@ -128,7 +128,7 @@ TEST_CASE("Tiles select on click, add on double-click, and keep Delete away from
     ui.RunRootFrame(draw);
 
     using namespace studio::ui;
-    // First tile of the grid: Altimeter.
+    // First tile of the grid: Accelerometer.
     const ImVec2 tile(tokens::HierarchyWidth + 1 + tokens::ContentTreeWidth + 1 + 8 + 40,
                       880 - tokens::StatusBarHeight - tokens::ContentBrowserHeight + tokens::PanelHeaderHeight +
                           tokens::ContentToolbarHeight + 8 + 30);
@@ -143,7 +143,7 @@ TEST_CASE("Tiles select on click, add on double-click, and keep Delete away from
     };
 
     ui.ClickAtRoot(tile, draw);
-    CHECK(ws.Browser().Selected() == "Content/Sensors/Altimeter");
+    CHECK(ws.Browser().Selected() == "Content/Sensors/Accelerometer");
     CHECK(ed.project.sensors.size() == sensors);
     CHECK(ed.selected == scene_selection);
     press_delete();
@@ -151,7 +151,7 @@ TEST_CASE("Tiles select on click, add on double-click, and keep Delete away from
 
     ui.ClickAtRoot(tile, draw);  // second click within the double-click time
     CHECK(ed.project.sensors.size() == sensors + 1);
-    CHECK(ed.project.sensors.back().kind == core::SensorKind::Altimeter);
+    CHECK(ed.project.sensors.back().kind == core::SensorKind::Accelerometer);
     CHECK(ed.selected == ed.project.sensors.back().id);
     press_delete();  // the new sensor is the selection now
     CHECK(ed.project.sensors.size() == sensors);

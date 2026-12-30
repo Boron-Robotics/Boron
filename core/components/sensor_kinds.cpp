@@ -9,12 +9,55 @@ namespace boron::core {
 
 namespace {
 
-constexpr const SensorSpec* kAll[] = {&sensors::kRayFan, &sensors::kSonar, &sensors::kRadar, &sensors::kAltimeter, &sensors::kDepthGrid, &sensors::kTracker};
+constexpr const SensorSpec* kAll[] = {&sensors::kRayFan, &sensors::kSonar, &sensors::kRadar, &sensors::kAltimeter, &sensors::kDepthGrid, &sensors::kTracker, &sensors::kAccelerometer};
 
 }  // namespace
 
 const SensorSpec& SpecOf(SensorKind kind) { return *kAll[static_cast<size_t>(kind)]; }
 std::span<const SensorSpec* const> AllSensorSpecs() { return kAll; }
+
+constinit const SensorPreset kPerfect = {.name = "sensor_preset.perfect"};
+
+namespace {
+
+bool SameErrors(const SensorMount& s, const SensorPreset& preset) { return s.noise_std == preset.noise_std && s.dropout == preset.dropout && s.errors == preset.errors; }
+
+void SetErrors(SensorMount& s, const SensorPreset& preset) {
+    s.noise_std = preset.noise_std;
+    s.dropout = preset.dropout;
+    s.errors = preset.errors;
+}
+
+}  // namespace
+
+void ApplyPreset(SensorMount& s, const SensorPreset& preset) {
+    SetErrors(s, preset);
+    if (preset.max_range > 0) {
+        s.max_range = preset.max_range;
+        s.min_range = preset.min_range;
+    }
+    if (preset.update_hz > 0) s.update_hz = preset.update_hz;
+    if (preset.fov_deg > 0) s.fov_deg = preset.fov_deg;
+    if (preset.fov_up_deg > 0) s.fov_up_deg = preset.fov_up_deg;
+}
+
+void ApplyPreset(SensorMount& s, std::string_view name) {
+    for (const auto& preset : SpecOf(s.kind).presets) if (name == preset.name) ApplyPreset(s, preset);
+}
+
+const SensorPreset* PresetOf(const SensorMount& s) {
+    for (const auto& preset : SpecOf(s.kind).presets) {
+        SensorMount like = s;
+        ApplyPreset(like, preset);
+        if (SameErrors(s, preset) && like.max_range == s.max_range && like.min_range == s.min_range && like.update_hz == s.update_hz && like.fov_deg == s.fov_deg &&
+            like.fov_up_deg == s.fov_up_deg) return &preset;
+    }
+    return IsPerfect(s) ? &kPerfect : nullptr;
+}
+
+bool IsPerfect(const SensorMount& s) { return SameErrors(s, kPerfect); }
+
+void MakeRealistic(SensorMount& s) { SetErrors(s, SpecOf(s.kind).presets.front()); }
 
 namespace sensors {
 

@@ -5,7 +5,7 @@
 // The descriptions of all kinds, and what several of them share. Only for the files of the sensors.
 namespace boron::core::sensors {
 
-extern const SensorSpec kRayFan, kSonar, kRadar, kAltimeter, kDepthGrid, kTracker;
+extern const SensorSpec kRayFan, kSonar, kRadar, kAltimeter, kDepthGrid, kTracker, kAccelerometer;
 
 inline constexpr uint32_t kMaxRays = 1024;
 

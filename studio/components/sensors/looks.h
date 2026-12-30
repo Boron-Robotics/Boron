@@ -5,7 +5,7 @@
 // The looks of all kinds, and what several of them share. Only for the files of the sensors.
 namespace boron::studio::sensors {
 
-extern const SensorLook kRayFan, kSonar, kRadar, kAltimeter, kDepthGrid, kTracker;
+extern const SensorLook kRayFan, kSonar, kRadar, kAltimeter, kDepthGrid, kTracker, kAccelerometer;
 
 // How many rays, and over which angle.
 bool RayRows(const Editor& ed, SettingRows& rows, const core::SensorMount& s);

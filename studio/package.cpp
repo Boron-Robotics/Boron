@@ -331,6 +331,7 @@ bool ImportEnvironmentFrom(const fs::path& source_dir, core::ProjectData& projec
     project.sim.wind_change = src.sim.wind_change;
     project.sim.calm_near_ground = src.sim.calm_near_ground;
     project.sim.ambient_temp_celsius = src.sim.ambient_temp_celsius;
+    project.sim.sunlight = src.sim.sunlight;
     return true;
 }
 

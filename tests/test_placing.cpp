@@ -187,7 +187,7 @@ TEST_CASE("In Edit Mode a sensor sees the same as in the simulation") {
     s.num_rays = 24;
     s.fov_deg = 200;
     s.rot_deg = {0, 15, 0};
-    s.noise_std = s.dropout = 0;
+    core::ApplyPreset(s, core::kPerfect);
     s.max_range = 20;
     s.min_range = 0.2f;
     std::string err;

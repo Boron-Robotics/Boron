@@ -128,7 +128,8 @@ bool ObstacleDetails(const core::ProjectData& p, core::Obstacle& o) {
     });
     CardBox("##obsphys", Word("card.collision"), [&] {
         c |= ShapeRows(rows);
-        for (const char* name : {"field.mass", "field.start_jitter_m", "field.surface", "field.grip"}) c |= rows.Row(name);
+        for (const char* name : {"field.mass", "field.start_jitter_m", "field.surface", "field.grip", "field.finish"}) c |= rows.Row(name);
+        Text(TextVariant::Label, TextTone::Disabled, Word("inspector.finish"));
         Text(TextVariant::Label, TextTone::Disabled, o.mass > 0 ? Word("inspector.object_moves") : Word("inspector.object_fixed"));
     });
     return c;
@@ -277,16 +278,27 @@ bool SensorDetails(Editor& ed, core::SensorMount& s, std::string* new_parent, Mo
         const SensorLook& look = LookOf(s.kind);  // after the choice of its kind
         if (look.first_rows) c |= look.first_rows(ed, rows, s);
         ParentSelect(Word("field.mounted_on"), p, s.id, new_parent);
-        for (const char* name : {"field.max_range", "field.blind_zone", "field.noise_std", "field.dropout", "field.update_rate"}) c |= rows.Row(name);
+        c |= rows.Row("field.works_like", 170);
+        if (core::IsPerfect(s)) {
+            Paragraph(TextVariant::Label, TextTone::Warning, Word("inspector.perfect_sensor"));
+            if (Button(Word("inspector.make_realistic"), {.size = ButtonSize::Sm, .width = -1, .tooltip = Word("inspector.make_realistic_tip")})) {
+                core::MakeRealistic(s);
+                c = true;
+            }
+        }
+        for (const char* name : {"field.max_range", "field.measures_up_to", "field.blind_zone", "field.update_rate"}) c |= rows.Row(name);
         if (look.rows) c |= look.rows(ed, rows, s);
-        if (!core::SpecOf(s.kind).follows) {
+        if (Foldout("errors", Word("inspector.sensor_errors"))) {
+            for (const char* name : {"field.noise_std", "field.noise_growth", "field.fixed_error", "field.step", "field.dropout", "field.delay", "field.beam", "field.sun_limit"}) c |= rows.Row(name);
+        }
+        if (!core::SpecOf(s.kind).follows && !core::SpecOf(s.kind).feels) {
             Gap(2);
             Text(TextVariant::Label, TextTone::Secondary, Word("field.group_mask"));
             c |= GeomGroupMaskRow("mask", &s.geomgroup_mask);
             Text(TextVariant::Label, TextTone::Disabled, Word("inspector.group_mask"));
         }
         c |= PropertyVec3("pos", Word("field.mount_position_m"), s.pos.data());
-        c |= PlacingNotes(ed, s.id, true, models);
+        c |= PlacingNotes(ed, s.id, !core::SpecOf(s.kind).feels, models);
         c |= PointingRows(ed, s.id, [&] { return PropertyVec3("rot", Word("field.rotation_deg"), s.rot_deg.data(), 0.5f, "%.1f"); });
     });
     return c;
@@ -296,7 +308,7 @@ void EnvironmentCard(Editor& ed) {
     CardBox("##env", Word("card.environment"), [&] {
         SettingRows rows([&] { return core::EnvironmentSettings(ed.project.sim); });
         bool c = false;
-        for (const char* name : {"field.gravity", "field.wind_ms", "field.gusts", "field.wind_change", "field.calm_near_ground", "field.temperature"}) c |= rows.Row(name);
+        for (const char* name : {"field.gravity", "field.wind_ms", "field.gusts", "field.wind_change", "field.calm_near_ground", "field.temperature", "field.sunlight"}) c |= rows.Row(name);
         if (c) ed.Changed();
     });
 }

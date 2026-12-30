@@ -31,6 +31,8 @@ BORON_SAVED_KIND(SensorKind, AllSensorSpecs, kind)
 NLOHMANN_JSON_SERIALIZE_ENUM(LandscapeKind, {
     {LandscapeKind::Flat, "Flat"}, {LandscapeKind::Meadow, "Meadow"}, {LandscapeKind::Desert, "Desert"},
     {LandscapeKind::Rocky, "Rocky"}, {LandscapeKind::Mountains, "Mountains"}, {LandscapeKind::Moon, "Moon"}})
+NLOHMANN_JSON_SERIALIZE_ENUM(Finish, {
+    {Finish::Normal, "Normal"}, {Finish::Dark, "Dark"}, {Finish::Shiny, "Shiny"}, {Finish::Glass, "Glass"}, {Finish::Soft, "Soft"}})
 NLOHMANN_JSON_SERIALIZE_ENUM(RollKind, {
     {RollKind::None, "None"}, {RollKind::X, "X"}, {RollKind::Y, "Y"}, {RollKind::Z, "Z"}, {RollKind::Free, "Free"}})
 NLOHMANN_JSON_SERIALIZE_ENUM(TouchRule, {
@@ -52,7 +54,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
     max_tilt_deg, hold_sec, parent_id, order, hidden)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
     Obstacle, id, name, glb_relpath, glb_node, mesh_centered, shape, transform, half_extents, proxy_center,
-    mass, start_jitter, grip, geomgroup, parent_id, order, hidden)
+    mass, start_jitter, grip, finish, geomgroup, parent_id, order, hidden)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
     AeroSurface, enabled, area, center, chord_dir, normal_dir, cl0, cl_alpha, cd0, stall_deg)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
@@ -62,8 +64,11 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
     EngineMount, id, name, kind, part_id, pos, axis, max_force, lag_alpha, range_min, range_max, power_min, power_max, max_speed,
     damping, friction, in_network, hold, to_position, follows_id, follow_share, safe_power, symmetry_partner_id, order, hidden)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
+    SensorErrors, beam_deg, noise_growth, fixed_error, step, delay_ms, sun_limit, spins, needs_echo, speed_limit, speed_noise, ghosts,
+    lost_edges, can_be_blocked, direction_noise)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
     SensorMount, id, name, kind, part_id, pos, rot_deg, num_rays, rows, fov_deg, fov_up_deg, target_id, min_range, max_range,
-    noise_std, dropout, update_hz, geomgroup_mask, symmetry_partner_id, order, hidden)
+    noise_std, dropout, errors, update_hz, geomgroup_mask, symmetry_partner_id, order, hidden)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
     GraphNode, id, type, title, params, op, editor_pos,
     code_body, is_custom_override)
@@ -112,6 +117,7 @@ json ProjectToJson(const ProjectData& p) {
         {"wind_change", p.sim.wind_change},
         {"calm_near_ground", p.sim.calm_near_ground},
         {"ambient_temp_celsius", p.sim.ambient_temp_celsius},
+        {"sunlight", p.sim.sunlight},
         {"containers", env_containers},
         {"triggers", p.triggers},
         {"obstacles", p.obstacles},
@@ -217,6 +223,7 @@ bool ProjectFromJson(const json& doc, ProjectData& out_project, std::string& out
         Read(env, "wind_change", p.sim.wind_change);
         Read(env, "calm_near_ground", p.sim.calm_near_ground);
         Read(env, "ambient_temp_celsius", p.sim.ambient_temp_celsius);
+        Read(env, "sunlight", p.sim.sunlight);
         Read(env, "containers", p.containers);
         Read(env, "triggers", p.triggers);
         Read(env, "obstacles", p.obstacles);

@@ -247,6 +247,7 @@ private:
                 Paint(g, 0.33f, 0.38f, 0.45f);
             }
             obstacle_bodies_.push_back(body);
+            obstacle_geoms_.push_back(g);
             out_.obstacles.push_back({0, local});
         }
     }
@@ -389,7 +390,10 @@ private:
             err = text ? text : Say("error.unknown");
             return false;
         }
-        for (size_t i = 0; i < obstacle_bodies_.size(); ++i) out_.obstacles[i].body = mjs_getId(obstacle_bodies_[i]->element);
+        for (size_t i = 0; i < obstacle_bodies_.size(); ++i) {
+            out_.obstacles[i].body = mjs_getId(obstacle_bodies_[i]->element);
+            out_.obstacles[i].geom = mjs_getId(obstacle_geoms_[i]->element);
+        }
         out_.robot = robot_ ? mjs_getId(robot_->element) : -1;
         out_.parts.clear();
         out_.rollers.clear();
@@ -477,6 +481,7 @@ private:
     Rigid start_;
     std::set<std::pair<int, std::string>> names_;
     std::vector<mjsBody*> obstacle_bodies_;
+    std::vector<mjsGeom*> obstacle_geoms_;
     std::map<std::string, mjsBody*> bodies_;  // by part id
     std::map<std::string, mjsJoint*> rollers_; // by part id
     std::map<size_t, mjsJoint*> joint_specs_; // by engine index

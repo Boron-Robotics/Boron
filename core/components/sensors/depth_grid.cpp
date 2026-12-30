@@ -30,11 +30,30 @@ std::vector<Vec3> GridRays(const SensorMount& s) {
 
 void Usual(const ProjectData&, SensorMount& s) {
     s.num_rays = s.rows = 8;
-    s.fov_deg = 60;
-    s.fov_up_deg = 45;
-    s.max_range = 10;
-    s.min_range = std::min(s.min_range, s.max_range);
-    s.update_hz = 30;
+}
+
+constexpr SensorPreset kPresets[] = {
+    // Like a RealSense D435, reduced to a few cells: at 2 m about 1.5 cm of noise. Made for the sun.
+    {.name = "sensor_preset.depth_camera", .max_range = 10, .min_range = 0.28f, .update_hz = 30, .fov_deg = 87, .fov_up_deg = 58, .noise_std = 0.002f, .dropout = 0.01f,
+     .errors = {.beam_deg = 3, .noise_growth = 1, .fixed_error = 0.01f, .step = 0.001f, .delay_ms = 40, .lost_edges = 0.5f}},
+    // Like a VL53L5CX: within 5 %, 3.5 m in the dark and 1.1 m at 5 klux.
+    {.name = "sensor_preset.depth_chip", .max_range = 3.5f, .min_range = 0.02f, .update_hz = 15, .fov_deg = 45, .fov_up_deg = 45, .noise_std = 0.004f, .dropout = 0.02f,
+     .errors = {.beam_deg = 5.6f, .noise_growth = 1.7f, .fixed_error = 0.005f, .step = 0.001f, .delay_ms = 35, .sun_limit = 1.6f, .lost_edges = 0.3f}},
+};
+
+// Where one thing ends in front of another, a real one often cannot tell how far it is.
+void Spoil(const SensorMount& s, std::span<const Echo> of_ray, std::mt19937& random, SensorReading::Ray& ray) {
+    constexpr float kEdge = 1.1f;
+    if (!(s.errors.lost_edges > 0) || !ray.hit) return;
+    float near = s.max_range, far = 0;
+    for (const Echo& e : of_ray) {
+        const float at = e.heard ? e.distance : s.max_range;
+        near = std::min(near, at);
+        far = std::max(far, at);
+    }
+    if (far <= near * kEdge || std::uniform_real_distribution<float>(0, 1)(random) >= s.errors.lost_edges) return;
+    ray.hit = false;
+    ray.distance = s.max_range;
 }
 
 std::vector<Setting> Settings(const ProjectData&, SensorMount& s) {
@@ -42,7 +61,8 @@ std::vector<Setting> Settings(const ProjectData&, SensorMount& s) {
     return {{.name = "field.columns", .value = &s.num_rays, .limits = {.min = 1, .max = kMaxGridSide}, .counts_as = columns},
             {.name = "field.rows", .value = &s.rows, .limits = {.min = 1, .max = kMaxGridSide}, .counts_as = rows},
             ViewSetting(s, 180),
-            {.name = "field.field_of_view_up", .value = &s.fov_up_deg, .limits = {.min = 1, .max = 180, .slider_min = 1, .slider_max = 180, .unit = "deg"}}};
+            {.name = "field.field_of_view_up", .value = &s.fov_up_deg, .limits = {.min = 1, .max = 180, .slider_min = 1, .slider_max = 180, .unit = "deg"}},
+            {.name = "field.lost_edges", .value = &s.errors.lost_edges, .limits = {.slider_max = 1}}};
 }
 
 }  // namespace
@@ -54,9 +74,11 @@ constinit const SensorSpec kDepthGrid = {
     .name = "kind.depth_grid.name",
     .a = "kind.depth_grid.a",
     .is_grid = true,
+    .presets = kPresets,
     .usual = Usual,
     .settings = Settings,
     .rays = GridRays,
+    .spoil = Spoil,
     .shape = [](const SensorMount& s) -> std::vector<int> { return {static_cast<int>(GridOf(s)[1]), static_cast<int>(GridOf(s)[0])}; },
     .write = WriteDistances,
     .meaning = [](const ProjectData&, const SensorMount&) {

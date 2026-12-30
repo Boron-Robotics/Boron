@@ -173,8 +173,8 @@ void SensorsCard(const std::vector<core::SensorMount>& sensors, const core::Simu
     CardBox("##sensors", Word("entity.sensors"), [&] {
         for (size_t i = 0; i < sensors.size(); ++i) {
             const auto& now = sim.Sensor(i);
-            const bool sees = SeesAnything(now);
-            PropertyValue(sensors[i].name, sees ? Amount(now.nearest, "m") : Word("live.nothing_in_range"), sees ? tokens::TextPrimary : tokens::TextDisabled);
+            const bool sees = core::SpecOf(sensors[i].kind).feels || SeesAnything(now);
+            PropertyValue(sensors[i].name, sees ? Amount(core::MainValue(sensors[i], now), core::MainUnit(sensors[i])) : Word("live.nothing_in_range"), sees ? tokens::TextPrimary : tokens::TextDisabled);
         }
     });
 }
@@ -183,7 +183,7 @@ void SensorCard(const core::SensorMount& s, const core::SensorReading& now) {
     const SensorLook& look = LookOf(s.kind);
     const auto hits = static_cast<size_t>(std::count_if(now.rays.begin(), now.rays.end(), [](const auto& ray) { return ray.hit; }));
     CardBox("##sensor", s.name, [&] {
-        PropertyValue(Word(look.nearest), hits ? Amount(now.nearest, "m") : Word("live.nothing_in_range"));
+        PropertyValue(Word(look.nearest), hits || core::SpecOf(s.kind).feels ? Amount(core::MainValue(s, now), core::MainUnit(s)) : Word("live.nothing_in_range"));
         if (look.reading) look.reading(s, now, hits);
     });
 }
@@ -216,7 +216,7 @@ void RenderPreviewPanel(Editor& ed, PreviewSession& session, const std::function
         session.Watch(s.id);
         SensorCard(s, sim->Sensor(ref->index));
         HistoryCard(session, Word(LookOf(s.kind).history),
-                    {.unit = "m", .color = tokens::NodeInputsPin});
+                    {.unit = core::MainUnit(s), .color = tokens::NodeInputsPin});
     } else if (!p.parts.empty()) {
         const bool part = ref && ref->kind == EntityKind::Part;
         session.Watch(p.parts[part ? ref->index : 0].id);

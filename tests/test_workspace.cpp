@@ -136,15 +136,15 @@ TEST_CASE("Every asset can be added, inspected, deleted and undone") {
     }
     CHECK(ed.project.obstacles.size() == 8);
     CHECK(ed.project.engines.size() == 8);
-    CHECK(ed.project.sensors.size() == 8);
+    CHECK(ed.project.sensors.size() == 9);
     const uint64_t rev = ed.Revision();
     ui.RunFrame([&] { studio::RenderSettingsPanel(ed, device); });
     CHECK(ed.Revision() == rev);  // drawing alone must not mark the project changed
     studio::DeleteSelected(ed);
-    CHECK(ed.project.sensors.size() == 7);
+    CHECK(ed.project.sensors.size() == 8);
     ed.TickHistory(false);
     ed.Undo();
-    CHECK(ed.project.sensors.size() == 8);
+    CHECK(ed.project.sensors.size() == 9);
     std::filesystem::remove_all(dir);
 }
 

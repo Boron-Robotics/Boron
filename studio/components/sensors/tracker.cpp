@@ -22,7 +22,9 @@ bool TargetRow(const Editor& ed, SettingRows& rows, const core::SensorMount& s) 
 }
 
 bool Rows(const Editor&, SettingRows& rows, const core::SensorMount&) {
-    const bool c = rows.Row("field.field_of_view");
+    bool c = rows.Row("field.field_of_view");
+    c |= rows.Row("field.can_be_blocked");
+    c |= rows.Row("field.direction_noise");
     Paragraph(TextVariant::Label, TextTone::Disabled, Word("inspector.tracker"));
     return c;
 }

@@ -11,6 +11,11 @@ namespace {
 
 using namespace ui;
 
+bool Rows(const Editor& ed, SettingRows& rows, const core::SensorMount& s) {
+    const bool c = RayRows(ed, rows, s);
+    return rows.Row("field.spins") || c;
+}
+
 void Reading(const core::SensorMount& s, const core::SensorReading& now, size_t hits) {
     RaysHit(now, hits);
     std::vector<ScopePoint> points;
@@ -30,7 +35,7 @@ constinit const SensorLook kRayFan = {
     .asset = "RayFan_LiDAR",
     .menu = "asset.ray_fan",
     .choice = "sensor_kind.ray_fan",
-    .rows = RayRows,
+    .rows = Rows,
     .reading = Reading,
     .guide = FanGuide,
 };

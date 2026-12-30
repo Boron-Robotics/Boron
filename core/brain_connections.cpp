@@ -136,7 +136,7 @@ WireCheck Compare(const ProjectData& trained, const ProjectData& now, const Brai
     if (ValuesOf(*a) != ValuesOf(*b)) return {State::Blocked, Say("connect_brain.blocked.wrong_size", {{"now", Values(ValuesOf(*b))}, {"trained", ValuesOf(*a)}})};
     if (const SensorMount *s = ById(trained.sensors, slot.source_id), *t = ById(now.sensors, to); s && t) {
         if (s->kind != t->kind) return OtherKind(t->kind, s->kind);
-        if (Differs(s->max_range, t->max_range)) other.big.push_back(Say("connect_brain.different.sensor_range", {{"now", Num(t->max_range)}, {"trained", Num(s->max_range)}}));
+        if (Differs(s->max_range, t->max_range)) other.big.push_back(Say(SpecOf(s->kind).feels ? "connect_brain.different.sensor_strength" : "connect_brain.different.sensor_range", {{"now", Num(t->max_range)}, {"trained", Num(s->max_range)}}));
         if (SpecOf(s->kind).has_view && Differs(s->fov_deg, t->fov_deg)) other.big.push_back(Say("connect_brain.different.sensor_angle", {{"now", Num(t->fov_deg)}, {"trained", Num(s->fov_deg)}}));
         if (SpecOf(s->kind).is_grid && Differs(s->fov_up_deg, t->fov_up_deg)) other.big.push_back(Say("connect_brain.different.sensor_angle_up", {{"now", Num(t->fov_up_deg)}, {"trained", Num(s->fov_up_deg)}}));
         if (SpecOf(s->kind).is_grid && GridOf(*s) != GridOf(*t)) other.big.push_back(Say("connect_brain.different.sensor_grid"));

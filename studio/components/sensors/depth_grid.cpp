@@ -21,6 +21,7 @@ bool Rows(const Editor& ed, SettingRows& settings, const core::SensorMount& s) {
     }
     c |= settings.Row("field.field_of_view");
     c |= settings.Row("field.field_of_view_up");
+    c |= settings.Row("field.lost_edges");
     return c;
 }
 

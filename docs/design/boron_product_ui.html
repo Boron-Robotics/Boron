@@ -1691,9 +1691,11 @@ function pointingRows(active, turn, tilt, exact, surface) {
     '<details class="foldout"><summary>Seen from the part</summary>' + exact + '</details>';
 }
 function sensorCard(name) {
-  const s = { RayFan_LiDAR: ['RayFan', 50, 0, 16, 120], Doppler_Radar: ['DopplerRadar', 35, 0.6, 8, 90], Altimeter: ['Altimeter', 40, 0] }[name];
-  return card('Sensor', textRow('Name', name) + selRow('Kind', ['RayFan', 'ConeSonar', 'DopplerRadar', 'Altimeter', 'DepthGrid', 'ObjectTracker'], s[0]) + selRow('Mounted On', ['Fuselage', 'Wing_L', 'Wing_R'], 'Fuselage') +
-    N.range(s[1]) + N.blind(s[2]) + N.noise(0.03) + N.dropout(0) + N.update(40) + (s[3] ? N.rays(s[3]) + N.fov(s[4]) : '') + maskRow() +
+  const s = { RayFan_LiDAR: ['RayFan', 12, 0.05, 16, 120, ['Small 2D LiDAR', 'Long-Range 2D LiDAR', 'Perfect (Not Real)'], 10], Doppler_Radar: ['DopplerRadar', 12.8, 0.3, 8, 120, ['Small mmWave Radar', 'Perfect (Not Real)'], 10], Altimeter: ['Altimeter', 12, 0.1, 0, 0, ['Small Laser', 'Long-Range Laser', 'Perfect (Not Real)'], 100] }[name];
+  return card('Sensor', textRow('Name', name) + selRow('Kind', ['RayFan', 'ConeSonar', 'DopplerRadar', 'Altimeter', 'DepthGrid', 'ObjectTracker', 'Accelerometer'], s[0]) + selRow('Mounted On', ['Fuselage', 'Wing_L', 'Wing_R'], 'Fuselage') +
+    selRow('Works Like', s[5], s[5][0]) + N.range(s[1]) + N.blind(s[2]) + N.update(s[6]) + (s[3] ? N.rays(s[3]) + N.fov(s[4]) : '') + (s[0] === 'RayFan' ? chkRow('Spins', true) : '') +
+    '<details><summary>Errors</summary>' + N.noise(0.01) + numRow('Noise Growth', 0.2, { min: 0, max: 50, smin: 0, smax: 5, unit: '%' }) + numRow('Fixed Error', 0.02, { min: 0, max: 10, smin: 0, smax: 0.5, unit: 'm' }) +
+    numRow('Step', 0.01, { min: 0, max: 10, smin: 0, smax: 0.2, unit: 'm' }) + N.dropout(0.01) + numRow('Delay', 10, { min: 0, max: 2000, smin: 0, smax: 200, unit: 'ms' }) + numRow('Beam Width', 2, { min: 0, max: 90, smin: 0, smax: 20, unit: 'deg' }) + '</details>' + maskRow() +
     vecRow('Mount Position (m)', ['0.560', '0.000', '0.000']) + (name === 'Altimeter' ? pointingRows('Down', 0, -90, vecRow('Rotation (deg)', ['0.0', '90.0', '0.0']), true) : pointingRows('Forward', 0, 0, vecRow('Rotation (deg)', ['0.0', '0.0', '0.0']), true)));
 }
 function engineCard(name) {
@@ -1706,7 +1708,7 @@ function engineCard(name) {
 }
 function envCard() {
   return card('Environment Fields', numRow('Gravity', -9.81, { min: -100, max: 0, smin: -25, smax: 0, unit: 'm/s2' }) + vecRow('Wind (m/s)', ['3.5', '0.0', '0.0']) +
-    numRow('Gusts', 2, { min: 0, max: 60, smin: 0, smax: 15, unit: 'm/s' }) + numRow('Wind Change', 0, { min: 0, max: 60, smin: 0, smax: 15, unit: 'm/s' }) + chkRow('Calm Near Ground', false) + numRow('Temp', 20, { min: -100, max: 100, smin: -15, smax: 45, unit: 'C' }));
+    numRow('Gusts', 2, { min: 0, max: 60, smin: 0, smax: 15, unit: 'm/s' }) + numRow('Wind Change', 0, { min: 0, max: 60, smin: 0, smax: 15, unit: 'm/s' }) + chkRow('Calm Near Ground', false) + numRow('Temp', 20, { min: -100, max: 100, smin: -15, smax: 45, unit: 'C' }) + numRow('Sunlight', 0, { min: 0, max: 150, smin: 0, smax: 120, unit: 'klux' }));
 }
 function computeCard() {
   return withHelp(card('Compute', numRow('Instances', 16, { min: 1, max: 256, smin: 1, smax: 40, whole: true }) + chkRow('Keep UI Smooth', true) +
@@ -2136,6 +2138,7 @@ const ICONS = {
   'angle': '<path d="M21 19h-18l9 -15" /><path d="M20.615 15.171h.015" /><path d="M19.515 11.771h.015" /><path d="M17.715 8.671h.015" /><path d="M15.415 5.971h.015" />',
   'arrow-bar-both': '<path d="M8 12h-6" /><path d="M5 15l-3 -3l3 -3" /><path d="M22 12h-6" /><path d="M19 15l3 -3l-3 -3" /><path d="M12 4v16" />',
   'grid-dots': '<path d="M4 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M11 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M18 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M4 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M11 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M18 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />',
+  'accelerometer': '<path d="M10 14l0 -11" /><path d="M7 6l3 -3l3 3" /><path d="M10 14l11 0" /><path d="M18 11l3 3l-3 3" /><path d="M10 14l-6 6" /><path d="M4 16l0 4l4 0" />',
   'focus-2': '<path d="M11.5 12a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0" /><path d="M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M12 3l0 2" /><path d="M3 12l2 0" /><path d="M12 19l0 2" /><path d="M19 12l2 0" />',
   'arrow-bar-to-down': '<path d="M4 20l16 0" /><path d="M12 14l0 -10" /><path d="M12 14l4 -4" /><path d="M12 14l-4 -4" />',
   'bookmark-check': '<path d="M11.313 17.458l-5.313 3.542v-14c0 -2.209 1.791 -4 4 -4h4c2.209 0 4 1.791 4 4v7.344" /><path d="M15 19l2 2l4 -4" />',
@@ -2513,7 +2516,7 @@ function mapCard() {
 }
 function detailsOf(kind, name) {
   const mass = (v, max, min) => numRow('Mass', v, { min, max, unit: 'kg' }), shapes = ['Box', 'Cylinder', 'Capsule', 'Sphere'];
-  const grip = selRow('Surface', ['Rubber', 'Wood', 'Metal', 'Plastic', 'Ice'], 'Rubber') + numRow('Grip', 1, { min: 0, max: 3, smin: 0, smax: 1.5 });
+  const grip = selRow('Surface', ['Rubber', 'Wood', 'Metal', 'Plastic', 'Ice'], 'Rubber') + numRow('Grip', 1, { min: 0, max: 3, smin: 0, smax: 1.5 }) + selRow('Finish', ['Normal', 'Dark', 'Shiny', 'Glass', 'Soft'], 'Normal');
   switch (kind) {
     case 'env': return envCard();
     case 'several': return severalCard();
@@ -2717,6 +2720,7 @@ const CB_ASSETS = [
   { id: 'a10', name: 'Altimeter', type: 'Sensor', folder: 'Content/Sensors', size: '', mod: 'Built-in', stripe: '#38B6CC', icon: 'arrow-bar-to-down' },
   { id: 'a30', name: 'Depth_Grid', type: 'Sensor', folder: 'Content/Sensors', size: '', mod: 'Built-in', stripe: '#38B6CC', icon: 'grid-dots' },
   { id: 'a31', name: 'Object_Tracker', type: 'Sensor', folder: 'Content/Sensors', size: '', mod: 'Built-in', stripe: '#38B6CC', icon: 'focus-2' },
+  { id: 'a32', name: 'Accelerometer', type: 'Sensor', folder: 'Content/Sensors', size: '', mod: 'Built-in', stripe: '#38B6CC', icon: 'accelerometer' },
   { id: 'a11', name: 'Spawn_Point_A', type: 'Trigger', folder: 'Content/Triggers', size: '', mod: 'Built-in', stripe: '#38B6CC', icon: 'map-pin' },
   { id: 'a12', name: 'Goal_Zone_B', type: 'Trigger', folder: 'Content/Triggers', size: '', mod: 'Built-in', stripe: '#2EC486', icon: 'target' },
   { id: 'a13', name: 'Kill_Zone', type: 'Trigger', folder: 'Content/Triggers', size: '', mod: 'Built-in', stripe: '#E55353', icon: 'skull' },

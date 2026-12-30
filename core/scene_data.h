@@ -40,6 +40,7 @@ struct SimulationSettings {
     float wind_change = 0.0f;              // m/s; how far the steady wind of an episode can be from base_wind
     bool calm_near_ground = false;         // the ground slows the wind, see WindShare()
     float ambient_temp_celsius = 20.0f;
+    float sunlight = 0.0f;                 // klux: 0 = indoors, about 100 = a bright summer day. See core/finish.h
 };
 
 using Vec3 = std::array<float, 3>;
@@ -57,8 +58,9 @@ enum class ProxyShape : uint8_t { Box, Sphere, Capsule, Cylinder };
 enum class LandscapeKind : uint8_t { Flat, Meadow, Desert, Rocky, Mountains, Moon };
 enum class TriggerKind : uint8_t { SpawnPoint, GoalZone, KillZone };
 enum class EngineKind : uint8_t { Thruster, Hinge, Piston };
-// DepthGrid: like a small depth camera, a distance for every cell of a grid. ObjectTracker: where one chosen thing is.
-enum class SensorKind : uint8_t { RayFan, ConeSonar, DopplerRadar, Altimeter, DepthGrid, ObjectTracker };
+// New kinds only go to the end. DepthGrid: like a small depth camera, a distance for every cell of a grid. ObjectTracker: where one chosen thing is.
+// Accelerometer: how its own movement changes, and gravity.
+enum class SensorKind : uint8_t { RayFan, ConeSonar, DopplerRadar, Altimeter, DepthGrid, ObjectTracker, Accelerometer };
 
 // Geom groups. Sensors choose which groups they see through SensorMount::geomgroup_mask.
 inline constexpr int kGeomGroupTerrain = 0;
@@ -108,6 +110,9 @@ struct TriggerVolume {
 inline constexpr float kMaxGrip = 3.0f;
 inline constexpr float kRubberGrip = 1.0f, kIceGrip = 0.05f;
 
+// How sensors see a surface. Not how it looks in the 3D view. See core/finish.h.
+enum class Finish : uint8_t { Normal, Dark, Shiny, Glass, Soft };
+
 // A 3D object outside the robot. Moving it into the robot turns it into a RobotPart and back.
 struct Obstacle {
     std::string id;
@@ -122,6 +127,7 @@ struct Obstacle {
     float mass = 0.0f;             // 0 = static scenery, > 0 = free rigid body
     Vec3 start_jitter = {0.0f, 0.0f, 0.0f};  // m to both sides; only for objects that can move
     float grip = kRubberGrip;
+    Finish finish = Finish::Normal;
     int geomgroup = kGeomGroupObstacle;
     std::string parent_id;         // a container, another object, or empty
     int order = 0;
@@ -207,6 +213,27 @@ struct EngineMount {
 // Instead of an id: the nearest object that can move and is not in a goal zone for objects yet.
 inline constexpr std::string_view kNextObject = "next_object";
 
+// What a real sensor gets wrong. All 0 and off = a perfect one, as in projects from before there were any.
+// `noise_std` and `dropout` of SensorMount belong to it too.
+struct SensorErrors {
+    float beam_deg = 0.0f;         // how wide each of its rays is; it reports the nearest thing in there
+    float noise_growth = 0.0f;     // % of the distance, on top of noise_std
+    float fixed_error = 0.0f;      // m or m/s2, up to this to both sides, the same for a whole episode
+    float step = 0.0f;             // m or m/s2, between two values that it can report
+    float delay_ms = 0.0f;         // until a reading arrives; differs by up to 30 % between episodes
+    float sun_limit = 0.0f;        // klux. More than that takes away range. 0 = sunlight does nothing
+    bool spins = false;            // RayFan: its rays are measured one after another, once around per reading
+    bool needs_echo = false;       // ConeSonar: small, soft and slanted things may not be loud enough
+    float speed_limit = 0.0f;      // DopplerRadar: m/s; faster ones start over at the other end. 0 = none
+    float speed_noise = 0.0f;      // DopplerRadar: m/s
+    float ghosts = 0.0f;           // DopplerRadar: how often a ray reports something that is not there, 0 to 1
+    float lost_edges = 0.0f;       // DepthGrid: how often a cell with something near and something far is empty, 0 to 1
+    bool can_be_blocked = false;   // ObjectTracker: something in between hides its target
+    float direction_noise = 0.0f;  // ObjectTracker: degrees
+
+    bool operator==(const SensorErrors&) const = default;
+};
+
 struct SensorMount {
     std::string id;
     std::string name;
@@ -220,9 +247,10 @@ struct SensorMount {
     float fov_up_deg = 45.0f;      // DepthGrid only: how far it sees from its lowest to its highest row
     std::string target_id;         // ObjectTracker only: an object or trigger, see TargetOf(), or kNextObject
     float min_range = 0.0f;
-    float max_range = 40.0f;
-    float noise_std = 0.0f;
+    float max_range = 40.0f;       // m. Accelerometer: g
+    float noise_std = 0.0f;        // m. Accelerometer: m/s2
     float dropout = 0.0f;
+    SensorErrors errors;
     uint32_t update_hz = 50;
     uint32_t geomgroup_mask = (1u << kGeomGroupTerrain) | (1u << kGeomGroupObstacle);
     std::string symmetry_partner_id;

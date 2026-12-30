@@ -1,11 +1,13 @@
 #pragma once
 
+#include "core/finish.h"
 #include "core/math3d.h"
 #include "core/scene_ops.h"
 #include "core/settings/setting.h"
 
 #include <array>
 #include <optional>
+#include <random>
 #include <span>
 #include <string>
 #include <vector>
@@ -27,7 +29,24 @@ struct SensorReading {
     Vec3 origin;
     std::vector<Ray> rays;    // in the order of SensorRays(); one, to its target, of a sensor that follows something
     float nearest = 0;        // m
+    Vec3 felt = {0, 0, 0};    // of one that feels: acceleration as seen from the sensor, m/s2. It has no rays
     Vec3 toward = {0, 0, 0};  // of one that follows something: where that is, seen from the sensor. 0 when it is not seen
+};
+
+// What one ray, or one of the thinner ones that make up a wide one, got back.
+struct Echo {
+    float distance = 0;   // m, without errors
+    bool heard = false;   // strong enough, and not in the blind zone
+};
+
+// The values of a real sensor to start from. What is 0 here stays as it is, except for its errors.
+struct SensorPreset {
+    const char* name;     // the key of its text
+    float max_range = 0, min_range = 0;
+    uint32_t update_hz = 0;
+    float fov_deg = 0, fov_up_deg = 0;
+    float noise_std = 0, dropout = 0;
+    SensorErrors errors = {};
 };
 
 struct SensorSpec {
@@ -38,11 +57,17 @@ struct SensorSpec {
     const char* a;         // the same with its article, "a Sonar"
 
     // What it can do.
-    bool follows = false;         // measures the way to one chosen thing (`target_id`), which nothing blocks
+    bool follows = false;         // measures the way to one chosen thing (`target_id`), without rays
+    bool feels = false;           // measures its own movement, and nothing around it
     bool measures_speed = false;  // also how fast what it sees comes closer
     bool is_grid = false;         // rays in columns and rows, see GridOf()
     bool has_view = true;         // whether its field of view does anything
+    bool has_beam = true;         // whether its rays can be wide. A sonar is one wide ray already
+    Wave wave = Wave::Light;      // what it sends out
+    const char* unit = "share";   // of what the network reads, for an exported brain
 
+    // Real ones to start from. A new one is like the first.
+    std::span<const SensorPreset> presets;
     // What a new one starts with, besides the usual values of SensorMount. May be null.
     void (*start)(SensorMount&) = nullptr;
     // What it needs in any case, so also when another sensor becomes one. May be null.
@@ -51,6 +76,11 @@ struct SensorSpec {
     std::vector<Setting> (*settings)(const ProjectData&, SensorMount&) = nullptr;
     // Where it looks, in its own frame, where ahead is +X.
     std::vector<Vec3> (*rays)(const SensorMount&);
+    // What a real one of its kind gets wrong, besides what every kind can. May be null.
+    // Before the errors of each ray: silences what it does not notice. There are `per_ray` echoes for each ray.
+    void (*choose)(const SensorMount&, std::span<Echo>, size_t per_ray) = nullptr;
+    // After them, for every ray, also for one without a hit. Only uses `random` when its setting is on.
+    void (*spoil)(const SensorMount&, std::span<const Echo> of_ray, std::mt19937& random, SensorReading::Ray&) = nullptr;
     // What the network reads: the shape of its values, the values, and what they mean, for an exported brain.
     // Changing these makes brains that were trained with the old ones useless.
     std::vector<int> (*shape)(const SensorMount&);
@@ -63,6 +93,22 @@ const SensorSpec& SpecOf(SensorKind kind);
 std::span<const SensorSpec* const> AllSensorSpecs();
 
 inline std::vector<Vec3> SensorRays(const SensorMount& s) { return SpecOf(s.kind).rays(s); }
+
+// The number to show first: the nearest distance in metres, or how strongly it is pushed in m/s2.
+inline float MainValue(const SensorMount& s, const SensorReading& now) { return SpecOf(s.kind).feels ? Length(now.felt) : now.nearest; }
+inline const char* MainUnit(const SensorMount& s) { return SpecOf(s.kind).feels ? "m/s2" : "m"; }
+
+// ---- Its errors ----
+void ApplyPreset(SensorMount& s, const SensorPreset& preset);
+// By the key of its name, of its own kind.
+void ApplyPreset(SensorMount& s, std::string_view name);
+// The one it is like right now, null = its own mix.
+const SensorPreset* PresetOf(const SensorMount& s);
+// Without any errors. Its range, rate and view do not count.
+extern const SensorPreset kPerfect;
+bool IsPerfect(const SensorMount& s);
+// Gives it the errors of the first preset. Its range, rate, view and number of values stay as they are.
+void MakeRealistic(SensorMount& s);
 
 // ---- Of a grid ----
 // Its columns and rows, within what it can have.

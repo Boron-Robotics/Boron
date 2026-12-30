@@ -841,7 +841,9 @@ std::string AddEngine(ProjectData& p, EngineKind kind, std::string_view part_id)
 }
 
 void SetUsualSensor(const ProjectData& p, SensorMount& s) {
-    if (const auto usual = SpecOf(s.kind).usual) usual(p, s);
+    const SensorSpec& spec = SpecOf(s.kind);
+    if (spec.usual) spec.usual(p, s);
+    ApplyPreset(s, spec.presets.front());
 }
 
 std::string AddSensor(ProjectData& p, SensorKind kind, std::string_view part_id) {

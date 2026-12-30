@@ -51,6 +51,7 @@ struct CompiledScene {
     struct Placement {
         int body = 0;
         Rigid local;  // in that body
+        int geom = -1;
     };
     struct Engine {
         int actuator = -1;    // -1 = it has nothing to move

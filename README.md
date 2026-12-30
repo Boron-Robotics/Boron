@@ -42,7 +42,7 @@ Import a 3D model (`.glb`, `.gltf`, `.obj` or `.stl`) and snap virtual motors an
 <img src="docs/readme/build-the-body.webp" width="100%" alt="The rocket in the 3D editor, with an icon for each motor and sensor and the settings of its main engine">
 
 - **Motors:** thrusters, hinges and pistons, with force, limits and delay like the real ones.
-- **Sensors:** ray fans, sonar, radar, altimeters, depth grids and object trackers.
+- **Sensors:** ray fans, sonar, radar, altimeters, depth grids, object trackers and accelerometers. New ones start with the noise, delays and blind spots that data sheets of real sensors give.
 
 ## Draw its brain
 

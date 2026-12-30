@@ -119,6 +119,14 @@ Simple formulas instead of CFD. `Simulation::ApplyAir()` adds the forces between
 * **Depth Grid:** `num_rays` is its columns and `rows` its rows, read with `GridOf()`. Row by row from the top one down, each from the right to the left. No color picture: rendering one per robot is too slow without a strong graphics card.
 * **Object Tracker:** `SensorMount::target_id` is an object or trigger, read with `TargetOf()`. It gives the direction seen from the sensor and the distance (share of `max_range`), or 0, 0, 0, 1 while the target is out of range or outside of its field of view. With `kNextObject` instead of an id (`Next Object`) it follows the nearest object that can move and is not in a goal zone for objects yet. A tracker without a target is a problem in the blueprint; ask `HasTarget()`.
 * **Sensor (`RayFan`, `ConeSonar`, `DopplerRadar`, `Altimeter`, `DepthGrid`):** Uses native `mj_multiRay(..., normal, ...)` (MuJoCo 4.2) with `bodyexclude`, `geomgroup` bitmask (ignoring Trigger Volumes), `min_range` blind zone, `max_range` cutoff, Gaussian noise, random dropout, and `update_hz` decimation.
+* **Sensors like real ones (`core/sensing.h`, `SensorErrors`):** Boron copies the data that a sensor reports, not its hardware, so that a trained brain also works on a real robot. All errors are 0 in projects from before, which therefore behave exactly as they did.
+  * **Every kind:** noise, noise that grows with the distance, an error that stays for a whole episode, steps, lost readings and a delay (up to 30 % different per episode). The first start in Preview (seed 0) has no lasting error. Light sensors lose range in sunlight above `sun_limit`.
+  * **Own effects** are in the file of each kind: a `Ray Fan` spins (its rays are measured one after another), a `Sonar` misses small, soft and slanted things, a `Radar` mixes up high speeds and has false echoes, a `Depth Grid` loses cells at edges, an `Object Tracker` can be blocked.
+  * **Wide rays** are five thin ones, and the nearest thing counts.
+  * **Presets** (`SensorPreset`) hold the values, with the real sensor they come from as a comment. From data sheets: range, rate, accuracy, steps, dark things, sunlight. **Estimates:** beam width of ray fans, false echoes of radars, from which angle a sonar hears nothing, mirrors, glass and cloth, lost edges, most lost readings and most delays.
+  * `tests/test_sensing.cpp` checks distances against the data sheets.
+  * Not modeled: rain and dust, sensors that disturb each other, temperature. The signals of the body (velocity, turn rate, goal direction) are still exact.
+* **Accelerometer:** three values in m/s² along its own axes, as a real one gives them: gravity is in there, so it reads 9.81 upwards while standing and 0 while falling. It does not know its position. Adding its values up to a position is metres off within seconds.
 
 ---
 
