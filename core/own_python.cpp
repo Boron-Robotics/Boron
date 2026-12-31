@@ -2,6 +2,7 @@
 
 #include "core/device.h"
 #include "core/file_io.h"
+#include "core/file_names.h"
 #include "core/process.h"
 #include "core/torch_code.h"
 #include "core/training.h"
@@ -74,7 +75,7 @@ std::string OwnPythonProblem() {
 
 fs::path OwnPythonProgram(const fs::path& root) {
     std::string text, error;
-    if (!ReadFile(Folder(root) / "ready.json", text, error)) return {};
+    if (!ReadFile(Folder(root) / file_names::kReady, text, error)) return {};
     return FindProgram(Folder(root));
 }
 
@@ -87,7 +88,7 @@ bool SetUpOwnPython(const fs::path& root, const fs::path& uv, SetupProgress& pro
         return false;
     }
     fs::create_directories(root, ec);
-    const auto lock = FileLock::Take(root / "lock");
+    const auto lock = FileLock::Take(root / file_names::kLock);
     if (!lock) {
         out_error = ec ? "Could not create " + root.string() + ": " + ec.message() : "Another Boron window is setting it up.";
         return false;
@@ -143,7 +144,7 @@ bool SetUpOwnPython(const fs::path& root, const fs::path& uv, SetupProgress& pro
         std::error_code ignored;
         fs::remove_all(folder / "cache", ignored);
         const nlohmann::json ready = {{"python", kOwnPythonVersion}, {"torch", test.torch}};
-        return ReplaceFile(folder / "ready.json", ready.dump(2), out_error);
+        return ReplaceFile(folder / file_names::kReady, ready.dump(2), out_error);
     };
     bool ok = false;
     try {
@@ -159,7 +160,7 @@ bool SetUpOwnPython(const fs::path& root, const fs::path& uv, SetupProgress& pro
 
 bool RemoveOwnPython(const fs::path& root, const fs::path& trainings, std::string& out_error) {
     const fs::path folder = Folder(root);
-    const auto lock = FileLock::Take(root / "lock");
+    const auto lock = FileLock::Take(root / file_names::kLock);
     if (!lock) {
         out_error = "Another Boron window is using it.";
         return false;
@@ -172,7 +173,7 @@ bool RemoveOwnPython(const fs::path& root, const fs::path& trainings, std::strin
         }
     }
     std::error_code ec;
-    fs::remove(folder / "ready.json", ec);  // first, so half of it is never used
+    fs::remove(folder / file_names::kReady, ec);  // first, so half of it is never used
     fs::remove_all(folder, ec);
     if (ec) out_error = "Some files could not be deleted: " + ec.message();
     return !ec;

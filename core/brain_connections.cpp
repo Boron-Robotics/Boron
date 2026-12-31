@@ -1,6 +1,7 @@
 #include "core/brain_connections.h"
 
 #include "core/file_io.h"
+#include "core/file_names.h"
 #include "core/graph.h"
 #include "core/numbers.h"
 #include "core/scene_ops.h"
@@ -338,7 +339,7 @@ std::optional<ConnectedRobot> ConnectRobot(const ProjectData& all_trained, const
 // Empty for an engine.
 static std::string SavedSignal(const BrainSlot& slot) { return slot.signal ? SpecOf(*slot.signal).saved : ""; }
 
-std::filesystem::path WiresFile(const std::filesystem::path& run) { return run / "connections.json"; }
+std::filesystem::path WiresFile(const std::filesystem::path& run) { return run / file_names::kConnections; }
 
 bool SaveWires(const std::filesystem::path& run, const ProjectData& trained, std::span<const BrainWire> wires, std::string& out_error) {
     const auto slots = SlotsOf(trained);

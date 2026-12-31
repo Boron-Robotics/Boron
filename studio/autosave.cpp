@@ -1,6 +1,7 @@
 #include "studio/autosave.h"
 
 #include "core/file_io.h"
+#include "core/file_names.h"
 #include "core/project_files.h"
 #include "core/scene_json.h"
 
@@ -42,7 +43,7 @@ struct Note {
 std::optional<Note> ReadNote(const fs::path& slot, const std::string& project_dir) {
     std::string text, ignored;
     std::error_code ec;
-    if (!fs::exists(slot / "copy.json", ec) || !core::ReadFile(slot / "copy.json", text, ignored)) return std::nullopt;
+    if (!fs::exists(slot / core::file_names::kCopy, ec) || !core::ReadFile(slot / core::file_names::kCopy, text, ignored)) return std::nullopt;
     try {
         const auto j = nlohmann::json::parse(text);
         if (j.at("project_dir").get<std::string>() != project_dir) return std::nullopt;
@@ -56,11 +57,11 @@ std::string Write(const core::ProjectData& p, const fs::path& slot, const Note& 
     std::string error;
     std::error_code ec;
     fs::create_directories(slot, ec);
-    fs::remove(slot / "copy.json", ec);
+    fs::remove(slot / core::file_names::kCopy, ec);
     try {
         if (!core::WriteProjectFiles(p, slot, error)) return error;
         const nlohmann::json j = {{"number", note.number}, {"time", note.time}, {"project_dir", p.project_dir}};
-        core::ReplaceFile(slot / "copy.json", j.dump(2) + "\n", error);
+        core::ReplaceFile(slot / core::file_names::kCopy, j.dump(2) + "\n", error);
     } catch (const std::exception& ex) {
         error = ex.what();
     }
@@ -91,7 +92,7 @@ Autosave::Autosave(const fs::path& folder, const core::ProjectData& opened)
         if (!notes[i]) continue;
         Copy copy;
         std::string ignored;
-        if (!core::ReadProjectFiles(Slot(i) / "project.json", copy.project, ignored)) continue;
+        if (!core::ReadProjectFiles(Slot(i) / core::file_names::kProject, copy.project, ignored)) continue;
         copy.project.project_dir = project_dir_;
         number_ = notes[newest]->number;
         next_ = 1 - i;
@@ -100,9 +101,9 @@ Autosave::Autosave(const fs::path& folder, const core::ProjectData& opened)
             return;
         }
         copy.time = notes[i]->time;
-        const auto saved = fs::last_write_time(fs::path(project_dir_) / "project.json", ec);
+        const auto saved = fs::last_write_time(fs::path(project_dir_) / core::file_names::kProject, ec);
         if (!ec) {
-            const auto copied = fs::last_write_time(Slot(i) / "copy.json", ec);
+            const auto copied = fs::last_write_time(Slot(i) / core::file_names::kCopy, ec);
             copy.saved_since = !ec && saved > copied;
         }
         found_ = std::move(copy);
@@ -115,7 +116,7 @@ Autosave::~Autosave() {
     if (!lock_ || found_ || !time_.empty()) return;
     // Nothing to keep. Damaged copies, or those of a newer version, stay.
     std::error_code ec;
-    for (const int i : {0, 1}) if (fs::exists(Slot(i) / "copy.json", ec)) return;
+    for (const int i : {0, 1}) if (fs::exists(Slot(i) / core::file_names::kCopy, ec)) return;
     lock_.reset();
     fs::remove(folder_ / "open.lock", ec);
     fs::remove(folder_, ec);  // only when it is empty
@@ -175,9 +176,12 @@ void Autosave::Clear() {
     if (number_ == 0) return;
     Wait();
     std::error_code ec;
-    for (const int i : {0, 1}) fs::remove(Slot(i) / "copy.json", ec);  // from here on they no longer count
+    for (const int i : {0, 1}) fs::remove(Slot(i) / core::file_names::kCopy, ec);  // from here on they no longer count
     for (const int i : {0, 1}) {
-        for (const char* file : {"project.json", "terrain.bin", "project.json.tmp", "terrain.bin.tmp", "copy.json.tmp"}) fs::remove(Slot(i) / file, ec);
+        for (const char* file : {core::file_names::kProject, core::file_names::kTerrain, core::file_names::kCopy}) {
+            fs::remove(Slot(i) / file, ec);
+            fs::remove(Slot(i) / (std::string(file) + core::file_names::kUnfinishedEnd), ec);
+        }
         fs::remove(Slot(i), ec);
     }
     number_ = written_ = 0;

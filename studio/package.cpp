@@ -1,6 +1,7 @@
 #include "studio/package.h"
 
 #include "core/disk_check.h"
+#include "core/file_names.h"
 #include "core/graph.h"
 #include "core/scene_ops.h"
 #include "studio/serializer.h"
@@ -44,7 +45,7 @@ bool Unpack(const fs::path& archive, const fs::path& dest, std::string& out_erro
         out_error = "Archive has too many files";
         return false;
     }
-    if (mz_zip_reader_locate_file(&r.zip, "project.json", nullptr, MZ_ZIP_FLAG_CASE_SENSITIVE) < 0) {
+    if (mz_zip_reader_locate_file(&r.zip, core::file_names::kProject, nullptr, MZ_ZIP_FLAG_CASE_SENSITIVE) < 0) {
         out_error = "Archive has no project.json: " + archive.filename().string();
         return false;
     }
@@ -107,7 +108,7 @@ bool IsSafeRelativePath(std::string_view name) {
 
 bool ExportBrnPackage(const fs::path& project_dir, const fs::path& out_file, std::string& out_error) {
     std::error_code ec;
-    if (!fs::exists(project_dir / "project.json", ec)) {
+    if (!fs::exists(project_dir / core::file_names::kProject, ec)) {
         out_error = "No project.json found in: " + project_dir.string();
         return false;
     }
@@ -132,11 +133,11 @@ bool ExportBrnPackage(const fs::path& project_dir, const fs::path& out_file, std
         }
         const fs::path rel = it->path().lexically_relative(project_dir);
         if (it->is_directory()) {
-            if (rel == "exports") it.disable_recursion_pending();
+            if (rel == core::file_names::kExports) it.disable_recursion_pending();
             continue;
         }
         const auto ext = rel.extension();
-        if (it->is_regular_file() && ext != ".tmp" && ext != ".brn") {
+        if (it->is_regular_file() && ext != core::file_names::kUnfinishedEnd && ext != core::file_names::kPackageEnd) {
             files.push_back(rel);
             bytes += it->file_size();
         }
@@ -149,7 +150,7 @@ bool ExportBrnPackage(const fs::path& project_dir, const fs::path& out_file, std
     // At most this much: packed files are smaller.
     if (!core::HasRoom(out_file, bytes + core::kSpareDisk, out_error)) return false;
 
-    const fs::path tmp = out_file.string() + ".tmp";
+    const fs::path tmp = out_file.string() + core::file_names::kUnfinishedEnd;
     fs::create_directories(out_file.parent_path(), ec);
 
     mz_zip_archive zip{};
@@ -239,7 +240,7 @@ bool RoomForModels(const core::ProjectData& src, const std::vector<T>& items, co
         std::error_code ec;
         const fs::path from = fs::path(src.project_dir) / rel;
         const auto size = fs::file_size(from, ec);
-        if (!ec && !SameContent(from, fs::path(project.project_dir) / "assets" / from.filename())) bytes += size;
+        if (!ec && !SameContent(from, fs::path(project.project_dir) / core::file_names::kAssets / from.filename())) bytes += size;
     }
     return bytes == 0 || core::HasRoom(project.project_dir, bytes + core::kSpareDisk, out_error);
 }
@@ -281,10 +282,10 @@ void TakeContainers(const core::ProjectData& src, core::ProjectData& project, bo
 
 bool CopyIntoAssets(const fs::path& file, const fs::path& project_dir, std::string& out_relpath, std::string& out_error) {
     std::error_code ec;
-    fs::create_directories(project_dir / "assets", ec);
-    fs::path to = project_dir / "assets" / file.filename();
+    fs::create_directories(project_dir / core::file_names::kAssets, ec);
+    fs::path to = project_dir / core::file_names::kAssets / file.filename();
     for (int n = 2; fs::exists(to, ec) && !SameContent(file, to); ++n) {
-        to = project_dir / "assets" / (file.stem().string() + "_" + std::to_string(n) + file.extension().string());
+        to = project_dir / core::file_names::kAssets / (file.stem().string() + "_" + std::to_string(n) + file.extension().string());
     }
     if (!fs::exists(to, ec) && !core::HasRoom(to, fs::file_size(file, ec) + core::kSpareDisk, out_error)) return false;
     if (!fs::exists(to, ec) && !fs::copy_file(file, to, ec)) {

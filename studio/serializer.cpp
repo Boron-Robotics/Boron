@@ -1,5 +1,6 @@
 #include "studio/serializer.h"
 
+#include "core/file_names.h"
 #include "core/project_files.h"
 #include "core/scene_ops.h"
 #include "starter_templates/starter_templates.h"
@@ -55,17 +56,17 @@ bool CreateNewProjectOnDisk(
     core::ProjectData& out_project,
     std::string& out_error) {
     std::error_code ec;
-    if (std::filesystem::exists(project_dir / "project.json", ec)) {
+    if (std::filesystem::exists(project_dir / core::file_names::kProject, ec)) {
         out_error = "A project already exists at: " + project_dir.string();
         return false;
     }
 
-    std::filesystem::create_directories(project_dir / "assets", ec);
+    std::filesystem::create_directories(project_dir / core::file_names::kAssets, ec);
     if (ec) {
         out_error = "Could not create project directory: " + ec.message();
         return false;
     }
-    std::filesystem::create_directories(project_dir / "checkpoints", ec);
+    std::filesystem::create_directories(project_dir / core::file_names::kCheckpoints, ec);
 
     core::ProjectData proj;
     proj.name = display_name.empty() ? project_dir.filename().string() : display_name;
@@ -110,8 +111,8 @@ bool SaveProjectToDisk(
 
     const std::filesystem::path dir(project.project_dir);
     std::error_code ec;
-    std::filesystem::create_directories(dir / "assets", ec);
-    std::filesystem::create_directories(dir / "checkpoints", ec);
+    std::filesystem::create_directories(dir / core::file_names::kAssets, ec);
+    std::filesystem::create_directories(dir / core::file_names::kCheckpoints, ec);
 
     return core::WriteProjectFiles(project, dir, out_error);
 }
@@ -125,7 +126,7 @@ bool LoadProjectFromDisk(
     std::filesystem::path json_path = dir_or_file;
 
     if (std::filesystem::is_directory(dir_or_file, ec) && !ec) {
-        json_path = dir_or_file / "project.json";
+        json_path = dir_or_file / core::file_names::kProject;
     } else {
         project_dir = dir_or_file.parent_path();
     }

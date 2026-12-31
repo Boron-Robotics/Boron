@@ -3,6 +3,7 @@
 #include "brain_data.h"
 #include "core/disk_check.h"
 #include "core/file_io.h"
+#include "core/file_names.h"
 #include "core/graph.h"
 #include "core/process.h"
 #include "core/scene_ops.h"
@@ -182,7 +183,7 @@ std::optional<BrainExport> ExportBrain(const ProjectData& robot, const fs::path&
     if (!code) return std::nullopt;
     const auto manifest = WriteManifest(p, out_error);
     if (!manifest) return std::nullopt;
-    const fs::path project = p.project_dir, all = project / "exports";
+    const fs::path project = p.project_dir, all = project / file_names::kExports;
     std::error_code size_error;
     const auto weights = fs::file_size(file, size_error);  // they are copied, written once for PyTorch and once for ONNX
     if (!HasRoom(all, (size_error ? 0 : 3 * weights) + kSpareDisk, out_error)) return std::nullopt;
@@ -193,10 +194,10 @@ std::optional<BrainExport> ExportBrain(const ProjectData& robot, const fs::path&
     fs::create_directories(made, ec);
     const auto path = fs::absolute(file).u8string();
     const ordered_json settings = {{"file", std::string(path.begin(), path.end())}, {"compare", !net.known}};
-    if (!ReplaceFile(at / "export.json", settings.dump(2, ' ', false, ordered_json::error_handler_t::replace), out_error) ||
-        !ReplaceFile(at / "policy.py", code->code, out_error) || !ReplaceFile(at / "brain.py", kBrainCode, out_error) ||
-        !ReplaceFile(at / "export_brain.py", kExportCode, out_error) || !ReplaceFile(made / "policy.py", code->code, out_error) ||
-        !ReplaceFile(made / "run_brain.py", kRunBrainCode, out_error) || !ReplaceFile(made / "io_manifest.json", *manifest, out_error) ||
+    if (!ReplaceFile(at / file_names::kExportInput, settings.dump(2, ' ', false, ordered_json::error_handler_t::replace), out_error) ||
+        !ReplaceFile(at / file_names::kNetworkCode, code->code, out_error) || !ReplaceFile(at / "brain.py", kBrainCode, out_error) ||
+        !ReplaceFile(at / "export_brain.py", kExportCode, out_error) || !ReplaceFile(made / file_names::kNetworkCode, code->code, out_error) ||
+        !ReplaceFile(made / "run_brain.py", kRunBrainCode, out_error) || !ReplaceFile(made / file_names::kManifest, *manifest, out_error) ||
         !ReplaceFile(made / "README.md", kReadme, out_error)) return std::nullopt;
     const RunResult run = Run(python, {"-B", at / "export_brain.py", at, made}, 180, &cancel);  // the first start of PyTorch can take long
     if (run.cancelled) return Failed(out_error, "Cancelled.");

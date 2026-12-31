@@ -1,6 +1,7 @@
 #include "studio/workspace.h"
 
 #include "core/disk_check.h"
+#include "core/file_names.h"
 #include "core/scene_compiler.h"
 #include "core/scene_ops.h"
 #include "core/text.h"
@@ -561,13 +562,13 @@ void StudioWorkspace::OpenExportModal() {
 
 void StudioWorkspace::ExportBrn(SDL_Window* window) {
     if (window && editor_.Save()) {
-        dialogs_.SaveFile(window, kExportBrn, {{Word("workspace.file.brn"), "brn"}},
-                          editor_.project.project_dir + ".brn");
+        dialogs_.SaveFile(window, kExportBrn, {{Word("workspace.file.brn"), core::file_names::kPackageEnd + 1}},
+                          editor_.project.project_dir + core::file_names::kPackageEnd);
     }
 }
 
 void StudioWorkspace::BrowseForMjz(SDL_Window* window) {
-    if (window) dialogs_.SaveFile(window, kExportMjz, {{Word("workspace.file.mjz"), "mjz"}}, editor_.project.project_dir + ".mjz");
+    if (window) dialogs_.SaveFile(window, kExportMjz, {{Word("workspace.file.mjz"), core::file_names::kMujocoEnd + 1}}, editor_.project.project_dir + core::file_names::kMujocoEnd);
 }
 
 void StudioWorkspace::BrowseForModel(SDL_Window* window) {
@@ -702,13 +703,13 @@ void StudioWorkspace::HandleDialogs() {
         switch (r.tag) {
             case kImportModel: ImportModel(path); break;
             case kExportBrn:
-                if (path.extension() != ".brn") path += ".brn";
+                if (path.extension() != core::file_names::kPackageEnd) path += core::file_names::kPackageEnd;
                 editor_.toast.Show(ExportBrnPackage(editor_.project.project_dir, path, err)
                                        ? core::WithDiskNote(Say("workspace.exported", {{"file", path.filename().string()}}), path)
                                        : Say("workspace.export_failed", {{"error", err}}), 6.0f);
                 break;
             case kExportMjz:
-                if (path.extension() != ".mjz") path += ".mjz";
+                if (path.extension() != core::file_names::kMujocoEnd) path += core::file_names::kMujocoEnd;
                 editor_.toast.Show(core::ExportMjz(editor_.project, path, err) ? core::WithDiskNote(Say("workspace.exported", {{"file", path.filename().string()}}), path)
                                                                                : Say("workspace.export_failed", {{"error", err}}), 6.0f);
                 break;

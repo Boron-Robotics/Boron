@@ -1,5 +1,6 @@
 #include "studio/watch.h"
 
+#include "core/file_names.h"
 #include "core/project_files.h"
 #include "core/text.h"
 
@@ -34,7 +35,7 @@ bool WatchSession::Open(const core::Training& training) {
     if (same) return false;
     error_.clear();
     project_ = {};
-    if (core::ReadProjectFiles(training.folder / "project.json", project_, error_)) project_.project_dir = training.options.project_dir;
+    if (core::ReadProjectFiles(training.folder / core::file_names::kProject, project_, error_)) project_.project_dir = training.options.project_dir;
     project_ = core::WithoutHidden(project_);  // as in the recordings
     start_ = EditPoses(project_);
     next_ask_ = {};

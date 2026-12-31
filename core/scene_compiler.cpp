@@ -3,6 +3,7 @@
 #include "core/air.h"
 #include "core/components/shapes.h"
 #include "core/disk_check.h"
+#include "core/file_names.h"
 #include "core/graph.h"
 #include "core/scene_ops.h"
 #include "core/text.h"
@@ -579,7 +580,7 @@ bool ExportMjz(const ProjectData& p, const std::filesystem::path& file, std::str
     std::array<char, 1024> error{};
     // Written beside it first, so that a failure never damages an existing file.
     std::filesystem::path partial = file;
-    partial += ".tmp.mjz";
+    partial += std::string(file_names::kUnfinishedEnd) + file_names::kMujocoEnd;
     const bool written = mj_encode(scene.spec.get(), scene.model.get(), partial.string().c_str(), nullptr, nullptr,
                                    error.data(), static_cast<int>(error.size())) > 0;
     std::error_code ec;

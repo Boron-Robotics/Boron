@@ -1,5 +1,6 @@
 #include "studio/app_config.h"
 
+#include "core/file_names.h"
 #include "core/text.h"
 #include "studio/agent/ai_connection.h"
 
@@ -334,7 +335,7 @@ void AppConfigManager::RefreshDiskStatus() {
         const std::filesystem::path dir(entry.project_dir);
         entry.exists_on_disk =
             std::filesystem::is_directory(dir, ec) && !ec &&
-            std::filesystem::exists(dir / "project.json", ec) && !ec;
+            std::filesystem::exists(dir / core::file_names::kProject, ec) && !ec;
     }
 }
 

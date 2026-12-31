@@ -1,6 +1,7 @@
 #include "studio/model_import.h"
 
 #include "core/disk_check.h"
+#include "core/file_names.h"
 #include "core/scene_ops.h"
 #include "studio/model_convert.h"
 #include "studio/package.h"
@@ -79,7 +80,7 @@ std::vector<std::string> ListModels(const std::string& project_dir) {
     std::vector<std::string> out;
     std::error_code ec;
     const fs::path root(project_dir);
-    for (fs::recursive_directory_iterator it(root / "assets", fs::directory_options::skip_permission_denied, ec), end;
+    for (fs::recursive_directory_iterator it(root / core::file_names::kAssets, fs::directory_options::skip_permission_denied, ec), end;
          !ec && it != end; it.increment(ec)) {
         std::error_code fec;
         if (it->is_regular_file(fec) && IsModelFile(it->path())) out.push_back(it->path().lexically_relative(root).generic_string());

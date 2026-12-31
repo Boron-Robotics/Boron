@@ -1,5 +1,6 @@
 #include "studio/panels/content_browser.h"
 
+#include "core/file_names.h"
 #include "core/scene_ops.h"
 #include "core/text.h"
 #include "studio/components/assets.h"
@@ -268,7 +269,7 @@ void ContentBrowser::Refresh(const core::ProjectData& p) {
         for (const std::string& rel : ListModels(p.project_dir)) {  // "assets/props/tree.glb"
             // Folders inside assets/ show up as folders under Imported.
             std::string folder = kImported;
-            for (const fs::path& part : fs::path(rel).parent_path().lexically_relative("assets")) {
+            for (const fs::path& part : fs::path(rel).parent_path().lexically_relative(core::file_names::kAssets)) {
                 if (part == ".") continue;
                 folder += "/" + part.string();
                 if (!Find(folder)) folders_.push_back({folder, tokens::Accent});
@@ -276,17 +277,17 @@ void ContentBrowser::Refresh(const core::ProjectData& p) {
             add_file(rel, Word("field.mesh"), folder, AssetIcon::Mesh, tokens::Accent, ContentItem::Opens::Place);
         }
         std::error_code ec;
-        for (fs::recursive_directory_iterator it(root / "checkpoints", ec), end; !ec && it != end; it.increment(ec)) {
+        for (fs::recursive_directory_iterator it(root / core::file_names::kCheckpoints, ec), end; !ec && it != end; it.increment(ec)) {
             std::error_code fec;
-            if (it->is_regular_file(fec) && it->path().extension() == ".pt") {
+            if (it->is_regular_file(fec) && it->path().extension() == core::file_names::kBrainEnd) {
                 add_file(it->path().lexically_relative(root).generic_string(), Word("entity.checkpoint"), "Content/Checkpoints",
                          AssetIcon::Checkpoint, tokens::Warning, ContentItem::Opens::Checkpoint);
-                items_.back().name = it->path().lexically_relative(root / "checkpoints").generic_string();
+                items_.back().name = it->path().lexically_relative(root / core::file_names::kCheckpoints).generic_string();
             }
         }
-        add_file("terrain.bin", Word("entity.environment"), "Content/Environment", AssetIcon::Terrain, tokens::Success, ContentItem::Opens::Terrain);
+        add_file(core::file_names::kTerrain, Word("entity.environment"), "Content/Environment", AssetIcon::Terrain, tokens::Success, ContentItem::Opens::Terrain);
         items_.back().name = "Terrain_Heightfield";
-        add_file("project.json", Word("entity.blueprint"), "Content/Blueprints", AssetIcon::Blueprint, tokens::NodeCustomPin, ContentItem::Opens::Blueprint);
+        add_file(core::file_names::kProject, Word("entity.blueprint"), "Content/Blueprints", AssetIcon::Blueprint, tokens::NodeCustomPin, ContentItem::Opens::Blueprint);
         items_.back().name = "Policy_Blueprint";
         items_.back().bytes = 0;
         items_.back().size_text = Say("count.nodes", {{"count", p.blueprint.nodes.size()}});

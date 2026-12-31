@@ -1,6 +1,7 @@
 #include "core/file_io.h"
 
 #include "core/disk_check.h"
+#include "core/file_names.h"
 #include "core/text.h"
 #include "core/training_check.h"
 
@@ -20,7 +21,7 @@ namespace {
 constexpr int kTries = 20;
 constexpr auto kPause = std::chrono::milliseconds(5);
 
-std::filesystem::path NewName(std::filesystem::path file) { return file += ".tmp"; }
+std::filesystem::path NewName(std::filesystem::path file) { return file += file_names::kUnfinishedEnd; }
 
 }  // namespace
 

@@ -3,6 +3,7 @@
 #include "brain_data.h"
 #include "core/brain_connections.h"
 #include "core/file_io.h"
+#include "core/file_names.h"
 #include "core/progress.h"
 #include "core/project_files.h"
 #include "core/text.h"
@@ -47,8 +48,8 @@ std::map<std::string, Saved> SavedScores(const fs::path& run) {
     std::string text, ignored;
     // Trainings from before scores.json: progress.csv has a line for every update, which starts with
     // time,update,episodes,score.
-    if (!ReadFile(run / "scores.json", text, ignored)) {
-        if (!ReadFile(run / "progress.csv", text, ignored)) return out;
+    if (!ReadFile(run / file_names::kScores, text, ignored)) {
+        if (!ReadFile(run / file_names::kProgress, text, ignored)) return out;
         for (size_t at = 0, end; (end = text.find('\n', at)) != std::string::npos; at = end + 1) {
             unsigned long long time = 0, update = 0, episodes = 0;
             double score = 0;
@@ -72,17 +73,17 @@ void AddRun(const fs::path& run, bool last_run, std::vector<BrainFile>& out) {
     std::error_code ec;
     for (const auto& entry : fs::directory_iterator(run, ec)) {
         const std::string name = entry.path().filename().string();
-        if (!name.ends_with(".pt")) continue;
-        if (name == "best.pt") best.push_back(name);
-        else if (name.starts_with("best_until_")) before.push_back(name);
-        else if (name.starts_with("update_")) updates.push_back(name);
+        if (!name.ends_with(file_names::kBrainEnd)) continue;
+        if (name == file_names::kBestBrain) best.push_back(name);
+        else if (name.starts_with(file_names::kBestUntilStart)) before.push_back(name);
+        else if (name.starts_with(file_names::kUpdateStart)) updates.push_back(name);
     }
     std::sort(updates.rbegin(), updates.rend());
     std::sort(before.rbegin(), before.rend());
     const auto scores = SavedScores(run);
     const auto add = [&](const std::string& name, BrainFile::Kind kind) {
         BrainFile b{.file = run / name, .kind = kind, .last_run = last_run};
-        if (name.starts_with("update_")) b.update = NumberIn(name, 7);
+        if (name.starts_with(file_names::kUpdateStart)) b.update = NumberIn(name, std::string_view(file_names::kUpdateStart).size());
         if (const auto it = scores.find(name); it != scores.end()) {
             b.update = it->second.update;
             b.score = it->second.score;
@@ -117,7 +118,7 @@ ScratchFolder::~ScratchFolder() {
 std::vector<BrainFile> FindBrains(const fs::path& project_dir) {
     std::vector<fs::path> runs;
     std::error_code ec;
-    for (const auto& entry : fs::directory_iterator(project_dir / "checkpoints", ec)) {
+    for (const auto& entry : fs::directory_iterator(project_dir / file_names::kCheckpoints, ec)) {
         std::error_code ignored;
         if (entry.is_directory(ignored)) runs.push_back(entry.path());
     }
@@ -143,18 +144,18 @@ std::string BrainName(const BrainFile& b) {
 
 bool KeepTrainedProject(const ProjectData& p, const fs::path& run, std::string& out_error) {
     std::error_code ec;
-    fs::create_directories(run / "trained", ec);
+    fs::create_directories(run / file_names::kTrained, ec);
     if (ec) {
-        out_error = "Could not create " + (run / "trained").string() + ": " + ec.message();
+        out_error = "Could not create " + (run / file_names::kTrained).string() + ": " + ec.message();
         return false;
     }
-    return WriteProjectFiles(p, run / "trained", out_error);
+    return WriteProjectFiles(p, run / file_names::kTrained, out_error);
 }
 
 std::optional<ProjectData> TrainedProjectOf(const BrainFile& brain, const std::string& project_dir, const fs::path& trainings) {
     ProjectData out;
     std::string ignored;
-    if (ReadProjectFiles(brain.Run() / "trained" / "project.json", out, ignored)) return out;
+    if (ReadProjectFiles(brain.Run() / file_names::kTrained / file_names::kProject, out, ignored)) return out;
     const auto t = ProjectTraining(trainings, project_dir);
     return t && fs::path(t->options.run) == brain.Run() ? TrainedProject(*t, ignored) : std::nullopt;
 }
@@ -197,8 +198,8 @@ std::unique_ptr<Brain> Brain::Start(const fs::path& python, const fs::path& file
     if (!out->folder_) return nullptr;
     const fs::path& at = out->folder_->Path();
     const json settings = {{"file", Utf8(fs::absolute(file))}, {"robots", out->robots_}, {"compare", !net.known}};
-    if (!ReplaceFile(at / "brain.json", settings.dump(2, ' ', false, json::error_handler_t::replace), out_error) ||
-        !ReplaceFile(at / "policy.py", net.net.code, out_error) || !ReplaceFile(at / "brain.py", kBrainCode, out_error)) return nullptr;
+    if (!ReplaceFile(at / file_names::kBrainInput, settings.dump(2, ' ', false, json::error_handler_t::replace), out_error) ||
+        !ReplaceFile(at / file_names::kNetworkCode, net.net.code, out_error) || !ReplaceFile(at / "brain.py", kBrainCode, out_error)) return nullptr;
     out->worker_ = Worker::Start(python, {"-B", at / "brain.py", at}, at / "brain.log", out_error);
     return out->worker_ ? std::move(out) : nullptr;
 }

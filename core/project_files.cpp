@@ -2,6 +2,7 @@
 
 #include "core/disk_check.h"
 #include "core/file_io.h"
+#include "core/file_names.h"
 #include "core/scene_json.h"
 
 #include <nlohmann/json.hpp>
@@ -26,7 +27,7 @@ bool WriteProjectFiles(const ProjectData& p, const std::filesystem::path& folder
     }
     const std::string_view heights(reinterpret_cast<const char*>(p.terrain_heights.data()), p.terrain_heights.size() * sizeof(float));
     // Both are written before either is replaced, so a full disk never leaves half a project.
-    const auto json_file = folder / "project.json", terrain_file = folder / "terrain.bin";
+    const auto json_file = folder / file_names::kProject, terrain_file = folder / file_names::kTerrain;
     if (!HasRoom(folder, json.size() + heights.size(), out_error)) return false;
     return WriteNew(terrain_file, heights, out_error) && WriteNew(json_file, json, out_error) &&
            PutInPlace(terrain_file, out_error) && PutInPlace(json_file, out_error);
@@ -44,7 +45,7 @@ bool ReadProjectFiles(const std::filesystem::path& json_file, ProjectData& out, 
     }
     std::string bytes;
     const size_t cells = static_cast<size_t>(p.terrain_width) * p.terrain_height;
-    bool good = ReadFile(json_file.parent_path() / "terrain.bin", bytes, out_error) && bytes.size() == cells * sizeof(float);
+    bool good = ReadFile(json_file.parent_path() / file_names::kTerrain, bytes, out_error) && bytes.size() == cells * sizeof(float);
     if (good) {
         p.terrain_heights.resize(cells);
         if (cells) std::memcpy(p.terrain_heights.data(), bytes.data(), bytes.size());

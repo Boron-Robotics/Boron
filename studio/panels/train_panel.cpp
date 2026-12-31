@@ -1,5 +1,6 @@
 #include "studio/panels/train_panel.h"
 
+#include "core/file_names.h"
 #include "core/text.h"
 #include "studio/app_config.h"
 #include "studio/editor.h"
@@ -64,7 +65,7 @@ void TrainPanel::Refresh(const Editor& ed, bool shown) {
     } else if (active && asked_ && HasDone(*asked_, training_->status.state)) {
         asked_.reset();
     }
-    progress_.Update(training_ && !training_->options.run.empty() ? std::filesystem::path(training_->options.run) / "progress.csv" : "");
+    progress_.Update(training_ && !training_->options.run.empty() ? std::filesystem::path(training_->options.run) / core::file_names::kProgress : "");
     can_watch_ = training_ && (training_->Active() || core::HasRecordings(training_->folder));
 }
 

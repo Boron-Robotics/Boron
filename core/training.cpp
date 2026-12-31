@@ -2,6 +2,7 @@
 
 #include "core/brain.h"
 #include "core/file_io.h"
+#include "core/file_names.h"
 #include "core/graph.h"
 #include "core/learner.h"
 #include "core/process.h"
@@ -70,7 +71,7 @@ bool Write(const fs::path& file, const T& value, std::string& out_error) {
 
 bool SaysCommand(const fs::path& folder, TrainingCommand& out) {
     json j;
-    if (!Read(folder / "command.json", j) || !j.is_object()) return false;
+    if (!Read(folder / file_names::kCommand, j) || !j.is_object()) return false;
     out = j.value("command", TrainingCommand::Run);
     return true;
 }
@@ -78,9 +79,9 @@ bool SaysCommand(const fs::path& folder, TrainingCommand& out) {
 // Empty when nobody has asked lately.
 std::vector<uint32_t> Watched(const fs::path& folder) {
     std::error_code ec;
-    const auto written = fs::last_write_time(folder / "watch.json", ec);
+    const auto written = fs::last_write_time(folder / file_names::kWatch, ec);
     std::vector<uint32_t> ids;
-    if (!ec && fs::file_time_type::clock::now() - written < std::chrono::seconds(kWatchSeconds)) Read(folder / "watch.json", ids);
+    if (!ec && fs::file_time_type::clock::now() - written < std::chrono::seconds(kWatchSeconds)) Read(folder / file_names::kWatch, ids);
     return ids;
 }
 
@@ -149,12 +150,12 @@ fs::path TrainingFolder(const fs::path& root, const fs::path& project_dir) {
 
 fs::path RecordingFile(const fs::path& folder, uint32_t robot) {
     const std::string name = robot == kBestEpisode ? "best" : robot == kWorstEpisode ? "worst" : std::to_string(robot);
-    return folder / ("robot_" + name + ".episode");
+    return folder / ("robot_" + name + file_names::kEpisodeEnd);
 }
 
 bool HasRecordings(const fs::path& folder) {
     std::error_code ec;
-    for (const auto& entry : fs::directory_iterator(folder, ec)) if (entry.path().extension() == ".episode") return true;
+    for (const auto& entry : fs::directory_iterator(folder, ec)) if (entry.path().extension() == file_names::kEpisodeEnd) return true;
     return false;
 }
 
@@ -202,7 +203,7 @@ bool StartTraining(const fs::path& root, const fs::path& program, const ProjectD
                 status.best_score = 0;
             }
         } else {
-            const fs::path all = fs::path(options.project_dir) / "checkpoints";
+            const fs::path all = fs::path(options.project_dir) / file_names::kCheckpoints;
             fs::path run = all / DateAndTime();
             std::error_code ignored;
             for (int i = 2; fs::exists(run, ignored); ++i) run = all / (DateAndTime() + "_" + std::to_string(i));
@@ -217,39 +218,39 @@ bool StartTraining(const fs::path& root, const fs::path& program, const ProjectD
     }
     {
         const auto old = ReadTraining(folder);
-        auto lock = FileLock::Take(folder / "lock");
+        auto lock = FileLock::Take(folder / file_names::kLock);
         // One that has just been stopped needs a moment to close.
         for (int i = 0; i < 100 && !lock && old && !old->Active(); ++i) {
             std::this_thread::sleep_for(std::chrono::milliseconds(20));
-            lock = FileLock::Take(folder / "lock");
+            lock = FileLock::Take(folder / file_names::kLock);
         }
         if (!lock || (old && old->Active())) {
             out_error = Say("training.already_running");
             return false;
         }
         for (const auto& entry : fs::directory_iterator(folder, ec)) {
-            if (entry.path().extension() == ".episode") fs::remove(entry.path(), ec);
+            if (entry.path().extension() == file_names::kEpisodeEnd) fs::remove(entry.path(), ec);
         }
-        fs::remove(folder / "command.json", ec);
-        fs::remove(folder / "watch.json", ec);
+        fs::remove(folder / file_names::kCommand, ec);
+        fs::remove(folder / file_names::kWatch, ec);
         if (net) {
             fs::create_directories(chosen.run, ec);
             if (ec) {
                 out_error = Say("error.could_not_create", {{"what", chosen.run}, {"error", ec.message()}});
                 return false;
             }
-            if (!ReplaceFile(folder / "policy.py", net->code, out_error) || !KeepTrainedProject(p, chosen.run, out_error)) return false;
+            if (!ReplaceFile(folder / file_names::kNetworkCode, net->code, out_error) || !KeepTrainedProject(p, chosen.run, out_error)) return false;
         }
         status.started = status.updated = Now();
-        if (!WriteProjectFiles(p, folder, out_error) || !Write(folder / "options.json", chosen, out_error) ||
-            !Write(folder / "status.json", status, out_error)) return false;
+        if (!WriteProjectFiles(p, folder, out_error) || !Write(folder / file_names::kOptions, chosen, out_error) ||
+            !Write(folder / file_names::kStatus, status, out_error)) return false;
     }
     if (StartDetached(program, {folder}, out_error)) return true;
     status.state = TrainingState::Failed;
     status.error = out_error;
     status.started = status.updated = Now();
     std::string ignored;
-    Write(folder / "status.json", status, ignored);
+    Write(folder / file_names::kStatus, status, ignored);
     return false;
 }
 
@@ -269,7 +270,7 @@ GoOnCheck CheckGoOn(const Training& last, const ProjectData& trained, const Proj
 
 std::optional<ProjectData> TrainedProject(const Training& t, std::string& out_error) {
     ProjectData p;
-    if (!ReadProjectFiles(t.folder / "project.json", p, out_error)) return std::nullopt;
+    if (!ReadProjectFiles(t.folder / file_names::kProject, p, out_error)) return std::nullopt;
     p.project_dir = t.options.project_dir;
     return p;
 }
@@ -278,8 +279,8 @@ std::optional<Training> ReadTraining(const fs::path& folder) {
     Training t;
     t.folder = folder;
     // Before the status: a training that ends in between has then already written how.
-    const bool alive = IsLocked(folder / "lock");
-    if (!Read(folder / "options.json", t.options) || !Read(folder / "status.json", t.status)) return std::nullopt;
+    const bool alive = IsLocked(folder / file_names::kLock);
+    if (!Read(folder / file_names::kOptions, t.options) || !Read(folder / file_names::kStatus, t.status)) return std::nullopt;
     const bool starting = t.status.state == TrainingState::Starting && Now() - t.status.started < kStartSeconds;
     if (!alive && t.Active() && !starting) t.status.state = TrainingState::Interrupted;
     return t;
@@ -305,11 +306,11 @@ std::vector<Training> FindTrainings(const fs::path& root) {
 }
 
 bool SendCommand(const fs::path& folder, TrainingCommand command, std::string& out_error) {
-    return Write(folder / "command.json", json{{"command", command}}, out_error);
+    return Write(folder / file_names::kCommand, json{{"command", command}}, out_error);
 }
 
 bool WatchRobots(const fs::path& folder, std::span<const uint32_t> ids, std::string& out_error) {
-    return Write(folder / "watch.json", std::vector<uint32_t>(ids.begin(), ids.end()), out_error);
+    return Write(folder / file_names::kWatch, std::vector<uint32_t>(ids.begin(), ids.end()), out_error);
 }
 
 void InterruptTraining() noexcept { g_interrupted = true; }
@@ -317,7 +318,7 @@ void InterruptTraining() noexcept { g_interrupted = true; }
 int RunTraining(const fs::path& folder) {
     std::unique_ptr<FileLock> lock;
     // Someone who only looks whether it is free may hold it for a moment.
-    for (int i = 0; i < 50 && !(lock = FileLock::Take(folder / "lock")); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    for (int i = 0; i < 50 && !(lock = FileLock::Take(folder / file_names::kLock)); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(20));
     if (!lock) return 1;
 
     std::string error;
@@ -328,7 +329,7 @@ int RunTraining(const fs::path& folder) {
         status.state = state;
         status.updated = Now();
         std::string ignored;  // the next one may work
-        Write(folder / "status.json", status, ignored);
+        Write(folder / file_names::kStatus, status, ignored);
     };
     const auto fail = [&](std::string why) {
         status.error = std::move(why);
@@ -339,10 +340,10 @@ int RunTraining(const fs::path& folder) {
     const auto run = [&]() -> int {
         TrainingOptions options;
         ProjectData p;
-        if (!Read(folder / "options.json", options)) return fail("options.json is missing or damaged.");
-        if (!ReadProjectFiles(folder / "project.json", p, error)) return fail(error);
+        if (!Read(folder / file_names::kOptions, options)) return fail("options.json is missing or damaged.");
+        if (!ReadProjectFiles(folder / file_names::kProject, p, error)) return fail(error);
         TrainingStatus before;  // what an earlier part of this training did
-        if (options.go_on && Read(folder / "status.json", before)) {
+        if (options.go_on && Read(folder / file_names::kStatus, before)) {
             const auto fresh = status;
             status = before;
             status.state = TrainingState::Starting;
@@ -414,7 +415,7 @@ int RunTraining(const fs::path& folder) {
                 SaysCommand(folder, command);
                 std::error_code ec;
                 // Without its folder nobody could see or stop it any more.
-                if (!fs::exists(folder / "options.json", ec) && !ec) command = TrainingCommand::Stop;
+                if (!fs::exists(folder / file_names::kOptions, ec) && !ec) command = TrainingCommand::Stop;
                 pool->Watch(Watched(folder));
             }
             const bool paused = command == TrainingCommand::Pause;

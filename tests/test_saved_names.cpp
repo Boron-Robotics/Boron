@@ -1,3 +1,4 @@
+#include "core/file_names.h"
 #include "core/scene_data.h"
 #include "core/scene_json.h"
 #include "core/signals.h"
@@ -115,4 +116,16 @@ TEST_CASE("A damaged recent project is left out, and the others stay") {
     CHECK(later.RecentProjects()[0].algorithm == Algorithm::Sac);
     CHECK(later.RecentProjects()[0].made_from == p.made_from);
     std::filesystem::remove_all(folder);
+}
+
+TEST_CASE("The scripts in trainer/ and Boron call their files the same") {
+    namespace names = core::file_names;
+    const auto check = [](const char* script, std::initializer_list<const char*> files) {
+        const std::string text = TextOf(std::filesystem::path(BORON_SOURCE) / "trainer" / script);
+        for (const char* file : files) CHECK_MESSAGE(text.find("\"" + std::string(file)) != std::string::npos, script, ": ", file);
+    };
+    check("learner.py", {names::kLearnerInput, names::kNetworkCode, names::kBestBrain, names::kUpdateStart, names::kBestUntilStart, names::kBrainEnd, names::kScores, names::kProgress, names::kUnfinishedEnd});
+    check("brain.py", {names::kBrainInput, names::kNetworkCode});
+    check("export_brain.py", {names::kExportInput, names::kNetworkCode});
+    check("run_brain.py", {names::kManifest, names::kNetworkCode});
 }

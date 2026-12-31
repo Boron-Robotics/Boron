@@ -1,5 +1,6 @@
 #include "studio/panels/welcome_panel.h"
 
+#include "core/file_names.h"
 #include "core/scene_compiler.h"
 #include "core/scene_ops.h"
 #include "core/text.h"
@@ -481,13 +482,13 @@ void WelcomePanel::RenderRecentProjectsMain(
             status_txt = Word(starter->status);
             status_tone = ui::ChipTone::Teal;
         } else if (entry.is_imported) {
-            status_txt = ".brn";
+            status_txt = core::file_names::kPackageEnd;
             status_tone = ui::ChipTone::Amber;
         }
 
         std::vector<ui::ProjectCardChip> chips;
         if (entry.is_imported) {
-            chips.push_back({".brn", ui::ChipTone::Neutral});
+            chips.push_back({core::file_names::kPackageEnd, ui::ChipTone::Neutral});
         }
         chips.push_back({Say("hub.forks", {{"count", entry.parallel_forks}}), ui::ChipTone::Blue});
         chips.push_back({core::NameOf(entry.algorithm), ui::ChipTone::Neutral});

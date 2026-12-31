@@ -4,6 +4,7 @@
 #include "core/components/sensor_kinds.h"
 #include "core/components/shapes.h"
 #include "core/components/trigger_kinds.h"
+#include "core/file_names.h"
 #include "core/graph.h"
 #include "core/scene_ops.h"
 
@@ -107,7 +108,7 @@ json ProjectToJson(const ProjectData& p) {
     // Environment and robot_rig stay separate so either can be imported into another project.
     j["environment"] = {
         {"terrain", {
-            {"file", "terrain.bin"},
+            {"file", file_names::kTerrain},
             {"width", p.terrain_width},
             {"height", p.terrain_height},
             {"cell_size", p.terrain_cell_size},

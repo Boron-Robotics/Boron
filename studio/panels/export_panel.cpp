@@ -1,5 +1,6 @@
 #include "studio/panels/export_panel.h"
 
+#include "core/file_names.h"
 #include "core/text.h"
 #include "studio/file_dialogs.h"
 
@@ -62,11 +63,11 @@ void FolderTree(const Editor& ed) {
     const std::string terrain = Say("package.terrain", {{"width", ed.project.terrain_width}, {"height", ed.project.terrain_height}});
     CardBox("##tree", "", [&] {
         Text(TextVariant::MonoValue, dir.filename().string() + "/");
-        TreeLine("project.json", file("project.json"), Word("package.project"));
-        TreeLine("terrain.bin", file("terrain.bin"), terrain.c_str());
-        TreeLine("assets/", FolderLabel(dir / "assets"), Word("package.assets"));
-        TreeLine("checkpoints/", FolderLabel(dir / "checkpoints"), Word("package.checkpoints"));
-        TreeLine("exports/", FolderLabel(dir / "exports"), Word("package.exports"));
+        TreeLine(core::file_names::kProject, file(core::file_names::kProject), Word("package.project"));
+        TreeLine(core::file_names::kTerrain, file(core::file_names::kTerrain), terrain.c_str());
+        TreeLine((std::string(core::file_names::kAssets) + "/").c_str(), FolderLabel(dir / core::file_names::kAssets), Word("package.assets"));
+        TreeLine((std::string(core::file_names::kCheckpoints) + "/").c_str(), FolderLabel(dir / core::file_names::kCheckpoints), Word("package.checkpoints"));
+        TreeLine((std::string(core::file_names::kExports) + "/").c_str(), FolderLabel(dir / core::file_names::kExports), Word("package.exports"));
     });
 }
 
