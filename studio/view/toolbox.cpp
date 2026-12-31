@@ -10,16 +10,15 @@
 namespace boron::studio {
 
 using namespace ui;
-using core::Say;
-using core::Word;
+using core::tr;
 
 namespace {
 
 constexpr float kGap = 2.0f;
 
 std::string TipOf(const ToolSpec& tool) {
-    if (tool.key == ImGuiKey_None) return Word(tool.name);
-    return Say("tool.with_key", {{"tool", Word(tool.name)}, {"key", ImGui::GetKeyName(tool.key)}});
+    if (tool.key == ImGuiKey_None) return tr(tool.name);
+    return tr("tool.with_key", {{"tool", tr(tool.name)}, {"key", ImGui::GetKeyName(tool.key)}});
 }
 
 // The steps of the picked tool, beside the snap button.
@@ -42,11 +41,11 @@ void RenderToolbox(Editor& ed, ToolboxState& state, bool& show_icons, const Back
     ImGui::SetCursorScreenPos(at);
     GlassPanel("##toolbox", behind, [&] {
         ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(kGap, kGap));
-        if (ToolButton("fold", {.icon = open ? "chevron-up" : "chevron-down", .tooltip = Word(open ? "tool.fold" : "tool.unfold"), .height = tokens::ToolFoldHeight})) state.open = !open;
+        if (ToolButton("fold", {.icon = open ? "chevron-up" : "chevron-down", .tooltip = tr(open ? "tool.fold" : "tool.unfold"), .height = tokens::ToolFoldHeight})) state.open = !open;
         for (const ToolSpec* spec : AllTools()) {
             const bool picked = spec == &now;
             if (!open && !picked) continue;
-            const std::string tip = open ? TipOf(*spec) : Word(spec->name);
+            const std::string tip = open ? TipOf(*spec) : tr(spec->name);
             if (!ToolButton(spec->name, {.icon = spec->icon, .picked = picked, .tooltip = tip.c_str()})) continue;
             if (open) PickTool(ed, spec->tool);
             else state.open = true;
@@ -54,10 +53,10 @@ void RenderToolbox(Editor& ed, ToolboxState& state, bool& show_icons, const Back
         if (open) {
             GlassLine();
             if (snaps) {
-                if (ToolButton("snap", {.icon = "magnet", .on = state.snap.on, .tooltip = state.snap.on ? nullptr : Word("tool.snap_tip")})) state.snap.on = !state.snap.on;
+                if (ToolButton("snap", {.icon = "magnet", .on = state.snap.on, .tooltip = state.snap.on ? nullptr : tr("tool.snap_tip")})) state.snap.on = !state.snap.on;
                 steps_at = ImVec2(ImGui::GetItemRectMax().x + tokens::SpaceXs + tokens::SpaceSm, ImGui::GetItemRectMin().y);
             }
-            if (ToolButton("icons", {.icon = show_icons ? "eye" : "eye-off", .on = show_icons, .tooltip = Word("tool.icons_tip")})) show_icons = !show_icons;
+            if (ToolButton("icons", {.icon = show_icons ? "eye" : "eye-off", .on = show_icons, .tooltip = tr("tool.icons_tip")})) show_icons = !show_icons;
         }
         ImGui::PopStyleVar();
     });

@@ -388,7 +388,7 @@ private:
         out_.model.reset(mj_compile(spec_, nullptr));
         if (!out_.model) {
             const char* text = mjs_getError(spec_);
-            err = text ? text : Say("error.unknown");
+            err = text ? text : tr("error.unknown");
             return false;
         }
         for (size_t i = 0; i < obstacle_bodies_.size(); ++i) {
@@ -535,27 +535,27 @@ std::vector<PhysicsProblem> CheckPhysics(const ProjectData& all) {
     const ActiveScene active(all);
     const ProjectData& p = *active;
     std::vector<PhysicsProblem> out;
-    if (p.has_robot && p.parts.empty()) out.push_back({false, kRobotId, Say("physics.problem.no_parts")});
+    if (p.has_robot && p.parts.empty()) out.push_back({false, kRobotId, tr("physics.problem.no_parts")});
     const RobotPart *light = nullptr, *heavy = nullptr;
     for (const auto& part : p.parts) {
         if (!(part.mass > 0)) {
-            out.push_back({true, part.id, Say("physics.problem.no_weight", {{"part", part.name}})});
+            out.push_back({true, part.id, tr("physics.problem.no_weight", {{"part", part.name}})});
             continue;
         }
         if (!light || part.mass < light->mass) light = &part;
         if (!heavy || part.mass > heavy->mass) heavy = &part;
     }
     if (light && heavy->mass > 10000 * light->mass) {
-        out.push_back({false, light->id, Say("physics.problem.weights_far_apart", {{"light", light->name}, {"heavy", heavy->name}})});
+        out.push_back({false, light->id, tr("physics.problem.weights_far_apart", {{"light", light->name}, {"heavy", heavy->name}})});
     }
     for (const auto& part : p.parts) {
-        if (part.aero.enabled && !HasWingDirections(part.aero)) out.push_back({false, part.id, Say("physics.problem.no_lift", {{"part", part.name}})});
+        if (part.aero.enabled && !HasWingDirections(part.aero)) out.push_back({false, part.id, tr("physics.problem.no_lift", {{"part", part.name}})});
     }
     const Joints joints = FindJoints(p);
-    if (joints.stuck) out.push_back({false, joints.stuck->id, Say("physics.problem.cannot_roll", {{"part", joints.stuck->name}})});
+    if (joints.stuck) out.push_back({false, joints.stuck->id, tr("physics.problem.cannot_roll", {{"part", joints.stuck->name}})});
     for (const size_t i : joints.idle) {
         const EngineMount& e = p.engines[i];
-        out.push_back({false, e.id, Say("physics.problem.cannot_push", {{"engine", e.name}})});
+        out.push_back({false, e.id, tr("physics.problem.cannot_push", {{"engine", e.name}})});
     }
     return out;
 }
@@ -586,7 +586,7 @@ bool ExportMjz(const ProjectData& p, const std::filesystem::path& file, std::str
     std::error_code ec;
     if (written) std::filesystem::rename(partial, file, ec);
     if (written && !ec) return true;
-    out_error = ec ? ec.message() : error[0] ? std::string(error.data()) : Say("error.could_not_write");
+    out_error = ec ? ec.message() : error[0] ? std::string(error.data()) : tr("error.could_not_write");
     std::filesystem::remove(partial, ec);
     return false;
 }

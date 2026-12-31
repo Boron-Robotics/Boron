@@ -24,9 +24,7 @@
 #include <filesystem>
 
 namespace boron::studio {
-
-using core::Say;
-using core::Word;
+using core::tr;
 
 namespace {
 
@@ -105,7 +103,7 @@ void WelcomePanel::TriggerNativeFolderDialog(
     DialogKind kind,
     const std::string& start_dir) {
     if (!window) {
-        toast_.Show(Word("hub.no_folder_picker"));
+        toast_.Show(tr("hub.no_folder_picker"));
         return;
     }
     if (const auto path = FileDialogs::TakeAnswer()) {
@@ -126,12 +124,12 @@ void WelcomePanel::TriggerNativeFileDialog(
     DialogKind kind,
     bool brn_filter) {
     if (!window) {
-        toast_.Show(Word("hub.no_file_picker"));
+        toast_.Show(tr("hub.no_file_picker"));
         return;
     }
     const SDL_DialogFileFilter kBrnFilters[] = {
-        {Word("hub.file.brn"), "brn;zip"},
-        {Word("hub.file.all"), "*"},
+        {tr("hub.file.brn"), "brn;zip"},
+        {tr("hub.file.all"), "*"},
     };
     if (const auto path = FileDialogs::TakeAnswer()) {
         const std::lock_guard<std::mutex> lock(dialog_mutex_);
@@ -159,7 +157,7 @@ void WelcomePanel::ProcessPendingDialogResults(std::optional<core::ProjectData>&
 
     for (const auto& res : results) {
         if (!res.error_msg.empty()) {
-            banner_error_ = Say("error.dialog", {{"error", res.error_msg}});
+            banner_error_ = tr("error.dialog", {{"error", res.error_msg}});
             continue;
         }
         if (res.chosen_path.empty()) {
@@ -186,7 +184,7 @@ void WelcomePanel::ProcessPendingDialogResults(std::optional<core::ProjectData>&
             case DialogKind::ChooseDefaultProjectsDir:
                 CopyStringToBuffer(res.chosen_path, default_projects_buf_);
                 config_.SetDefaultProjectsDir(res.chosen_path);
-                toast_.Show(Word("hub.folder_updated"));
+                toast_.Show(tr("hub.folder_updated"));
                 break;
             case DialogKind::ChoosePythonExecutable:
                 python_.Add(config_, res.chosen_path);
@@ -372,19 +370,19 @@ void WelcomePanel::RenderTopBar(std::string_view gpu_driver) {
 void WelcomePanel::RenderSidebar(SDL_Window* window) {
     // Top Navigation Items (.hub-nav { margin-bottom: 2px } — lines 455-473, 1076-1079)
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 2.0f));
-    if (ui::HubNavItem("##nav_recent", Word("hub.recent"), active_section_ == SidebarSection::RecentProjects)) {
+    if (ui::HubNavItem("##nav_recent", tr("hub.recent"), active_section_ == SidebarSection::RecentProjects)) {
         active_section_ = SidebarSection::RecentProjects;
     }
-    if (ui::HubNavItem("##nav_templates", Word("hub.templates"), active_section_ == SidebarSection::StarterTemplates)) {
+    if (ui::HubNavItem("##nav_templates", tr("hub.templates"), active_section_ == SidebarSection::StarterTemplates)) {
         active_section_ = SidebarSection::StarterTemplates;
     }
-    if (ui::HubNavItem("##nav_settings", Word("hub.settings"), active_section_ == SidebarSection::Settings)) {
+    if (ui::HubNavItem("##nav_settings", tr("hub.settings"), active_section_ == SidebarSection::Settings)) {
         active_section_ = SidebarSection::Settings;
     }
     ImGui::PopStyleVar();
 
     // Bottom Action Buttons (.hub-footer-btns { gap: 6px; padding-top: 10px } — lines 474, 1080-1084)
-    const float btn_h = ui::MeasureText(ui::TextVariant::Control, Word("hub.new_project")).y + 10.0f;
+    const float btn_h = ui::MeasureText(ui::TextVariant::Control, tr("hub.new_project")).y + 10.0f;
     constexpr float kBtnGap = ui::tokens::SpaceSm;
     constexpr float kTopPad = 10.0f;
     constexpr float kBottomPad = ui::tokens::SpaceLg;
@@ -402,13 +400,13 @@ void WelcomePanel::RenderSidebar(SDL_Window* window) {
     ImGui::SetCursorPosY(sep_local_y + kTopPad);
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, kBtnGap));
 
-    if (ui::Button(Word("hub.new_project"), {.variant = ui::ButtonVariant::Primary, .width = -1.0f})) {
+    if (ui::Button(tr("hub.new_project"), {.variant = ui::ButtonVariant::Primary, .width = -1.0f})) {
         OpenNewProjectModal();
     }
-    if (ui::Button(Word("hub.open_folder"), {.variant = ui::ButtonVariant::Secondary, .width = -1.0f})) {
+    if (ui::Button(tr("hub.open_folder"), {.variant = ui::ButtonVariant::Secondary, .width = -1.0f})) {
         TriggerNativeFolderDialog(window, DialogKind::OpenExistingProjectDir, config_.DefaultProjectsDir());
     }
-    if (ui::Button(Word("hub.import"), {.variant = ui::ButtonVariant::Secondary, .width = -1.0f})) {
+    if (ui::Button(tr("hub.import"), {.variant = ui::ButtonVariant::Secondary, .width = -1.0f})) {
         TriggerNativeFileDialog(window, DialogKind::ImportBrnPackage, true);
     }
 
@@ -425,21 +423,21 @@ void WelcomePanel::RenderRecentProjectsMain(
     // 1. .hub-top Header Row (lines 1087-1100)
     const ImVec2 top_start = ImGui::GetCursorScreenPos();
     ImGui::BeginGroup();
-    ui::Text(ui::TextVariant::HeadingLg, Word("hub.recent_title"));
+    ui::Text(ui::TextVariant::HeadingLg, tr("hub.recent_title"));
     ui::Gap(2.0f);
     ui::Text(ui::TextVariant::Label, ui::TextTone::Secondary,
-             Word("hub.recent_about"));
+             tr("hub.recent_about"));
     ImGui::EndGroup();
     const float title_bottom = ImGui::GetCursorScreenPos().y;
 
-    const std::array<std::string_view, 3> kFilters = {Word("hub.filter.all"), Word("hub.filter.local"), Word("hub.filter.imported")};
+    const std::array<std::string_view, 3> kFilters = {tr("hub.filter.all"), tr("hub.filter.local"), tr("hub.filter.imported")};
     float filter_bar_w = 8.0f;
     for (const auto& f : kFilters) {
         filter_bar_w += ui::MeasureText(ui::TextVariant::Control, f).x + 18.0f;
     }
     constexpr float kSearchW = 195.0f;
     const float right_controls_w = kSearchW + 8.0f + filter_bar_w;
-    const float left_title_w = ui::MeasureText(ui::TextVariant::HeadingLg, Word("hub.recent_title")).x;
+    const float left_title_w = ui::MeasureText(ui::TextVariant::HeadingLg, tr("hub.recent_title")).x;
 
     if (avail_w > left_title_w + right_controls_w + 24.0f) {
         ImGui::SetCursorScreenPos(ImVec2(top_start.x + avail_w - right_controls_w, top_start.y + 4.0f));
@@ -447,7 +445,7 @@ void WelcomePanel::RenderRecentProjectsMain(
         ui::Gap(ui::tokens::SpaceMd);
     }
 
-    ui::SearchInput("##hub_search", Word("hub.search"), search_buf_.data(), search_buf_.size(), kSearchW);
+    ui::SearchInput("##hub_search", tr("hub.search"), search_buf_.data(), search_buf_.size(), kSearchW);
     ImGui::SameLine(0.0f, ui::tokens::SpaceMd);
     ui::FilterPills("hub_filter_pills", kFilters, &hub_filter_idx_);
 
@@ -470,16 +468,16 @@ void WelcomePanel::RenderRecentProjectsMain(
             continue;
         }
 
-        std::string status_txt = Word("hub.status.ready");
+        std::string status_txt = tr("hub.status.ready");
         ui::ChipTone status_tone = ui::ChipTone::Green;
         if (!entry.exists_on_disk) {
-            status_txt = Word("hub.status.missing");
+            status_txt = tr("hub.status.missing");
             status_tone = ui::ChipTone::Red;
         } else if (entry.made_from.Is(core::ProjectTemplateKind::EmptyArena) || entry.made_from.Is(core::ProjectTemplateKind::BlankImportGlb)) {
-            status_txt = Word("hub.status.draft");
+            status_txt = tr("hub.status.draft");
             status_tone = ui::ChipTone::Neutral;
         } else if (const auto* starter = starter_templates::Find(entry.made_from); starter && starter->status) {
-            status_txt = Word(starter->status);
+            status_txt = tr(starter->status);
             status_tone = ui::ChipTone::Teal;
         } else if (entry.is_imported) {
             status_txt = core::file_names::kPackageEnd;
@@ -490,7 +488,7 @@ void WelcomePanel::RenderRecentProjectsMain(
         if (entry.is_imported) {
             chips.push_back({core::file_names::kPackageEnd, ui::ChipTone::Neutral});
         }
-        chips.push_back({Say("hub.forks", {{"count", entry.parallel_forks}}), ui::ChipTone::Blue});
+        chips.push_back({tr("hub.forks", {{"count", entry.parallel_forks}}), ui::ChipTone::Blue});
         chips.push_back({core::NameOf(entry.algorithm), ui::ChipTone::Neutral});
         chips.push_back({entry.RelativeTimeLabel(), ui::ChipTone::Neutral});
 
@@ -508,24 +506,24 @@ void WelcomePanel::RenderRecentProjectsMain(
             if (entry.exists_on_disk) {
                 TryOpenProjectDirectory(entry.project_dir, entry.is_imported, out_opened);
             } else {
-                banner_error_ = Say("hub.folder_missing", {{"folder", entry.project_dir}});
+                banner_error_ = tr("hub.folder_missing", {{"folder", entry.project_dir}});
             }
         }
 
         // Right-click context menu on each card (Open, Reveal in OS File Manager, Remove)
         const std::string popup_id = "recent_ctx_" + std::to_string(i);
         ui::ContextMenu(popup_id.c_str(), [&] {
-            if (entry.exists_on_disk && ui::MenuItem(Word("hub.open_project"))) {
+            if (entry.exists_on_disk && ui::MenuItem(tr("hub.open_project"))) {
                 TryOpenProjectDirectory(entry.project_dir, entry.is_imported, out_opened);
             }
-            if (entry.exists_on_disk && ui::MenuItem(Word("common.rename"))) {
+            if (entry.exists_on_disk && ui::MenuItem(tr("common.rename"))) {
                 OpenRenameModal(entry);
             }
-            if (ui::MenuItem(Word("hub.reveal"))) {
+            if (ui::MenuItem(tr("hub.reveal"))) {
                 ShowFolder(entry.project_dir);
             }
             ImGui::Separator();
-            if (ui::MenuItem(Word("hub.remove"))) {
+            if (ui::MenuItem(tr("hub.remove"))) {
                 pending_remove_dir = entry.project_dir;
             }
         });
@@ -537,8 +535,8 @@ void WelcomePanel::RenderRecentProjectsMain(
             ui::kProjectCardSize,
             "+",
             ui::tokens::Accent,
-            Word("hub.create_card"),
-            Word("hub.create_card_about"))) {
+            tr("hub.create_card"),
+            tr("hub.create_card_about"))) {
         OpenNewProjectModal();
     }
     cards.Next(ui::kProjectCardSize.x);
@@ -547,8 +545,8 @@ void WelcomePanel::RenderRecentProjectsMain(
             ui::kProjectCardSize,
             "v",
             ui::tokens::NodeInputsPin,
-            Word("hub.import_card"),
-            Word("hub.import_card_about"))) {
+            tr("hub.import_card"),
+            tr("hub.import_card_about"))) {
         TriggerNativeFileDialog(window, DialogKind::ImportBrnPackage, true);
     }
 
@@ -559,9 +557,9 @@ void WelcomePanel::RenderRecentProjectsMain(
 }
 
 void WelcomePanel::RenderTemplatesMain() {
-    ui::Text(ui::TextVariant::HeadingLg, Word("hub.templates"));
+    ui::Text(ui::TextVariant::HeadingLg, tr("hub.templates"));
     ui::Gap(2.0f);
-    ui::Text(ui::TextVariant::Label, ui::TextTone::Secondary, Word("hub.templates_about"));
+    ui::Text(ui::TextVariant::Label, ui::TextTone::Secondary, tr("hub.templates_about"));
     ui::Gap(14.0f);
 
     ui::WrapLayout cards;
@@ -569,13 +567,13 @@ void WelcomePanel::RenderTemplatesMain() {
     for (size_t i = 0; i < starters.size(); ++i) {
         const auto& starter = *starters[i];
         std::vector<ui::ProjectCardChip> chips;
-        for (const char* text : starter.chips) chips.push_back({Word(text)});
+        for (const char* text : starter.chips) chips.push_back({tr(text)});
         cards.Next(ui::kProjectCardSize.x);
         if (ui::ProjectCard(("starter_" + std::to_string(i)).c_str(), {
-                .title = Word(starter.title),
-                .description = Word(starter.about),
+                .title = tr(starter.title),
+                .description = tr(starter.about),
                 .meta_chips = chips,
-                .stamp = {Word("hub.starter"), ui::ChipTone::Blue},
+                .stamp = {tr("hub.starter"), ui::ChipTone::Blue},
             })) {
             OpenNewProjectModal(static_cast<int>(i));
         }
@@ -584,70 +582,70 @@ void WelcomePanel::RenderTemplatesMain() {
 }
 
 void WelcomePanel::RenderSettingsMain(SDL_Window* window, std::string_view gpu_driver) {
-    ui::Text(ui::TextVariant::HeadingLg, Word("hub.settings_title"));
+    ui::Text(ui::TextVariant::HeadingLg, tr("hub.settings_title"));
     ui::Gap(3.0f);
     ui::Text(ui::TextVariant::Label, ui::TextTone::Secondary,
-             Word("hub.settings_about"));
+             tr("hub.settings_about"));
     ui::Gap(14.0f);
 
     // Card 1: Python
-    ui::CardBox("hub_python_card", Word("card.python"), [&] {
+    ui::CardBox("hub_python_card", tr("card.python"), [&] {
         python_.Render(config_, [&] { TriggerNativeFileDialog(window, DialogKind::ChoosePythonExecutable, false); });
     });
 
     ui::Gap(10.0f);
 
     // Card 2: Autosave
-    ui::CardBox("hub_autosave_card", Word("hub.autosave"), [&] {
-        const std::array<const char*, 4> kNames = {Word("common.off_title"), Word("hub.autosave_30s"), Word("hub.autosave_1m"), Word("hub.autosave_5m")};
+    ui::CardBox("hub_autosave_card", tr("hub.autosave"), [&] {
+        const std::array<const char*, 4> kNames = {tr("common.off_title"), tr("hub.autosave_30s"), tr("hub.autosave_1m"), tr("hub.autosave_5m")};
         const auto& choices = AppConfigManager::kAutosaveChoices;
         static_assert(kNames.size() == AppConfigManager::kAutosaveChoices.size());
         int now = static_cast<int>(std::find(choices.begin(), choices.end(), config_.AutosaveSeconds()) - choices.begin());
-        if (ui::PropertySelect("autosave", Word("hub.safety_copy"), &now, kNames, 180.0f)) config_.SetAutosaveSeconds(choices[static_cast<size_t>(now)]);
+        if (ui::PropertySelect("autosave", tr("hub.safety_copy"), &now, kNames, 180.0f)) config_.SetAutosaveSeconds(choices[static_cast<size_t>(now)]);
         ui::Gap(ui::tokens::SpaceXs);
         ui::Paragraph(ui::TextVariant::Label, ui::TextTone::Secondary,
-                      Word("hub.safety_copy_about"));
+                      tr("hub.safety_copy_about"));
     });
 
     ui::Gap(10.0f);
 
     // Card 3: Native Physics & Graphics Runtime
-    ui::CardBox("hub_toolchain_card", Word("hub.toolchain"), [&] {
-        ui::PropertyValue(Word("hub.physics_core"), Word("hub.physics_core_value"), ui::tokens::TextPrimary);
+    ui::CardBox("hub_toolchain_card", tr("hub.toolchain"), [&] {
+        ui::PropertyValue(tr("hub.physics_core"), tr("hub.physics_core_value"), ui::tokens::TextPrimary);
         ui::Gap(ui::tokens::SpaceXs);
-        ui::PropertyValue(Word("hub.graphics"), std::string(gpu_driver), ui::tokens::Success);
+        ui::PropertyValue(tr("hub.graphics"), std::string(gpu_driver), ui::tokens::Success);
         ui::Gap(ui::tokens::SpaceXs);
         ui::PropertyValue(
-            Word("hub.cpu"),
-            Say("hub.cpu_value", {{"cores", build_info_.logical_cpu_cores}, {"forks", build_info_.recommended_instances}}),
+            tr("hub.cpu"),
+            tr("hub.cpu_value", {{"cores", build_info_.logical_cpu_cores}, {"forks", build_info_.recommended_instances}}),
             ui::tokens::AccentHover);
         ui::Gap(ui::tokens::SpaceXs);
-        ui::PropertyValue(Word("hub.archive"), Word("hub.archive_value"));
+        ui::PropertyValue(tr("hub.archive"), tr("hub.archive_value"));
     });
 
     ui::Gap(10.0f);
 
     // Card 4: Workspace & Storage Paths
-    ui::CardBox("hub_workspace_card", Word("hub.paths"), [&] {
-        ui::Text(ui::TextVariant::Label, Word("hub.default_folder"));
+    ui::CardBox("hub_workspace_card", tr("hub.paths"), [&] {
+        ui::Text(ui::TextVariant::Label, tr("hub.default_folder"));
         ui::Gap(ui::tokens::SpaceXs);
         ui::TextField("##default_proj_dir", "~/BoronProjects", default_projects_buf_.data(), default_projects_buf_.size(), 360.0f);
         ImGui::SameLine(0.0f, ui::tokens::SpaceSm);
-        if (ui::Button((std::string(Word("common.browse")) + "##projdir").c_str(), {.size = ui::ButtonSize::Sm})) {
+        if (ui::Button((std::string(tr("common.browse")) + "##projdir").c_str(), {.size = ui::ButtonSize::Sm})) {
             TriggerNativeFolderDialog(window, DialogKind::ChooseDefaultProjectsDir, default_projects_buf_.data());
         }
         ImGui::SameLine(0.0f, ui::tokens::SpaceSm);
-        if (ui::Button(Word("hub.save_path"), {.variant = ui::ButtonVariant::Primary, .size = ui::ButtonSize::Sm})) {
+        if (ui::Button(tr("hub.save_path"), {.variant = ui::ButtonVariant::Primary, .size = ui::ButtonSize::Sm})) {
             config_.SetDefaultProjectsDir(default_projects_buf_.data());
-            toast_.Show(Word("hub.path_saved"));
+            toast_.Show(tr("hub.path_saved"));
         }
 
         ui::Gap(ui::tokens::SpaceMd);
-        ui::PropertyValue(Word("hub.recent_index"), config_.ConfigFilePath().string());
+        ui::PropertyValue(tr("hub.recent_index"), config_.ConfigFilePath().string());
         ui::Gap(ui::tokens::SpaceSm);
-        if (ui::Button(Word("hub.prune"), {.size = ui::ButtonSize::Sm})) {
+        if (ui::Button(tr("hub.prune"), {.size = ui::ButtonSize::Sm})) {
             const size_t removed = config_.PruneMissingRecentProjects();
-            toast_.Show(Say("hub.pruned", {{"count", removed}}));
+            toast_.Show(tr("hub.pruned", {{"count", removed}}));
         }
     });
 }
@@ -661,23 +659,23 @@ void WelcomePanel::RenderNewProjectModal(
 
     ui::ModalCard(
         "Create New Project",
-        Word("hub.create.title"),
+        tr("hub.create.title"),
         &new_modal_open_,
         540.0f,
         [&] {
-            ui::Text(ui::TextVariant::CardTitle, Word("hub.create.identity"));
+            ui::Text(ui::TextVariant::CardTitle, tr("hub.create.identity"));
             ui::Gap(ui::tokens::SpaceSm);
 
-            ui::Text(ui::TextVariant::Label, Word("hub.create.name"));
+            ui::Text(ui::TextVariant::Label, tr("hub.create.name"));
             ui::Gap(3.0f);
             ui::TextField("##new_proj_name", SuggestedName(new_template_idx_), new_project_name_.data(), new_project_name_.size(), -1.0f);
 
             ui::Gap(ui::tokens::SpaceMd);
-            ui::Text(ui::TextVariant::Label, Word("hub.create.parent"));
+            ui::Text(ui::TextVariant::Label, tr("hub.create.parent"));
             ui::Gap(3.0f);
             ui::TextField("##new_proj_parent", "~/BoronProjects", new_project_parent_.data(), new_project_parent_.size(), 412.0f);
             ImGui::SameLine(0.0f, ui::tokens::SpaceSm);
-            if (ui::Button((std::string(Word("common.browse")) + "##modal_dir").c_str(), {.size = ui::ButtonSize::Sm, .width = 88.0f})) {
+            if (ui::Button((std::string(tr("common.browse")) + "##modal_dir").c_str(), {.size = ui::ButtonSize::Sm, .width = 88.0f})) {
                 TriggerNativeFolderDialog(window, DialogKind::ChooseNewProjectParentDir, new_project_parent_.data());
             }
 
@@ -685,14 +683,14 @@ void WelcomePanel::RenderNewProjectModal(
             const std::filesystem::path target_dir =
                 std::filesystem::path(new_project_parent_.data()) / (slug.empty() ? "Untitled_Bot" : slug);
             ui::Gap(ui::tokens::SpaceXs);
-            ui::KeyValueReadout(Word("hub.create.target"), target_dir.string(), ui::tokens::NodeInputsPin);
+            ui::KeyValueReadout(tr("hub.create.target"), target_dir.string(), ui::tokens::NodeInputsPin);
 
             ui::Gap(ui::tokens::SpaceLg);
-            ui::Text(ui::TextVariant::CardTitle, Word("hub.create.template"));
+            ui::Text(ui::TextVariant::CardTitle, tr("hub.create.template"));
             ui::Gap(ui::tokens::SpaceSm);
 
             std::vector<std::string_view> titles;
-            for (const auto* starter : starter_templates::AllStarters()) titles.push_back(Word(starter->title));
+            for (const auto* starter : starter_templates::AllStarters()) titles.push_back(tr(starter->title));
             const std::string_view suggested = SuggestedName(new_template_idx_);
             if (ui::ChoiceButtons("starters", titles, &new_template_idx_) && suggested == new_project_name_.data()) {
                 CopyStringToBuffer(SuggestedName(new_template_idx_), new_project_name_);
@@ -704,7 +702,7 @@ void WelcomePanel::RenderNewProjectModal(
             }
         },
         [&] {
-            ui::Chip(Word("hub.create.one_scene"), ui::ChipTone::Blue);
+            ui::Chip(tr("hub.create.one_scene"), ui::ChipTone::Blue);
             const float right_x = ImGui::GetWindowWidth() - 224.0f;
             if (right_x > ImGui::GetCursorPosX() + 12.0f) {
                 ImGui::SameLine(right_x);
@@ -712,17 +710,17 @@ void WelcomePanel::RenderNewProjectModal(
                 ImGui::SameLine();
             }
 
-            if (ui::Button(Word("common.cancel"), {.width = 84.0f})) {
+            if (ui::Button(tr("common.cancel"), {.width = 84.0f})) {
                 new_modal_open_ = false;
                 modal_error_.clear();
                 ImGui::CloseCurrentPopup();
             }
             ImGui::SameLine(0.0f, ui::tokens::SpaceMd);
 
-            if (ui::Button(Word("hub.create.create"), {.variant = ui::ButtonVariant::Primary, .width = 116.0f})) {
+            if (ui::Button(tr("hub.create.create"), {.variant = ui::ButtonVariant::Primary, .width = 116.0f})) {
                 const std::string slug = SanitizeProjectFolderSlug(new_project_name_.data());
                 if (slug.empty()) {
-                    modal_error_ = Word("hub.create.name_needed");
+                    modal_error_ = tr("hub.create.name_needed");
                 } else {
                     const std::filesystem::path target_dir =
                         std::filesystem::path(new_project_parent_.data()) / slug;
@@ -762,7 +760,7 @@ void WelcomePanel::RenderRenameModal() {
     }
     bool apply = false;
     ui::ModalCard(
-        "Rename Project", Word("hub.rename_title"), &rename_open_, 380.0f,
+        "Rename Project", tr("hub.rename_title"), &rename_open_, 380.0f,
         [&] {
             if (ui::InlineRename("##rename_project", &rename_text_, &rename_focus_, -1.0f)) {
                 apply = ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false);
@@ -777,9 +775,9 @@ void WelcomePanel::RenderRenameModal() {
             }
         },
         [&] {
-            apply |= ui::Button(Word("common.rename"), {.variant = ui::ButtonVariant::Primary, .width = 84.0f});
+            apply |= ui::Button(tr("common.rename"), {.variant = ui::ButtonVariant::Primary, .width = 84.0f});
             ImGui::SameLine(0.0f, ui::tokens::SpaceMd);
-            if (ui::Button(Word("common.cancel"), {.width = 84.0f})) {
+            if (ui::Button(tr("common.cancel"), {.width = 84.0f})) {
                 rename_open_ = false;
                 ImGui::CloseCurrentPopup();
             }
@@ -796,8 +794,8 @@ void WelcomePanel::RenderBottomStatusBar(std::string_view gpu_driver) {
     const ImVec4 py_col = config_.Python().Active() ? ui::tokens::Success : ui::tokens::Warning;
 
     const std::array<std::pair<std::string_view, std::string_view>, 2> left_items = {{
-        {Word("status.workspace"), Word("status.hub")},
-        {Word("field.physics"), "C++ libmujoco"},
+        {tr("status.workspace"), tr("status.hub")},
+        {tr("field.physics"), "C++ libmujoco"},
     }};
 
     const std::string cores_str = std::to_string(build_info_.logical_cpu_cores);
@@ -806,9 +804,9 @@ void WelcomePanel::RenderBottomStatusBar(std::string_view gpu_driver) {
     const std::string recents_str = std::to_string(config_.RecentProjects().size());
 
     const std::array<ui::StatusBarRightItem, 4> right_items = {{
-        {Word("card.trainer"), py_short, py_col},
-        {Word("status.projects"), recents_str, ui::tokens::TextPrimary},
-        {Word("status.forks"), forks_ratio, ui::tokens::AccentHover},
+        {tr("card.trainer"), py_short, py_col},
+        {tr("status.projects"), recents_str, ui::tokens::TextPrimary},
+        {tr("status.forks"), forks_ratio, ui::tokens::AccentHover},
         {"GPU", gpu_driver, ui::tokens::Success},
     }};
 

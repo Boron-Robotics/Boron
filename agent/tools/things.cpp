@@ -11,8 +11,7 @@
 namespace boron::agent {
 
 using core::EntityKind;
-using core::Say;
-using core::Word;
+using core::tr;
 
 namespace {
 
@@ -39,10 +38,10 @@ Found FindThing(const core::ProjectData& p, std::string_view name) {
         std::vector<std::string> found;
         for (const auto& id : ids) if (exact ? NameOf(p, id) == name : core::SameName(NameOf(p, id), name)) found.push_back(id);
         if (found.size() == 1) return {found.front(), {}};
-        if (found.size() > 1) return {{}, Say("ai_tool.item.several", {{"count", found.size()}, {"name", std::string(name)}, {"ids", Join(found)}})};
+        if (found.size() > 1) return {{}, tr("ai_tool.item.several", {{"count", found.size()}, {"name", std::string(name)}, {"ids", Join(found)}})};
     }
     if (p.has_robot && core::SameName(name, "robot")) return {core::kRobotId, {}};
-    return {{}, Say("ai_tool.item.none", {{"name", std::string(name)}})};
+    return {{}, tr("ai_tool.item.none", {{"name", std::string(name)}})};
 }
 
 Found FindWithSettings(const core::ProjectData& p, std::string_view name) {
@@ -54,8 +53,8 @@ Found FindWithSettings(const core::ProjectData& p, std::string_view name) {
 }
 
 std::string NameOf(const core::ProjectData& p, std::string_view id) {
-    if (id.empty() || id == core::kEnvironmentSettings) return Word("entity.environment");
-    if (id == core::kProjectSettings) return Word("status.project");
+    if (id.empty() || id == core::kEnvironmentSettings) return tr("entity.environment");
+    if (id == core::kProjectSettings) return tr("status.project");
     const auto ref = core::FindEntity(p, id);
     return ref ? core::EntityName(p, *ref) : std::string(id);
 }
@@ -64,13 +63,13 @@ std::string KindOf(const core::ProjectData& p, std::string_view id) {
     const auto ref = core::FindEntity(p, id);
     if (!ref) return {};
     switch (ref->kind) {
-        case EntityKind::Container: return Word("entity.container");
-        case EntityKind::Trigger: return Word(core::SpecOf(p.triggers[ref->index].kind).name);
-        case EntityKind::Obstacle: return Word("entity.object");
-        case EntityKind::Robot: return Word("entity.robot");
-        case EntityKind::Part: return Word("entity.part");
-        case EntityKind::Engine: return Word(core::SpecOf(p.engines[ref->index].kind).name);
-        case EntityKind::Sensor: return Word(core::SpecOf(p.sensors[ref->index].kind).name);
+        case EntityKind::Container: return tr("entity.container");
+        case EntityKind::Trigger: return tr(core::SpecOf(p.triggers[ref->index].kind).name);
+        case EntityKind::Obstacle: return tr("entity.object");
+        case EntityKind::Robot: return tr("entity.robot");
+        case EntityKind::Part: return tr("entity.part");
+        case EntityKind::Engine: return tr(core::SpecOf(p.engines[ref->index].kind).name);
+        case EntityKind::Sensor: return tr(core::SpecOf(p.sensors[ref->index].kind).name);
     }
     return {};
 }
@@ -78,11 +77,11 @@ std::string KindOf(const core::ProjectData& p, std::string_view id) {
 std::string LockedNote(const Workplace& at, std::string_view id) {
     const auto& p = at.project;
     for (std::string up(id); !up.empty(); up = core::ParentOf(p, up)) {
-        if (at.around.Locked().contains(up)) return Say("ai_tool.item.locked", {{"name", NameOf(p, up)}});
+        if (at.around.Locked().contains(up)) return tr("ai_tool.item.locked", {{"name", NameOf(p, up)}});
     }
     if (const std::string partner = core::PartnerOf(p, id); !partner.empty()) {
         for (std::string up = partner; !up.empty(); up = core::ParentOf(p, up)) {
-            if (at.around.Locked().contains(up)) return Say("ai_tool.item.partner_locked", {{"name", NameOf(p, id)}, {"partner", NameOf(p, partner)}});
+            if (at.around.Locked().contains(up)) return tr("ai_tool.item.partner_locked", {{"name", NameOf(p, id)}, {"partner", NameOf(p, partner)}});
         }
     }
     return {};
@@ -91,7 +90,7 @@ std::string LockedNote(const Workplace& at, std::string_view id) {
 std::string LockedInsideNote(const Workplace& at, std::string_view id) {
     if (std::string why = LockedNote(at, id); !why.empty()) return why;
     for (const auto& locked : at.around.Locked()) {
-        if (core::FindEntity(at.project, locked) && core::IsWithin(at.project, locked, id)) return Say("ai_tool.item.locked", {{"name", NameOf(at.project, locked)}});
+        if (core::FindEntity(at.project, locked) && core::IsWithin(at.project, locked, id)) return tr("ai_tool.item.locked", {{"name", NameOf(at.project, locked)}});
     }
     return {};
 }

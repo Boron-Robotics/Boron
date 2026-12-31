@@ -58,7 +58,7 @@ TEST_CASE("Every setting has its own name, says what it can be, and takes the va
         for (auto& s : SettingsOf(scene.p, id)) {
             CAPTURE(std::string(s.name));
             CHECK(AllTexts().contains(s.name));
-            CHECK(names.insert(Word(s.name)).second);
+            CHECK(names.insert(tr(s.name)).second);
             CHECK_FALSE(LimitsText(s).empty());
             CHECK(s.limits.min < s.limits.max);
             CHECK(s.limits.slider_min <= s.limits.slider_max);

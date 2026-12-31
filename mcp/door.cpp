@@ -9,7 +9,7 @@
 
 namespace boron::mcp {
 
-using core::Word;
+using core::tr;
 using nlohmann::json;
 using State = local_link::Caller::State;
 
@@ -23,14 +23,14 @@ ToolReply WayIn::Run(const agent::Tool& tool, const json& inputs) {
     constexpr std::chrono::seconds kWait(45);  // Boron may be busy with a window of the system
     const auto reply = caller_.Ask(agent::Written({{"tool", tool.FullName()}, {"inputs", inputs}}), kWait);
     switch (reply.state) {
-        case State::NobodyThere: return {false, Word("mcp.not_running")};
-        case State::Several: return {false, Word("mcp.several")};
-        case State::Lost: return {false, Word("mcp.lost")};
-        case State::NoAnswer: return {false, Word("mcp.no_answer")};
+        case State::NobodyThere: return {false, tr("mcp.not_running")};
+        case State::Several: return {false, tr("mcp.several")};
+        case State::Lost: return {false, tr("mcp.lost")};
+        case State::NoAnswer: return {false, tr("mcp.no_answer")};
         case State::Fine: break;
     }
     const json answer = json::parse(reply.text, nullptr, false);
-    if (!answer.is_object() || !answer.contains("ok") || !answer["ok"].is_boolean() || !answer.contains("text") || !answer["text"].is_string()) return {false, Word("mcp.lost")};
+    if (!answer.is_object() || !answer.contains("ok") || !answer["ok"].is_boolean() || !answer.contains("text") || !answer["text"].is_string()) return {false, tr("mcp.lost")};
     return {answer["ok"].get<bool>(), answer["text"].get<std::string>()};
 }
 
@@ -52,7 +52,7 @@ void Door::Serve(const Run& run) {
         const auto request = host_->Next();
         if (!request) return;
         const json asked = json::parse(request->text, nullptr, false);
-        ToolReply reply{false, Word("mcp.not_understood")};
+        ToolReply reply{false, tr("mcp.not_understood")};
         if (asked.is_object() && asked.contains("tool") && asked["tool"].is_string()) {
             reply = run(request->from, {asked["tool"].get<std::string>(), asked.value("inputs", json::object())});
         }

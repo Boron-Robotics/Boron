@@ -7,7 +7,7 @@
 
 namespace boron::studio {
 
-using core::Word;
+using core::tr;
 
 void AiAgent::Ask(const std::string& question, const AgentView& view) {
     std::string around;
@@ -27,12 +27,12 @@ std::string AiAgent::Doing() const {
     const agent::Tool* tool = loop_.LastTool();
     if (!tool) return {};
     switch (tool->area) {
-        case agent::ToolArea::Scene: return tool->changes ? Word("ai.doing.scene_change") : Word("ai.doing.scene_read");
-        case agent::ToolArea::World: return Word("ai.doing.world_read");
-        case agent::ToolArea::Settings: return tool->changes ? Word("ai.doing.settings_change") : Word("ai.doing.settings_read");
-        case agent::ToolArea::Network: return tool->changes ? Word("ai.doing.network_change") : Word("ai.doing.network_read");
-        case agent::ToolArea::Training: return Word("ai.doing.training_read");
-        case agent::ToolArea::Help: return Word("ai.doing.help_read");
+        case agent::ToolArea::Scene: return tool->changes ? tr("ai.doing.scene_change") : tr("ai.doing.scene_read");
+        case agent::ToolArea::World: return tr("ai.doing.world_read");
+        case agent::ToolArea::Settings: return tool->changes ? tr("ai.doing.settings_change") : tr("ai.doing.settings_read");
+        case agent::ToolArea::Network: return tool->changes ? tr("ai.doing.network_change") : tr("ai.doing.network_read");
+        case agent::ToolArea::Training: return tr("ai.doing.training_read");
+        case agent::ToolArea::Help: return tr("ai.doing.help_read");
     }
     return {};
 }

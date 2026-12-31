@@ -26,50 +26,50 @@ Note Warning(std::string text) { return CheckNote{CheckLevel::Warning, std::move
 
 Note InstanceLimit(const TrainingPlan& p) {
     if (p.robots >= 1 && p.robots <= kMaxRobots) return {};
-    return Error(Say("training.check.instance_limit", {{"most", kMaxRobots}}));
+    return Error(tr("training.check.instance_limit", {{"most", kMaxRobots}}));
 }
 
 Note NeedsEngine(const TrainingPlan& p) {
     if (p.has_engines) return {};
-    return Error(Say("training.check.no_engine"));
+    return Error(tr("training.check.no_engine"));
 }
 
 Note NeedsNetwork(const TrainingPlan& p) {
     if (p.network_problem.empty() || !p.has_engines) return {};
-    return Error(Say("training.check.blueprint", {{"problem", p.network_problem}}));
+    return Error(tr("training.check.blueprint", {{"problem", p.network_problem}}));
 }
 
 Note KnownAlgorithm(const TrainingPlan& p) {
     if (p.algorithm == Algorithm::Ppo) return {};
-    return Error(Say("training.check.algorithm", {{"algorithm", NameOf(p.algorithm)}}));
+    return Error(tr("training.check.algorithm", {{"algorithm", NameOf(p.algorithm)}}));
 }
 
 Note Dropout(const TrainingPlan& p) {
     if (!p.has_dropout) return {};
-    return Warning(Say("training.check.dropout"));
+    return Warning(tr("training.check.dropout"));
 }
 
 Note NeedsGoal(const TrainingPlan& p) {
     if (p.has_goal) return {};
-    return Warning(Say("training.check.no_goal"));
+    return Warning(tr("training.check.no_goal"));
 }
 
 Note EarlyCrash(const TrainingPlan& p) {
     if (p.early_crash.empty()) return {};
-    return Warning(Say("training.check.early_crash", {{"crash", p.early_crash}}));
+    return Warning(tr("training.check.early_crash", {{"crash", p.early_crash}}));
 }
 
 Note OnceAtATime(const TrainingPlan& p) {
     if (!p.already_training) return {};
-    return Error(Say("training.already_running"));
+    return Error(tr("training.already_running"));
 }
 
 Note Memory(const TrainingPlan& p) {
     if (!p.memory_per_robot || !p.device.memory) return {};
     const uint64_t need = kProgramMemory + p.memory_per_robot * p.robots;
-    if (need > p.device.memory) return Error(Say("training.check.too_little_memory", {{"count", p.robots}, {"needed", MemoryText(need)}, {"memory", MemoryText(p.device.memory)}}));
+    if (need > p.device.memory) return Error(tr("training.check.too_little_memory", {{"count", p.robots}, {"needed", MemoryText(need)}, {"memory", MemoryText(p.device.memory)}}));
     if (p.device.memory_free && need > p.device.memory_free) {
-        return Warning(Say("training.check.little_memory_free", {{"count", p.robots}, {"needed", MemoryText(need)}, {"free", MemoryText(p.device.memory_free)}}));
+        return Warning(tr("training.check.little_memory_free", {{"count", p.robots}, {"needed", MemoryText(need)}, {"free", MemoryText(p.device.memory_free)}}));
     }
     return {};
 }
@@ -77,28 +77,28 @@ Note Memory(const TrainingPlan& p) {
 Note Disk(const TrainingPlan& p) {
     if (!p.device.disk_free || p.device.disk_free >= kGoodDisk) return {};
     const std::string free = DiskText(p.device.disk_free);
-    if (p.device.disk_free < kLeastDisk) return Error(Say("training.check.too_little_disk", {{"free", free}}));
-    return Warning(Say("training.check.little_disk", {{"free", free}}));
+    if (p.device.disk_free < kLeastDisk) return Error(tr("training.check.too_little_disk", {{"free", free}}));
+    return Warning(tr("training.check.little_disk", {{"free", free}}));
 }
 
 Note MoreThanUseful(const TrainingPlan& p) {
     if (p.speed) {
         const uint32_t best = p.speed->BestRobots();
         if (p.robots <= best) return {};
-        return Warning(Say("training.check.little_gain", {{"count", best}}));
+        return Warning(tr("training.check.little_gain", {{"count", best}}));
     }
     if (p.robots <= p.device.threads) return {};
-    return Warning(Say("training.check.more_than_threads", {{"robots", p.robots}, {"threads", p.device.threads}}));
+    return Warning(tr("training.check.more_than_threads", {{"robots", p.robots}, {"threads", p.device.threads}}));
 }
 
 Note OtherTrainings(const TrainingPlan& p) {
     if (p.other_trainings == 0) return {};
-    return Warning(Say("training.check.other_trainings", {{"count", p.other_trainings}}));
+    return Warning(tr("training.check.other_trainings", {{"count", p.other_trainings}}));
 }
 
 Note Battery(const TrainingPlan& p) {
     if (!p.device.on_battery) return {};
-    return Warning(Say("training.check.battery"));
+    return Warning(tr("training.check.battery"));
 }
 
 constexpr Note (*kRules[])(const TrainingPlan&) = {

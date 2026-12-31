@@ -18,8 +18,8 @@ namespace boron::core {
 namespace {
 
 HelpItem ItemOf(const nlohmann::json& i) {
-    HelpItem out{Word(i.at("title").get<std::string>()), i.at("text").get<std::string>(), i.value("higher", std::string()), i.value("lower", std::string()), {}};
-    for (const auto& key : i.value("also", std::vector<std::string>())) out.also.emplace_back(Word(key));
+    HelpItem out{tr(i.at("title").get<std::string>()), i.at("text").get<std::string>(), i.value("higher", std::string()), i.value("lower", std::string()), {}};
+    for (const auto& key : i.value("also", std::vector<std::string>())) out.also.emplace_back(tr(key));
     return out;
 }
 
@@ -30,7 +30,7 @@ std::vector<HelpSection> ReadHelp(std::string_view file, std::string_view shared
     std::vector<HelpSection> out;
     for (const auto& s : nlohmann::json::parse(file)) {
         auto& section = out.emplace_back();
-        section.title = Word(s.at("section").get<std::string>());
+        section.title = tr(s.at("section").get<std::string>());
         for (const auto& i : s.at("items")) section.items.push_back(i.is_string() ? known.at(i.get<std::string>()) : ItemOf(i));
     }
     return out;

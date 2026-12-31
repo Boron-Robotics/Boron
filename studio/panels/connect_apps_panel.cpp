@@ -9,8 +9,7 @@
 namespace boron::studio {
 
 using namespace ui;
-using core::Say;
-using core::Word;
+using core::tr;
 
 namespace {
 
@@ -20,7 +19,7 @@ void ToCopy(const char* id, const char* about, const std::string& text) {
     Paragraph(TextVariant::Body, TextTone::Secondary, about);
     Gap(tokens::SpaceSm);
     CodeView("##text", text);
-    ControlRow("##copy_row", {[&] { Text(TextVariant::Label, TextTone::Secondary, Word("ai.apps.copy")); }, [&] { CopyButton("##copy", text); }});
+    ControlRow("##copy_row", {[&] { Text(TextVariant::Label, TextTone::Secondary, tr("ai.apps.copy")); }, [&] { CopyButton("##copy", text); }});
     ImGui::PopID();
 }
 
@@ -33,36 +32,36 @@ std::string SettingsForApps(const std::string& program) {
 
 void ConnectAppsPanel::Render(AppConfigManager& config) {
     if (!open_) return;
-    ModalCard("##connect_apps", Word("ai.apps.title"), &open_, 620, [&] {
-        Paragraph(TextVariant::Body, TextTone::Secondary, Word("ai.apps.about"));
+    ModalCard("##connect_apps", tr("ai.apps.title"), &open_, 620, [&] {
+        Paragraph(TextVariant::Body, TextTone::Secondary, tr("ai.apps.about"));
         Gap(tokens::SpaceMd);
         bool allowed = config.AppsAllowed();
-        if (PropertyToggle("##allow", Word("ai.apps.allow"), &allowed)) failed_ = !config.AllowApps(allowed);
+        if (PropertyToggle("##allow", tr("ai.apps.allow"), &allowed)) failed_ = !config.AllowApps(allowed);
         Gap(tokens::SpaceSm);
         if (failed_) {
-            Notice(NoticeTone::Error, Word("ai.apps.failed"));
+            Notice(NoticeTone::Error, tr("ai.apps.failed"));
         } else if (const auto apps = config.Apps().Apps(); !apps.empty()) {
             WrapLayout chips(tokens::SpaceSm);
             for (const auto& app : apps) {
-                const std::string label = Say("ai.apps.connected", {{"app", app}});
+                const std::string label = tr("ai.apps.connected", {{"app", app}});
                 chips.Next(ChipSize(label).x);
                 Chip(label, ChipTone::Green);
             }
         } else {
-            Paragraph(TextVariant::Label, TextTone::Secondary, allowed ? Word("ai.apps.nobody") : Word("ai.apps.off"));
+            Paragraph(TextVariant::Label, TextTone::Secondary, allowed ? tr("ai.apps.nobody") : tr("ai.apps.off"));
         }
         Gap(tokens::SpaceLg);
 
-        Text(TextVariant::HeadingSm, TextTone::Primary, Word("ai.apps.add"));
+        Text(TextVariant::HeadingSm, TextTone::Primary, tr("ai.apps.add"));
         Gap(tokens::SpaceSm);
         const std::string program = ProgramFile("boron_mcp").string();
-        ToCopy("settings", Word("ai.apps.settings"), SettingsForApps(program));
+        ToCopy("settings", tr("ai.apps.settings"), SettingsForApps(program));
         Gap(tokens::SpaceMd);
-        ToCopy("command", Word("ai.apps.command"), program);
+        ToCopy("command", tr("ai.apps.command"), program);
         Gap(tokens::SpaceSm);
-        Paragraph(TextVariant::Label, TextTone::Secondary, Word("ai.apps.moved"));
+        Paragraph(TextVariant::Label, TextTone::Secondary, tr("ai.apps.moved"));
         Gap(tokens::SpaceMd);
-        Paragraph(TextVariant::Label, TextTone::Secondary, Word("ai.apps.privacy"));
+        Paragraph(TextVariant::Label, TextTone::Secondary, tr("ai.apps.privacy"));
     });
 }
 

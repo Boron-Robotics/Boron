@@ -113,9 +113,9 @@ void JudgePython(PythonInfo& info) {
 std::string ProblemText(const PythonInfo& info) {
     switch (info.problem) {
         case PythonProblem::None: break;
-        case PythonProblem::TooOld: return Say("python_setup.problem.too_old", {{"oldest", "3." + std::to_string(kOldestPython)}});
-        case PythonProblem::NoTorch: return Say("python_setup.problem.no_torch");
-        case PythonProblem::OtherTorch: return Say("python_setup.problem.other_torch", {{"version", info.torch}});
+        case PythonProblem::TooOld: return tr("python_setup.problem.too_old", {{"oldest", "3." + std::to_string(kOldestPython)}});
+        case PythonProblem::NoTorch: return tr("python_setup.problem.no_torch");
+        case PythonProblem::OtherTorch: return tr("python_setup.problem.other_torch", {{"version", info.torch}});
     }
     return {};
 }

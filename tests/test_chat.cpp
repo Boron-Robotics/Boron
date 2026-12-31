@@ -148,7 +148,7 @@ TEST_CASE("A typed tool changes the project, and its answer takes that back whil
     CHECK(message(3).changes.can_set);
     talk.Toggle(message(1));
     CHECK(force() == 5);
-    CHECK(talk.Messages().back().text == core::Word("ai.change.too_late"));
+    CHECK(talk.Messages().back().text == core::tr("ai.change.too_late"));
     ed.project.sim.wind_gust_amplitude = 3;  // the user
     ed.Changed();
     w.Frames(1);

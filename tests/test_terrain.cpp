@@ -52,8 +52,8 @@ TEST_CASE("Every brush and stamp has a description and a look, and changes only 
         CAPTURE(i);
         CHECK(core::SpecOf(kind).kind == kind);
         CHECK(studio::LookOf(kind).kind == kind);
-        CHECK(std::string(core::Word(studio::LookOf(kind).name)) != "");
-        CHECK(std::string(core::Word(studio::LookOf(kind).hint)) != "");
+        CHECK(std::string(core::tr(studio::LookOf(kind).name)) != "");
+        CHECK(std::string(core::tr(studio::LookOf(kind).hint)) != "");
 
         // On bumpy ground each of them does something, but nothing beyond its rim.
         auto p = Flat();
@@ -285,8 +285,8 @@ TEST_CASE("Every ready-made terrain has a look, and level ground for the start, 
         CAPTURE(look.asset);
         CHECK(core::SpecOf(kind).kind == kind);
         CHECK(look.kind == kind);
-        CHECK(std::string(core::Word(look.name)) != "");
-        CHECK(std::string(core::Word(look.hint)) != "");
+        CHECK(std::string(core::tr(look.name)) != "");
+        CHECK(std::string(core::tr(look.hint)) != "");
 
         auto p = Flat(129);
         p.sim.max_episode_sec = 60;

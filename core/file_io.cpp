@@ -32,7 +32,7 @@ bool WriteNew(const std::filesystem::path& file, std::string_view bytes, std::st
     if (out.good()) return true;
     // Systems keep some space for themselves, so a write can fail although a few megabytes are said to be free.
     const uint64_t free = FreeDisk(file);
-    out_error = free && free < kSpareDisk ? Say("disk.full", {{"free", DiskText(free)}}) : "Could not write " + file.string();
+    out_error = free && free < kSpareDisk ? tr("disk.full", {{"free", DiskText(free)}}) : "Could not write " + file.string();
     out.close();
     std::error_code ec;
     std::filesystem::remove(NewName(file), ec);  // it would fill a full disk even more

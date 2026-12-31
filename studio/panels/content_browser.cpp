@@ -24,8 +24,7 @@ namespace boron::studio {
 
 namespace fs = std::filesystem;
 using namespace ui;
-using core::Say;
-using core::Word;
+using core::tr;
 using core::EngineKind;
 using core::EntityKind;
 using core::ProxyShape;
@@ -41,7 +40,7 @@ bool Inside(const std::string& path, const std::string& folder) {
 
 // The paths stay the same in every language. Only the names of the fixed folders are texts; the others are the user's.
 std::string FolderText(const std::string& path) {
-    for (const auto& fixed : FixedFolders()) if (path == fixed.path) return Word(fixed.text);
+    for (const auto& fixed : FixedFolders()) if (path == fixed.path) return tr(fixed.text);
     return path.substr(path.rfind('/') + 1);
 }
 
@@ -77,8 +76,8 @@ std::string DateText(int64_t when) {
     const std::time_t now = std::time(nullptr);
     const std::tm d = parts(static_cast<std::time_t>(when)), today = parts(now), yesterday = parts(now - 24 * 3600);
     const auto same_day = [&](const std::tm& o) { return d.tm_year == o.tm_year && d.tm_yday == o.tm_yday; };
-    if (same_day(today)) return Word("content.today");
-    if (same_day(yesterday)) return Word("time.yesterday");
+    if (same_day(today)) return tr("content.today");
+    if (same_day(yesterday)) return tr("time.yesterday");
     char buf[32];
     std::strftime(buf, sizeof(buf), d.tm_year == today.tm_year ? "%b %d" : "%b %d, %Y", &d);
     return buf;
@@ -99,31 +98,31 @@ void FillFileInfo(ContentItem& item, const fs::path& path) {
 }
 
 const char* EmptyText(const std::string& folder, bool searching) {
-    if (searching) return Word("content.nothing_matches");
-    if (Inside(folder, content_folder::kImported)) return Word("content.no_models");
-    if (Inside(folder, content_folder::kCheckpoints)) return Word("content.no_checkpoints");
-    return Word("content.empty");
+    if (searching) return tr("content.nothing_matches");
+    if (Inside(folder, content_folder::kImported)) return tr("content.no_models");
+    if (Inside(folder, content_folder::kCheckpoints)) return tr("content.no_checkpoints");
+    return tr("content.empty");
 }
 
 const char* OpenHint(ContentItem::Opens opens) {
     switch (opens) {
-        case ContentItem::Opens::Place: return Word("content.hint.place");
-        case ContentItem::Opens::Terrain: return Word("content.hint.terrain");
-        case ContentItem::Opens::Landscape: return Word("content.hint.landscape");
-        case ContentItem::Opens::Blueprint: return Word("content.hint.blueprint");
+        case ContentItem::Opens::Place: return tr("content.hint.place");
+        case ContentItem::Opens::Terrain: return tr("content.hint.terrain");
+        case ContentItem::Opens::Landscape: return tr("content.hint.landscape");
+        case ContentItem::Opens::Blueprint: return tr("content.hint.blueprint");
         case ContentItem::Opens::Checkpoint: break;
     }
-    return Word("content.hint.checkpoint");
+    return tr("content.hint.checkpoint");
 }
 
 // Why a built-in asset cannot be added right now, or nullptr.
 const char* Blocked(const core::ProjectData& p, int builtin) {
     if (builtin < 0) return nullptr;
     const EntityKind kind = BuiltinAssets()[static_cast<size_t>(builtin)].entity;
-    if (kind == EntityKind::Robot && p.has_robot) return Word("content.blocked.robot");
+    if (kind == EntityKind::Robot && p.has_robot) return tr("content.blocked.robot");
     if (kind != EntityKind::Engine && kind != EntityKind::Sensor) return nullptr;
-    if (!p.has_robot) return Word("content.blocked.no_robot");
-    return p.parts.empty() ? Word("content.blocked.no_parts") : nullptr;
+    if (!p.has_robot) return tr("content.blocked.no_robot");
+    return p.parts.empty() ? tr("content.blocked.no_parts") : nullptr;
 }
 
 }  // namespace
@@ -147,17 +146,17 @@ void AddMenuItems(Editor& ed) {
     const auto all = [&](EntityKind kind) {
         for (int i = 0; i < static_cast<int>(BuiltinAssets().size()); ++i) {
             const BuiltinAsset& a = BuiltinAssets()[static_cast<size_t>(i)];
-            if (a.entity == kind && MenuItem(Word(a.menu_name), {.disabled = Blocked(ed.project, i) != nullptr})) AddAsset(ed, {i, {}});
+            if (a.entity == kind && MenuItem(tr(a.menu_name), {.disabled = Blocked(ed.project, i) != nullptr})) AddAsset(ed, {i, {}});
         }
     };
-    SubMenu(Word("entity.object"), [&] { all(EntityKind::Obstacle); });
+    SubMenu(tr("entity.object"), [&] { all(EntityKind::Obstacle); });
     all(EntityKind::Container);
     all(EntityKind::Robot);
-    SubMenu(Word("entity.trigger"), [&] { all(EntityKind::Trigger); });
+    SubMenu(tr("entity.trigger"), [&] { all(EntityKind::Trigger); });
     // On something outside the robot they would end up elsewhere.
     const bool no_mounts = ed.project.parts.empty() || (core::FindEntity(ed.project, ed.selected) && !core::InRobot(ed.project, ed.selected));
-    SubMenu(Word("entity.engine"), [&] { all(EntityKind::Engine); }, no_mounts);
-    SubMenu(Word("entity.sensor"), [&] { all(EntityKind::Sensor); }, no_mounts);
+    SubMenu(tr("entity.engine"), [&] { all(EntityKind::Engine); }, no_mounts);
+    SubMenu(tr("entity.sensor"), [&] { all(EntityKind::Sensor); }, no_mounts);
 }
 
 void DropAssetInView(Editor& ed, const AssetDrop& asset, const core::Vec3& ground_pos) {
@@ -226,14 +225,14 @@ void ContentBrowser::Refresh(const core::ProjectData& p) {
     items_.clear();
     for (size_t i = 0; i < BuiltinAssets().size(); ++i) {
         const BuiltinAsset& a = BuiltinAssets()[i];
-        ContentItem item{.name = a.name, .type = Word(a.type), .folder = a.folder, .icon = a.icon, .color = a.color};
+        ContentItem item{.name = a.name, .type = tr(a.type), .folder = a.folder, .icon = a.icon, .color = a.color};
         item.builtin = static_cast<int>(i);
         items_.push_back(std::move(item));
     }
     for (const auto* look : AllLandscapeLooks()) {
-        ContentItem item{.name = look->asset, .type = Word("entity.terrain"), .folder = content_folder::kTerrains, .icon = AssetIcon::Terrain, .color = look->color, .opens = ContentItem::Opens::Landscape};
+        ContentItem item{.name = look->asset, .type = tr("entity.terrain"), .folder = content_folder::kTerrains, .icon = AssetIcon::Terrain, .color = look->color, .opens = ContentItem::Opens::Landscape};
         item.landscape = look->kind;
-        item.about = Word(look->hint);
+        item.about = tr(look->hint);
         items_.push_back(std::move(item));
     }
     if (!p.project_dir.empty()) {
@@ -253,23 +252,23 @@ void ContentBrowser::Refresh(const core::ProjectData& p) {
                 folder += "/" + part.string();
                 if (!Find(folder)) folders_.push_back({folder, tokens::Accent});
             }
-            add_file(rel, Word("field.mesh"), folder, AssetIcon::Mesh, tokens::Accent, ContentItem::Opens::Place);
+            add_file(rel, tr("field.mesh"), folder, AssetIcon::Mesh, tokens::Accent, ContentItem::Opens::Place);
         }
         std::error_code ec;
         for (fs::recursive_directory_iterator it(root / core::file_names::kCheckpoints, ec), end; !ec && it != end; it.increment(ec)) {
             std::error_code fec;
             if (it->is_regular_file(fec) && it->path().extension() == core::file_names::kBrainEnd) {
-                add_file(it->path().lexically_relative(root).generic_string(), Word("entity.checkpoint"), content_folder::kCheckpoints,
+                add_file(it->path().lexically_relative(root).generic_string(), tr("entity.checkpoint"), content_folder::kCheckpoints,
                          AssetIcon::Checkpoint, tokens::Warning, ContentItem::Opens::Checkpoint);
                 items_.back().name = it->path().lexically_relative(root / core::file_names::kCheckpoints).generic_string();
             }
         }
-        add_file(core::file_names::kTerrain, Word("entity.environment"), content_folder::kEnvironment, AssetIcon::Terrain, tokens::Success, ContentItem::Opens::Terrain);
+        add_file(core::file_names::kTerrain, tr("entity.environment"), content_folder::kEnvironment, AssetIcon::Terrain, tokens::Success, ContentItem::Opens::Terrain);
         items_.back().name = "Terrain_Heightfield";
-        add_file(core::file_names::kProject, Word("entity.blueprint"), content_folder::kBlueprints, AssetIcon::Blueprint, tokens::NodeCustomPin, ContentItem::Opens::Blueprint);
+        add_file(core::file_names::kProject, tr("entity.blueprint"), content_folder::kBlueprints, AssetIcon::Blueprint, tokens::NodeCustomPin, ContentItem::Opens::Blueprint);
         items_.back().name = "Policy_Blueprint";
         items_.back().bytes = 0;
-        items_.back().size_text = Say("count.nodes", {{"count", p.blueprint.nodes.size()}});
+        items_.back().size_text = tr("count.nodes", {{"count", p.blueprint.nodes.size()}});
     }
     if (!Find(folder_)) Show(content_folder::kRoot);  // its folder was removed on disk
 }
@@ -400,7 +399,7 @@ void ContentBrowser::ItemInput(Editor& ed, const ContentItem& item) {
         if (placeable && !blocked) {
             const std::string parent = ParentFor(ed, AssetKind(drop));
             const auto ref = core::FindEntity(ed.project, parent);
-            ImGui::TextUnformatted((ref ? Say("content.add_under", {{"name", core::EntityName(ed.project, *ref)}}) : Say("content.add_to_scene")).c_str());
+            ImGui::TextUnformatted((ref ? tr("content.add_under", {{"name", core::EntityName(ed.project, *ref)}}) : tr("content.add_to_scene")).c_str());
         }
         if (!item.about.empty()) ImGui::TextUnformatted(item.about.c_str());
         ImGui::TextUnformatted(blocked ? blocked : OpenHint(item.opens));
@@ -419,16 +418,16 @@ void ContentBrowser::FolderInput(const ContentFolder& folder) {
 void ContentBrowser::RenderTools(Editor& ed, const std::function<void()>& on_import, const BarArea& bar) {
     const float y = bar.CenterY(MeasureText(TextVariant::Control, "A").y + 6);
     ImGui::SetCursorScreenPos(ImVec2(bar.min.x, y));
-    if (Button(Word("content.import"), {.variant = ButtonVariant::Primary, .size = ButtonSize::Sm, .tooltip = Word("content.import_tip")}) && on_import) on_import();
+    if (Button(tr("content.import"), {.variant = ButtonVariant::Primary, .size = ButtonSize::Sm, .tooltip = tr("content.import_tip")}) && on_import) on_import();
     ImGui::SameLine(0, tokens::SpaceSm);
-    if (Button(Word("content.save_all"), {.size = ButtonSize::Sm})) ed.Save();
+    if (Button(tr("content.save_all"), {.size = ButtonSize::Sm})) ed.Save();
 
-    const float views = ButtonWidth(Word("content.grid"), ButtonSize::Sm) + tokens::SpaceXs + ButtonWidth(Word("content.list"), ButtonSize::Sm);
+    const float views = ButtonWidth(tr("content.grid"), ButtonSize::Sm) + tokens::SpaceXs + ButtonWidth(tr("content.list"), ButtonSize::Sm);
     const auto variant = [](bool on) { return on ? ButtonVariant::Primary : ButtonVariant::Secondary; };
     ImGui::SetCursorScreenPos(ImVec2(bar.Right() - views, y));
-    if (Button(Word("content.grid"), {.variant = variant(!list_view), .size = ButtonSize::Sm})) list_view = false;
+    if (Button(tr("content.grid"), {.variant = variant(!list_view), .size = ButtonSize::Sm})) list_view = false;
     ImGui::SameLine(0, tokens::SpaceXs);
-    if (Button(Word("content.list"), {.variant = variant(list_view), .size = ButtonSize::Sm})) list_view = true;
+    if (Button(tr("content.list"), {.variant = variant(list_view), .size = ButtonSize::Sm})) list_view = true;
 }
 
 void ContentBrowser::RenderTree(const std::string& parent, int depth) {
@@ -459,9 +458,9 @@ void ContentBrowser::RenderToolbar() {
         ImGui::SameLine(0, kGap);
         return hit;
     };
-    if (nav("<", history_at_ > 0, Word("content.back"))) Back();
-    if (nav(">", history_at_ + 1 < history_.size(), Word("content.forward"))) Forward();
-    if (nav("^", folder_ != content_folder::kRoot, Word("content.up"))) Up();
+    if (nav("<", history_at_ > 0, tr("content.back"))) Back();
+    if (nav(">", history_at_ + 1 < history_.size(), tr("content.forward"))) Forward();
+    if (nav("^", folder_ != content_folder::kRoot, tr("content.up"))) Up();
 
     // On a narrow window the path keeps only its last part, then the search shrinks.
     std::vector<std::string> parts, paths;
@@ -482,7 +481,7 @@ void ContentBrowser::RenderToolbar() {
     const float left = ImGui::GetCursorScreenPos().x;
     const float search_w = std::clamp(right - left, 50.0f, 220.0f);
     ImGui::SetCursorScreenPos(ImVec2(std::max(left, right - search_w), bar.CenterY(ImGui::GetFrameHeight())));
-    SearchInput("##search", Word("content.search"), search_, sizeof(search_), search_w);
+    SearchInput("##search", tr("content.search"), search_, sizeof(search_), search_w);
     ImGui::SetCursorScreenPos(bar.Below());
 }
 
@@ -500,7 +499,7 @@ void ContentBrowser::RenderGrid(Editor& ed) {
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(kGap, kGap));
     for (const auto& f : folders) {
         next();
-        const std::string label = Say("content.folder_count", {{"count", CountIn(f.path)}});
+        const std::string label = tr("content.folder_count", {{"count", CountIn(f.path)}});
         AssetTile(f.path.c_str(), AssetIcon::Folder, f.color, FolderText(f.path), label, selected_ == f.path, size);
         FolderInput(f);
     }
@@ -524,11 +523,11 @@ void ContentBrowser::RenderList(Editor& ed) {
     if (ImGui::BeginTable("##list", 5, ImGuiTableFlags_ScrollY | ImGuiTableFlags_Sortable | ImGuiTableFlags_BordersInnerH |
                                            ImGuiTableFlags_Resizable | ImGuiTableFlags_NoSavedSettings | ImGuiTableFlags_SizingStretchProp)) {
         ImGui::TableSetupScrollFreeze(0, 1);
-        ImGui::TableSetupColumn(Word("field.name"), ImGuiTableColumnFlags_DefaultSort, 3.2f);
-        ImGui::TableSetupColumn(Word("content.type"), 0, 1.0f);
-        ImGui::TableSetupColumn(Word("field.folder"), 0, 1.7f);
-        ImGui::TableSetupColumn(Word("content.size"), 0, 0.9f);
-        ImGui::TableSetupColumn(Word("content.modified"), 0, 1.0f);
+        ImGui::TableSetupColumn(tr("field.name"), ImGuiTableColumnFlags_DefaultSort, 3.2f);
+        ImGui::TableSetupColumn(tr("content.type"), 0, 1.0f);
+        ImGui::TableSetupColumn(tr("field.folder"), 0, 1.7f);
+        ImGui::TableSetupColumn(tr("content.size"), 0, 0.9f);
+        ImGui::TableSetupColumn(tr("content.modified"), 0, 1.0f);
         if (ImGuiTableSortSpecs* s = ImGui::TableGetSortSpecs(); s && s->SpecsDirty && s->SpecsCount > 0) {
             SetSort(static_cast<SortBy>(s->Specs[0].ColumnIndex), s->Specs[0].SortDirection != ImGuiSortDirection_Descending);
             s->SpecsDirty = false;
@@ -557,10 +556,10 @@ void ContentBrowser::RenderList(Editor& ed) {
         for (const auto& f : VisibleFolders()) {
             row(f.path, f.color, FolderText(f.path));
             FolderInput(f);
-            cell(Word("field.folder"));
+            cell(tr("field.folder"));
             cell(f.Parent().empty() ? "" : FolderPathText(f.Parent()));
             const int count = CountIn(f.path);
-            cell(Say("count.items", {{"count", count}}));
+            cell(tr("count.items", {{"count", count}}));
             cell("");
         }
         for (const auto& i : VisibleItems()) {
@@ -618,7 +617,7 @@ void ContentBrowser::Render(Editor& ed) {
 DockPanel ContentPanel(ContentBrowser& browser, Editor& ed, std::function<void()> on_import) {
     return {
         .id = kContentPanel,
-        .title = Word("view.content"),
+        .title = tr("view.content"),
         .here = [&ed] { return ed.mode == StudioMode::Edit && ed.view == WorkspaceView::Scene; },
         .render = [&browser, &ed] { browser.Render(ed); },
         .tools = [&browser, &ed, on_import = std::move(on_import)](const BarArea& bar) { browser.RenderTools(ed, on_import, bar); },

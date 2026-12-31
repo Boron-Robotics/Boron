@@ -16,21 +16,20 @@ namespace {
 using namespace ui;
 using core::Brush;
 using core::BrushKind;
-using core::Say;
 using core::Vec2;
-using core::Word;
+using core::tr;
 
 const glm::vec4 kRim = Rgba(tokens::AccentHover, 0.95f), kInner = Rgba(tokens::AccentHover, 0.35f);
 
 // ---- Flatten ----
 void FlattenRows(Brush& b) {
-    PropertyToggle("to", Word("terrain.to_height"), &b.to_height);
-    if (b.to_height) PropertyNumber("height", Word("field.height"), &b.height, {.min = -1000, .max = 1000, .slider_min = -10, .slider_max = 10, .unit = core::unit::kMetres});
+    PropertyToggle("to", tr("terrain.to_height"), &b.to_height);
+    if (b.to_height) PropertyNumber("height", tr("field.height"), &b.height, {.min = -1000, .max = 1000, .slider_min = -10, .slider_max = 10, .unit = core::unit::kMetres});
 }
 
 // ---- Roughen ----
 void RoughenRows(Brush& b) {
-    PropertyNumber("bumps", Word("terrain.bump_size"), &b.bump_size, {.min = 0.1, .max = 200, .slider_min = 0.1, .slider_max = 20, .unit = core::unit::kMetres});
+    PropertyNumber("bumps", tr("terrain.bump_size"), &b.bump_size, {.min = 0.1, .max = 200, .slider_min = 0.1, .slider_max = 20, .unit = core::unit::kMetres});
 }
 
 // ---- Ramp ----
@@ -45,16 +44,16 @@ std::string RampSays(const BrushCursor& c) {
     const float length = core::Distance(c.stroke->From(), c.at);
     if (length < c.ground.cell) return {};
     const float rise = c.ground.HeightAt(c.at) - c.ground.HeightAt(c.stroke->From());
-    return Say("terrain.ramp_now", {{"length", Amount(length, core::unit::kMetres)}, {"slope", Amount(std::atan(std::abs(rise) / length) * core::kDegPerRad, core::unit::kDegrees, 0)}});
+    return tr("terrain.ramp_now", {{"length", Amount(length, core::unit::kMetres)}, {"slope", Amount(std::atan(std::abs(rise) / length) * core::kDegPerRad, core::unit::kDegrees, 0)}});
 }
 
 // ---- Stamp ----
 void StampRows(Brush& b) {
-    const std::array kNames = {Word("terrain.stamp.hill"), Word("terrain.stamp.rock"), Word("terrain.stamp.step"), Word("terrain.stamp.ditch"), Word("terrain.stamp.crater")};
+    const std::array kNames = {tr("terrain.stamp.hill"), tr("terrain.stamp.rock"), tr("terrain.stamp.step"), tr("terrain.stamp.ditch"), tr("terrain.stamp.crater")};
     int kind = static_cast<int>(b.stamp);
-    if (PropertySelect("stamp", Word("field.shape"), &kind, kNames, 130)) b.stamp = static_cast<core::StampKind>(kind);
-    PropertyNumber("tall", Word("field.height"), &b.stamp_height, {.min = 0.01, .max = 500, .slider_min = 0.01, .slider_max = 10, .unit = core::unit::kMetres});
-    if (core::SpecOf(b.stamp).square) PropertyNumber("turn", Word("field.turn"), &b.turn, {.min = -180, .max = 180, .slider_min = -180, .slider_max = 180, .unit = core::unit::kDegrees});
+    if (PropertySelect("stamp", tr("field.shape"), &kind, kNames, 130)) b.stamp = static_cast<core::StampKind>(kind);
+    PropertyNumber("tall", tr("field.height"), &b.stamp_height, {.min = 0.01, .max = 500, .slider_min = 0.01, .slider_max = 10, .unit = core::unit::kMetres});
+    if (core::SpecOf(b.stamp).square) PropertyNumber("turn", tr("field.turn"), &b.turn, {.min = -180, .max = 180, .slider_min = -180, .slider_max = 180, .unit = core::unit::kDegrees});
 }
 void DrawStamp(const Pen& pen, const BrushCursor& c) {
     if (!core::SpecOf(c.brush.stamp).square) return DrawRing(pen, c.ground, c.at, c.radius, kRim);

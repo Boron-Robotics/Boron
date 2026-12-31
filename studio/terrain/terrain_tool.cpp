@@ -39,7 +39,7 @@ public:
         const BrushCursor cursor = {ed.brush, ground, *at, core::RadiusOf(ground, ed.brush), stroke_ ? &*stroke_ : nullptr};
         (look.draw ? look.draw : DrawBrushRing)(in.pen, cursor);
         std::string says = look.says ? look.says(cursor) : "";
-        if (says.empty()) says = core::Say("terrain.here", {{"height", Amount(ground.HeightAt(*at), core::unit::kMetres)}, {"slope", Amount(ground.SlopeAt(*at), core::unit::kDegrees, 0)}});
+        if (says.empty()) says = core::tr("terrain.here", {{"height", Amount(ground.HeightAt(*at), core::unit::kMetres)}, {"slope", Amount(ground.SlopeAt(*at), core::unit::kDegrees, 0)}});
         ui::Tooltip(says.c_str());
     }
 

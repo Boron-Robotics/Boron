@@ -17,17 +17,16 @@ std::span<const SensorLook* const> AllSensorLooks() { return kAll; }
 namespace sensors {
 
 using namespace ui;
-using core::Say;
-using core::Word;
+using core::tr;
 
 bool RayRows(const Editor& ed, SettingRows& rows, const core::SensorMount& s) {
     bool c = rows.Row(core::setting::kRays);
-    if (s.num_rays > kEditRays && ed.mode == StudioMode::Edit) Paragraph(TextVariant::Label, TextTone::Disabled, Say("mount.fewer_rays", {{"shown", kEditRays}, {"count", s.num_rays}}));
+    if (s.num_rays > kEditRays && ed.mode == StudioMode::Edit) Paragraph(TextVariant::Label, TextTone::Disabled, tr("mount.fewer_rays", {{"shown", kEditRays}, {"count", s.num_rays}}));
     c |= rows.Row(core::setting::kFieldOfView);
     return c;
 }
 
-void RaysHit(const core::SensorReading& now, size_t hits) { PropertyValue(Word("live.rays_hit"), Say("common.of", {{"now", hits}, {"all", now.rays.size()}})); }
+void RaysHit(const core::SensorReading& now, size_t hits) { PropertyValue(tr("live.rays_hit"), tr("common.of", {{"now", hits}, {"all", now.rays.size()}})); }
 
 void FanGuide(const Pen& pen, const SensorScene& scene) {
     const auto& [s, mount, seen] = scene;

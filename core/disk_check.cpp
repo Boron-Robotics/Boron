@@ -28,14 +28,14 @@ uint64_t FreeDisk(const std::filesystem::path& path) { return Free(path).value_o
 bool HasRoom(const std::filesystem::path& path, uint64_t bytes, std::string& out_error) {
     const auto free = Free(path);
     if (!free || bytes <= *free) return true;
-    out_error = Say("disk.too_little", {{"needed", DiskText(bytes)}, {"free", DiskText(*free)}});
+    out_error = tr("disk.too_little", {{"needed", DiskText(bytes)}, {"free", DiskText(*free)}});
     return false;
 }
 
 std::string WithDiskNote(std::string done, const std::filesystem::path& path) {
     const auto free = Free(path);
     if (!free || *free >= kGoodDisk) return done;
-    return Say("disk.little", {{"done", done}, {"free", DiskText(*free)}});
+    return tr("disk.little", {{"done", done}, {"free", DiskText(*free)}});
 }
 
 void PretendFreeDisk(std::optional<uint64_t> bytes) { pretended = bytes.value_or(kReal); }

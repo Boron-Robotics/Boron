@@ -9,7 +9,7 @@
 namespace boron::studio {
 
 using namespace ui;
-using core::Word;
+using core::tr;
 
 namespace {
 
@@ -171,8 +171,8 @@ void PanelDock::Render(DockPlace place, ImVec2 size) {
         std::optional<DockPlace> to;
         bool hide = false;
         if (front->panel.moves) {
-            const std::array<std::string_view, 3> places = {Word("dock.bottom"), Word("dock.side"), Word("dock.full")};
-            float pills = tokens::SpaceSm + ButtonWidth(Word("dock.hide"), ButtonSize::Sm) + 6;
+            const std::array<std::string_view, 3> places = {tr("dock.bottom"), tr("dock.side"), tr("dock.full")};
+            float pills = tokens::SpaceSm + ButtonWidth(tr("dock.hide"), ButtonSize::Sm) + 6;
             for (const auto& name : places) pills += MeasureText(TextVariant::Control, name).x + 20;
             bar.width = std::max(0.0f, bar.width - pills);
             ImGui::SetCursorScreenPos(ImVec2(bar.Right(), bar.CenterY(MeasureText(TextVariant::Control, places[0]).y + 10)));
@@ -181,7 +181,7 @@ void PanelDock::Render(DockPlace place, ImVec2 size) {
                     int now = static_cast<int>(place);
                     if (FilterPills("##places", places, &now)) to = static_cast<DockPlace>(now);
                 },
-                [&] { hide = Button(Word("dock.hide"), {.size = ButtonSize::Sm}); },
+                [&] { hide = Button(tr("dock.hide"), {.size = ButtonSize::Sm}); },
             });
         }
         if (front->panel.tools) front->panel.tools(bar);

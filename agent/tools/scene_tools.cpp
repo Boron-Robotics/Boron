@@ -19,9 +19,8 @@ namespace boron::agent {
 namespace {
 
 using core::EntityKind;
-using core::Say;
 using core::Vec3;
-using core::Word;
+using core::tr;
 
 // ---- What can be added ----
 
@@ -33,10 +32,10 @@ struct NewKind {
 const std::vector<NewKind>& NewKinds() {
     static const auto all = [] {
         std::vector<NewKind> out;
-        const auto add = [&](EntityKind kind, const auto& specs) { for (size_t i = 0; i < specs.size(); ++i) out.push_back({Word(specs[i]->name), kind, static_cast<int>(i)}); };
+        const auto add = [&](EntityKind kind, const auto& specs) { for (size_t i = 0; i < specs.size(); ++i) out.push_back({tr(specs[i]->name), kind, static_cast<int>(i)}); };
         add(EntityKind::Obstacle, core::AllShapeSpecs());
-        out.push_back({Word("entity.container"), EntityKind::Container, 0});
-        out.push_back({Word("entity.robot"), EntityKind::Robot, 0});
+        out.push_back({tr("entity.container"), EntityKind::Container, 0});
+        out.push_back({tr("entity.robot"), EntityKind::Robot, 0});
         add(EntityKind::Trigger, core::AllTriggerSpecs());
         add(EntityKind::Engine, core::AllEngineSpecs());
         add(EntityKind::Sensor, core::AllSensorSpecs());
@@ -104,19 +103,19 @@ Vec3* RotationOf(core::ProjectData& p, std::string_view id) {
 bool IsMount(const core::ProjectData& p, std::string_view id) { return core::FindEntity(p, id)->kind >= EntityKind::Engine; }
 
 const std::array<const char*, 6>& Directions() {
-    static const std::array<const char*, 6> all = {Word("mount.forward"), Word("mount.left"), Word("mount.up"), Word("mount.back"), Word("mount.right"), Word("mount.down")};
+    static const std::array<const char*, 6> all = {tr("mount.forward"), tr("mount.left"), tr("mount.up"), tr("mount.back"), tr("mount.right"), tr("mount.down")};
     return all;
 }
 std::vector<std::string> DirectionNames() { return {Directions().begin(), Directions().end()}; }
 
 std::string PlaceText(core::ProjectData& p, std::string_view id) {
-    std::string out = "- " + std::string(Word("field.position")) + ": " + core::PointText(PositionOf(p, id)) + " m";
-    if (const auto* turned = RotationOf(p, id)) out += "\n- " + std::string(Word("field.rotation")) + ": " + core::PointText(*turned) + " deg";
+    std::string out = "- " + std::string(tr("field.position")) + ": " + core::PointText(PositionOf(p, id)) + " m";
+    if (const auto* turned = RotationOf(p, id)) out += "\n- " + std::string(tr("field.rotation")) + ": " + core::PointText(*turned) + " deg";
     if (IsMount(p, id)) {
         const auto angles = core::AnglesOf(p, id);
         const auto along = core::DirectionOf(p, id);
-        out += "\n- " + std::string(Word("field.point_along")) + ": ";
-        out += along ? Directions()[static_cast<size_t>(*along)] : Say("ai_tool.scene.angles", {{"turn", core::FormatNumber(angles.turn)}, {"tilt", core::FormatNumber(angles.tilt)}});
+        out += "\n- " + std::string(tr("field.point_along")) + ": ";
+        out += along ? Directions()[static_cast<size_t>(*along)] : tr("ai_tool.scene.angles", {{"turn", core::FormatNumber(angles.turn)}, {"tilt", core::FormatNumber(angles.tilt)}});
     }
     return out;
 }
@@ -128,17 +127,17 @@ void ListInside(const Workplace& at, const std::string& parent, int depth, std::
     for (const auto& id : core::ChildrenOf(p, parent)) {
         const std::string name = NameOf(p, id);
         out += "\n" + std::string(static_cast<size_t>(depth) * 2, ' ') + "- **" + name + "** " + KindOf(p, id);
-        if (core::HidesItself(p, id)) out += std::string(", ") + Word("ai_tool.scene.hidden");
-        if (at.around.Locked().contains(id)) out += std::string(", ") + Word("ai_tool.scene.is_locked");
+        if (core::HidesItself(p, id)) out += std::string(", ") + tr("ai_tool.scene.hidden");
+        if (at.around.Locked().contains(id)) out += std::string(", ") + tr("ai_tool.scene.is_locked");
         if (FindThing(p, name).id != id) out += ", id `" + id + "`";  // its name is not enough
         ListInside(at, id, depth + 1, out);
     }
 }
 
 ToolResult List(const Workplace& at, const Inputs&) {
-    std::string out = "# " + std::string(Word("entity.environment"));
+    std::string out = "# " + std::string(tr("entity.environment"));
     ListInside(at, "", 0, out);
-    if (!at.project.has_robot) return Answer(out + "\n\n" + Word("ai_tool.scene.no_robot"));
+    if (!at.project.has_robot) return Answer(out + "\n\n" + tr("ai_tool.scene.no_robot"));
     // The robot can be in the list above, or beside it.
     if (const auto top = core::ChildrenOf(at.project, ""); std::find(top.begin(), top.end(), core::kRobotId) == top.end()) {
         out += "\n\n# " + at.project.robot_name;
@@ -152,7 +151,7 @@ ToolResult Selected(const Workplace& at, const Inputs&) {
     for (const auto& id : at.around.Selected()) {
         if (core::FindEntity(at.project, id)) out += "\n- **" + NameOf(at.project, id) + "** " + KindOf(at.project, id) + ", id `" + id + "`";
     }
-    return Answer(out.empty() ? Word("ai_tool.scene.nothing_selected") : Word("ai_tool.scene.selected") + out);
+    return Answer(out.empty() ? tr("ai_tool.scene.nothing_selected") : tr("ai_tool.scene.selected") + out);
 }
 
 ToolResult Read(const Workplace& at, const Inputs& in) {
@@ -160,27 +159,27 @@ ToolResult Read(const Workplace& at, const Inputs& in) {
     const Found item = FindThing(p, in.Text("item"));
     if (!item) return Failed(item.why);
     std::string out = "# " + NameOf(p, item.id) + "\n" + KindOf(p, item.id) + ", id `" + item.id + "`\n";
-    if (item.id != core::kRobotId) out += "- " + std::string(Word("field.inside")) + ": " + NameOf(p, core::ParentOf(p, item.id)) + "\n";
+    if (item.id != core::kRobotId) out += "- " + std::string(tr("field.inside")) + ": " + NameOf(p, core::ParentOf(p, item.id)) + "\n";
     out += PlaceText(p, item.id);
     if (const auto box = core::BoundsOf(p, item.id)) {
         const Vec3 size = core::operator-(box->hi, box->lo);
-        out += "\n- " + std::string(Word("ai_tool.scene.size")) + ": " + core::PointText(size) + " m";
+        out += "\n- " + std::string(tr("ai_tool.scene.size")) + ": " + core::PointText(size) + " m";
     }
     if (const auto inside = core::ChildrenOf(p, item.id); !inside.empty()) {
         std::vector<std::string> names;
         for (const auto& id : inside) names.push_back(NameOf(p, id));
-        out += "\n- " + std::string(Word("field.items")) + ": " + Join(names);
+        out += "\n- " + std::string(tr("field.items")) + ": " + Join(names);
     }
-    if (const std::string partner = core::PartnerOf(p, item.id); !partner.empty()) out += "\n- " + Say("ai_tool.scene.pair", {{"name", NameOf(p, partner)}});
-    if (core::IsHidden(p, item.id)) out += "\n- " + std::string(Word("ai_tool.scene.hidden_about"));
-    return Answer(out + "\n\n" + Say("ai_tool.scene.more", {{"name", NameOf(p, item.id)}}));
+    if (const std::string partner = core::PartnerOf(p, item.id); !partner.empty()) out += "\n- " + tr("ai_tool.scene.pair", {{"name", NameOf(p, partner)}});
+    if (core::IsHidden(p, item.id)) out += "\n- " + std::string(tr("ai_tool.scene.hidden_about"));
+    return Answer(out + "\n\n" + tr("ai_tool.scene.more", {{"name", NameOf(p, item.id)}}));
 }
 
 ToolResult Add(const Workplace& at, const Inputs& in) {
     auto& p = at.project;
     const auto kind = *std::find_if(NewKinds().begin(), NewKinds().end(), [&](const auto& k) { return k.name == in.Text("kind"); });
     const bool mount = kind.kind >= EntityKind::Engine;
-    if (kind.kind == EntityKind::Robot && p.has_robot) return Failed(Word("content.blocked.robot"));
+    if (kind.kind == EntityKind::Robot && p.has_robot) return Failed(tr("content.blocked.robot"));
     std::string parent;
     if (in.Has("on") && !core::SameName(in.Text("on"), "environment")) {
         const Found on = FindThing(p, in.Text("on"));
@@ -188,17 +187,17 @@ ToolResult Add(const Workplace& at, const Inputs& in) {
         parent = on.id;
         if (std::string why = LockedNote(at, parent); !why.empty()) return Failed(std::move(why));
     } else if (mount) {
-        return Failed(Say("ai_tool.scene.needs_part", {{"kind", kind.name}}));
+        return Failed(tr("ai_tool.scene.needs_part", {{"kind", kind.name}}));
     }
     if (!core::CanHold(p, kind.kind, parent)) {
-        return Failed(mount ? Say("ai_tool.scene.needs_part", {{"kind", kind.name}}) : Say("ai_tool.scene.cannot_hold", {{"kind", kind.name}, {"parent", NameOf(p, parent)}}));
+        return Failed(mount ? tr("ai_tool.scene.needs_part", {{"kind", kind.name}}) : tr("ai_tool.scene.cannot_hold", {{"kind", kind.name}, {"parent", NameOf(p, parent)}}));
     }
     const std::string id = Create(at, kind, parent);
-    if (id.empty()) return Failed(Say("ai_tool.scene.cannot_hold", {{"kind", kind.name}, {"parent", NameOf(p, parent)}}));
+    if (id.empty()) return Failed(tr("ai_tool.scene.cannot_hold", {{"kind", kind.name}, {"parent", NameOf(p, parent)}}));
     if (const auto position = in.Point("position")) PositionOf(p, id) = *position;
     if (in.Has("name")) core::RenameEntity(p, id, in.Text("name"));
     const std::string name = NameOf(p, id);
-    return Changed(parent.empty() ? Say("ai_tool.scene.added", {{"name", name}}) : Say("ai_tool.scene.added_to", {{"name", name}, {"parent", NameOf(p, parent)}}));
+    return Changed(parent.empty() ? tr("ai_tool.scene.added", {{"name", name}}) : tr("ai_tool.scene.added_to", {{"name", name}, {"parent", NameOf(p, parent)}}));
 }
 
 ToolResult Remove(const Workplace& at, const Inputs& in) {
@@ -211,7 +210,7 @@ ToolResult Remove(const Workplace& at, const Inputs& in) {
     const size_t before = count();
     core::RemoveEntity(p, item.id);
     const size_t inside = before - count() - 1;
-    return Changed(inside ? Say("ai_tool.scene.removed_with", {{"name", name}, {"count", inside}}) : Say("ai_tool.scene.removed", {{"name", name}}));
+    return Changed(inside ? tr("ai_tool.scene.removed_with", {{"name", name}, {"count", inside}}) : tr("ai_tool.scene.removed", {{"name", name}}));
 }
 
 ToolResult Move(const Workplace& at, const Inputs& in) {
@@ -223,17 +222,17 @@ ToolResult Move(const Workplace& at, const Inputs& in) {
     if (!to) return Failed(to.why);
     for (const auto& why : {LockedInsideNote(at, item.id), LockedNote(at, to.id)}) if (!why.empty()) return Failed(why);
     const std::string name = NameOf(p, item.id), parent = NameOf(p, to.id);
-    if (core::ParentOf(p, item.id) == to.id && item.id != core::kRobotId) return Answer(Say("ai_tool.scene.already_there", {{"name", name}, {"parent", parent}}));
-    if (!core::CanMove(p, item.id, to.id)) return Failed(Say("ai_tool.scene.cannot_move", {{"name", name}, {"parent", parent}}));
+    if (core::ParentOf(p, item.id) == to.id && item.id != core::kRobotId) return Answer(tr("ai_tool.scene.already_there", {{"name", name}, {"parent", parent}}));
+    if (!core::CanMove(p, item.id, to.id)) return Failed(tr("ai_tool.scene.cannot_move", {{"name", name}, {"parent", parent}}));
     // Outside the robot there are no engines and sensors.
     if (const auto mounts = core::MountsWithin(p, item.id); !mounts.empty() && !core::InRobot(p, to.id)) {
         std::vector<std::string> names;
         for (const auto& id : mounts) names.push_back(NameOf(p, id));
-        return Failed(Say("ai_tool.scene.would_lose", {{"name", name}, {"mounts", Join(names)}}));
+        return Failed(tr("ai_tool.scene.would_lose", {{"name", name}, {"mounts", Join(names)}}));
     }
     core::MoveEntity(p, item.id, to.id);
     KeepPair(at, item.id);
-    return Changed(Say("ai_tool.scene.moved", {{"name", name}, {"parent", parent}}));
+    return Changed(tr("ai_tool.scene.moved", {{"name", name}, {"parent", parent}}));
 }
 
 ToolResult Place(const Workplace& at, const Inputs& in) {
@@ -243,11 +242,11 @@ ToolResult Place(const Workplace& at, const Inputs& in) {
     if (std::string why = LockedNote(at, item.id); !why.empty()) return Failed(std::move(why));
     const std::string name = NameOf(p, item.id);
     const bool angles = in.Has("turn") || in.Has("tilt");
-    if (!in.Has("position") && !in.Has("rotation") && !in.Has("along") && !angles) return Failed(Word("ai_tool.scene.place_what"));
-    if ((in.Has("along") || angles) && !IsMount(p, item.id)) return Failed(Say("ai_tool.scene.use_rotation", {{"name", name}}));
-    if (in.Has("along") && angles) return Failed(Word("ai_tool.scene.along_or_angles"));
+    if (!in.Has("position") && !in.Has("rotation") && !in.Has("along") && !angles) return Failed(tr("ai_tool.scene.place_what"));
+    if ((in.Has("along") || angles) && !IsMount(p, item.id)) return Failed(tr("ai_tool.scene.use_rotation", {{"name", name}}));
+    if (in.Has("along") && angles) return Failed(tr("ai_tool.scene.along_or_angles"));
     Vec3* rotation = RotationOf(p, item.id);
-    if (in.Has("rotation") && !rotation) return Failed(Say("ai_tool.scene.use_along", {{"name", name}}));
+    if (in.Has("rotation") && !rotation) return Failed(tr("ai_tool.scene.use_along", {{"name", name}}));
     if (const auto to = in.Point("position")) PositionOf(p, item.id) = *to;
     if (const auto to = in.Point("rotation")) *rotation = *to;
     if (in.Has("along")) {
@@ -257,11 +256,11 @@ ToolResult Place(const Workplace& at, const Inputs& in) {
     if (angles) {
         const auto now = core::AnglesOf(p, item.id);
         const core::TurnTilt next{in.Number("turn").value_or(now.turn), in.Number("tilt").value_or(now.tilt)};
-        if (std::abs(next.turn) > 180 || std::abs(next.tilt) > 90) return Failed(Word("ai_tool.scene.angle_limits"));
+        if (std::abs(next.turn) > 180 || std::abs(next.tilt) > 90) return Failed(tr("ai_tool.scene.angle_limits"));
         core::SetAngles(p, item.id, next);
     }
     KeepPair(at, item.id);
-    return Changed(Say("ai_tool.scene.placed", {{"name", name}}), PlaceText(p, item.id));
+    return Changed(tr("ai_tool.scene.placed", {{"name", name}}), PlaceText(p, item.id));
 }
 
 ToolResult Mirror(const Workplace& at, const Inputs& in) {
@@ -270,11 +269,11 @@ ToolResult Mirror(const Workplace& at, const Inputs& in) {
     if (!item) return Failed(item.why);
     const std::string name = NameOf(p, item.id);
     if (std::string why = LockedNote(at, core::ParentOf(p, item.id)); !why.empty()) return Failed(std::move(why));
-    if (const std::string partner = core::PartnerOf(p, item.id); !partner.empty()) return Failed(Say("ai_tool.scene.has_pair", {{"name", name}, {"partner", NameOf(p, partner)}}));
+    if (const std::string partner = core::PartnerOf(p, item.id); !partner.empty()) return Failed(tr("ai_tool.scene.has_pair", {{"name", name}, {"partner", NameOf(p, partner)}}));
     const int axis = in.Has("across") ? in.Text("across")[0] - 'X' : core::kLeftRight;
     const std::string twin = core::MirrorEntity(p, item.id, axis);
-    if (twin.empty()) return Failed(Say("ai_tool.scene.cannot_mirror", {{"name", name}}));
-    return Changed(Say("ai_tool.scene.mirrored", {{"name", name}, {"twin", NameOf(p, twin)}}));
+    if (twin.empty()) return Failed(tr("ai_tool.scene.cannot_mirror", {{"name", name}}));
+    return Changed(tr("ai_tool.scene.mirrored", {{"name", name}, {"twin", NameOf(p, twin)}}));
 }
 
 ToolResult Rename(const Workplace& at, const Inputs& in) {
@@ -283,10 +282,10 @@ ToolResult Rename(const Workplace& at, const Inputs& in) {
     if (!item) return Failed(item.why);
     if (std::string why = LockedNote(at, item.id); !why.empty()) return Failed(std::move(why));
     const std::string before = NameOf(p, item.id), name = core::TrimName(in.Text("name"));
-    if (name.empty()) return Failed(Word("ai_tool.scene.empty_name"));
-    if (name != before && FindThing(p, name).id != item.id && FindThing(p, name)) return Failed(Say("ai_tool.scene.name_taken", {{"name", name}}));
-    if (!core::RenameEntity(p, item.id, name)) return Answer(Say("ai_tool.scene.has_name", {{"name", name}}));
-    return Changed(Say("ai_tool.scene.renamed", {{"before", before}, {"name", name}}));
+    if (name.empty()) return Failed(tr("ai_tool.scene.empty_name"));
+    if (name != before && FindThing(p, name).id != item.id && FindThing(p, name)) return Failed(tr("ai_tool.scene.name_taken", {{"name", name}}));
+    if (!core::RenameEntity(p, item.id, name)) return Answer(tr("ai_tool.scene.has_name", {{"name", name}}));
+    return Changed(tr("ai_tool.scene.renamed", {{"before", before}, {"name", name}}));
 }
 
 ToolResult Duplicate(const Workplace& at, const Inputs& in) {
@@ -296,8 +295,8 @@ ToolResult Duplicate(const Workplace& at, const Inputs& in) {
     if (std::string why = LockedNote(at, core::ParentOf(p, item.id)); !why.empty()) return Failed(std::move(why));
     const std::string name = NameOf(p, item.id);
     const auto copies = core::DuplicateEntities(p, std::array{item.id});
-    if (copies.empty()) return Failed(Say("ai_tool.scene.cannot_copy", {{"name", name}}));
-    return Changed(Say("ai_tool.scene.duplicated", {{"name", name}, {"copy", NameOf(p, copies.front())}}));
+    if (copies.empty()) return Failed(tr("ai_tool.scene.cannot_copy", {{"name", name}}));
+    return Changed(tr("ai_tool.scene.duplicated", {{"name", name}, {"copy", NameOf(p, copies.front())}}));
 }
 
 // ---- The list ----

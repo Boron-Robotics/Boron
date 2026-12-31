@@ -448,7 +448,7 @@ bool IsStlFile(const std::filesystem::path& file) { return HasExtension(file, ".
 
 bool FitsInMemory(uint64_t needed, uint64_t memory, std::string& out_error) {
     if (!memory || needed <= memory) return true;
-    out_error = core::Say("model.refused.memory", {{"needed", core::MemoryText(needed)}, {"free", core::MemoryText(memory)}});
+    out_error = core::tr("model.refused.memory", {{"needed", core::MemoryText(needed)}, {"free", core::MemoryText(memory)}});
     return false;
 }
 

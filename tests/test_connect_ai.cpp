@@ -133,8 +133,8 @@ TEST_CASE("The AI answers in the chat, and its changes are one step that can be 
     CHECK(talk.Ask("Add two thrusters", LookAtScreen(ed, {})));
     std::set<std::string> doing;
     CHECK(w.UntilAnswered([&] { doing.insert(talk.Who().Doing()); CHECK((!talk.Thinking() || ed.project.engines.size() == engines)); }));
-    CHECK(doing.contains(core::Word("ai.doing.scene_read")));
-    CHECK(doing.contains(core::Word("ai.doing.scene_change")));
+    CHECK(doing.contains(core::tr("ai.doing.scene_read")));
+    CHECK(doing.contains(core::tr("ai.doing.scene_change")));
     auto& answer = talk.Messages().back();
     CHECK(answer.text == "Added **two** thrusters.");
     CHECK(answer.changes.texts.size() == 2);
@@ -146,7 +146,7 @@ TEST_CASE("The AI answers in the chat, and its changes are one step that can be 
     CHECK(answer.changes.state == State::Undone);
     talk.Toggle(answer);
     CHECK(ed.project.engines.size() == engines + 2);
-    CHECK(w.ai.Questions()[0].dump().find(core::Word("view.scene")) != std::string::npos);
+    CHECK(w.ai.Questions()[0].dump().find(core::tr("view.scene")) != std::string::npos);
 
     // What the user typed and what the AI did are kept apart.
     CHECK(talk.Ask("/settings.set item=Main_Engine name=\"Max Force\" value=5", {}));

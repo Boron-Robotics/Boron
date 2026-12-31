@@ -10,12 +10,12 @@
 namespace boron::studio {
 
 using namespace ui;
-using core::Word;
+using core::tr;
 
 void RenderAbout(bool* open, const core::BuildInfo& info) {
     if (!*open) return;
     constexpr float kWidth = 380.0f, kLogo = 72.0f;
-    ModalCard("##about", Word("about.title"), open, kWidth, [&] {
+    ModalCard("##about", tr("about.title"), open, kWidth, [&] {
         const auto center = [](float w) { ImGui::SetCursorPosX(std::floor((ImGui::GetWindowWidth() - w) * 0.5f)); };
         Gap(tokens::SpaceSm);
         center(kLogo);
@@ -26,12 +26,12 @@ void RenderAbout(bool* open, const core::BuildInfo& info) {
         Text(TextVariant::HeadingSm, version);
         Gap(tokens::SpaceSm);
         Paragraph(TextVariant::Label, TextTone::Secondary,
-                  Word("about.license"));
+                  tr("about.license"));
         Gap(tokens::SpaceSm);
-        PropertyValue(Word("about.system"), info.platform);
-        PropertyValue(Word("field.physics"), "MuJoCo " + std::string(core::PhysicsVersion()));
-        PropertyValue(Word("about.learning"), "PyTorch");
-        PropertyValue(Word("about.interface"), "SDL, Dear ImGui, Tabler Icons");
+        PropertyValue(tr("about.system"), info.platform);
+        PropertyValue(tr("field.physics"), "MuJoCo " + std::string(core::PhysicsVersion()));
+        PropertyValue(tr("about.learning"), "PyTorch");
+        PropertyValue(tr("about.interface"), "SDL, Dear ImGui, Tabler Icons");
     });
 }
 

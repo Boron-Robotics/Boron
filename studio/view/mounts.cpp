@@ -12,7 +12,7 @@
 
 namespace boron::studio {
 
-using core::Say;
+using core::tr;
 using core::operator*;
 using core::operator+;
 
@@ -237,7 +237,7 @@ std::map<std::string, std::string> MountProblems(const core::ProjectData& p, std
             if (away > kFar * robot) {
                 char text[32];
                 std::snprintf(text, sizeof(text), "%.2f", away);
-                out[m.id] = Say("mount.far_away", {{"name", name}, {"distance", text}, {"part", own->name}});
+                out[m.id] = tr("mount.far_away", {{"name", name}, {"distance", text}, {"part", own->name}});
                 continue;
             }
         }
@@ -252,7 +252,7 @@ std::map<std::string, std::string> MountProblems(const core::ProjectData& p, std
             nearest = t;
             blocked = i;
         }
-        if (blocked < parts.size()) out[m.id] = Say("mount.looks_into", {{"name", name}, {"part", p.parts[blocked].name}});
+        if (blocked < parts.size()) out[m.id] = tr("mount.looks_into", {{"name", name}, {"part", p.parts[blocked].name}});
     }
     return out;
 }

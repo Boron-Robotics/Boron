@@ -21,11 +21,11 @@ std::set<std::string> Placeholders(const std::string& text) {
     return out;
 }
 
-// Every Say(...) and Word(...) in the sources: what stands between its parentheses. One inside another is a call of its own.
+// Every tr(...) in the sources: what stands between its parentheses. One inside another is a call of its own.
 std::vector<std::string> Calls(const std::string& code) {
     std::vector<std::string> out;
-    static const std::regex kSay(R"(\b(?:Say|Word)\()");
-    for (std::sregex_iterator it(code.begin(), code.end(), kSay), end; it != end; ++it) {
+    static const std::regex kCall(R"(\btr\()");
+    for (std::sregex_iterator it(code.begin(), code.end(), kCall), end; it != end; ++it) {
         const size_t from = static_cast<size_t>(it->position() + it->length());
         int depth = 1;
         bool quoted = false;
@@ -46,22 +46,22 @@ std::vector<std::string> Calls(const std::string& code) {
 }  // namespace
 
 TEST_CASE("Texts get their values, and mistakes stay harmless") {
-    CHECK(Say("connect_brain.title") == "Connect Brain");
-    CHECK(Say("connect_brain.different.sensor_range", {{"now", "40"}, {"trained", "50"}}) == "sees 40 m far, trained with 50 m");
-    CHECK(Say("connect_brain.summary.blocked", {{"count", 1}}) == "1 row needs another choice.");
-    CHECK(Say("connect_brain.summary.blocked", {{"count", 0}}) == "0 rows need another choice.");
-    CHECK(Say("connect_brain.summary.blocked", {{"count", 11}}) == "11 rows need another choice.");
+    CHECK(tr("connect_brain.title") == std::string("Connect Brain"));
+    CHECK(tr("connect_brain.different.sensor_range", {{"now", "40"}, {"trained", "50"}}) == "sees 40 m far, trained with 50 m");
+    CHECK(tr("connect_brain.summary.blocked", {{"count", 1}}) == "1 row needs another choice.");
+    CHECK(tr("connect_brain.summary.blocked", {{"count", 0}}) == "0 rows need another choice.");
+    CHECK(tr("connect_brain.summary.blocked", {{"count", 11}}) == "11 rows need another choice.");
     // A name the user chose is never taken for a placeholder.
-    CHECK(Say("connect_brain.different.kind", {{"now", "{trained}"}, {"trained", "x"}}) == "{trained} instead of x");
-    CHECK(Say("connect_brain.different.position") == "sits {distance} m from where it was");
-    CHECK(Say("training.check.little_memory_free", {{"count", 1}, {"needed", "8 GB"}, {"free", "2 GB"}}) ==
+    CHECK(tr("connect_brain.different.kind", {{"now", "{trained}"}, {"trained", "x"}}) == "{trained} instead of x");
+    CHECK(tr("connect_brain.different.position") == std::string("sits {distance} m from where it was"));
+    CHECK(tr("training.check.little_memory_free", {{"count", 1}, {"needed", "8 GB"}, {"free", "2 GB"}}) ==
           "1 instance needs about 8 GB of memory. Only 2 GB is free, so the computer may freeze. Close other programs.");
-    CHECK(Say("brain.misfit.wrong_size", {{"count", 1}, {"signal", "Belly"}, {"now", 3}}) == "it reads 1 value from Belly, not 3");
-    CHECK(Say("change.group.rewards", {{"changes", "Alive from 0 to 1"}}) == "Rewards: Alive from 0 to 1. The score may drop at first.");
-    CHECK(Say("no.such.text", {{"now", 1}}) == "no.such.text");
-    CHECK(Word("setting.crash") == std::string("Crash Pen"));
-    CHECK(Word("no.such.text") == std::string("no.such.text"));
-    CHECK(Say("connect_brain") == "connect_brain");
+    CHECK(tr("brain.misfit.wrong_size", {{"count", 1}, {"signal", "Belly"}, {"now", 3}}) == "it reads 1 value from Belly, not 3");
+    CHECK(tr("change.group.rewards", {{"changes", "Alive from 0 to 1"}}) == "Rewards: Alive from 0 to 1. The score may drop at first.");
+    CHECK(tr("no.such.text", {{"now", 1}}) == "no.such.text");
+    CHECK(tr("setting.crash") == std::string("Crash Pen"));
+    CHECK(tr("no.such.text") == std::string("no.such.text"));
+    CHECK(tr("connect_brain") == std::string("connect_brain"));
 }
 
 TEST_CASE("Every text is used, and every use has a text and its values") {
@@ -97,7 +97,7 @@ TEST_CASE("Every text is used, and every use has a text and its values") {
                 CHECK(AllTexts().contains(key));
                 used.insert(key);
             }
-            static const std::regex kHidden(R"(\bSay\(\s*\w+\s*[,)])");
+            static const std::regex kHidden(R"(\btr\(\s*[\w.>-]+\s*,)");
             CHECK_MESSAGE(!std::regex_search(code, kHidden), name << ": write the key out, so that this test can check its values");
             for (const std::string& call : Calls(code)) {
                 ++calls;

@@ -106,16 +106,16 @@ Points Judge::Decide(const Simulation& sim, bool stable) {
 
 std::string EventText(const RobotEvent& e) {
     switch (e.end) {
-        case EpisodeEnd::TimeUp: return Say("episode.end.time_up");
-        case EpisodeEnd::Unstable: return Say("episode.end.unstable");
-        case EpisodeEnd::Goal: return Say("episode.end.goal", {{"part", e.part}, {"other", e.other}});
-        case EpisodeEnd::HitObject: return Say("episode.end.hit_object", {{"part", e.part}, {"other", e.other}});
-        case EpisodeEnd::HitGround: return Say("episode.end.hit_ground", {{"part", e.part}});
-        case EpisodeEnd::KillZone: return Say("episode.end.kill_zone", {{"part", e.part}, {"other", e.other}});
-        case EpisodeEnd::Fell: return Say("episode.end.fell");
-        case EpisodeEnd::HardLanding: return Say("episode.end.hard_landing", {{"part", e.part}});
-        case EpisodeEnd::ObjectLost: return Say("episode.end.object_lost", {{"object", e.other}});
-        case EpisodeEnd::LeftMap: return Say("episode.end.left_map");
+        case EpisodeEnd::TimeUp: return tr("episode.end.time_up");
+        case EpisodeEnd::Unstable: return tr("episode.end.unstable");
+        case EpisodeEnd::Goal: return tr("episode.end.goal", {{"part", e.part}, {"other", e.other}});
+        case EpisodeEnd::HitObject: return tr("episode.end.hit_object", {{"part", e.part}, {"other", e.other}});
+        case EpisodeEnd::HitGround: return tr("episode.end.hit_ground", {{"part", e.part}});
+        case EpisodeEnd::KillZone: return tr("episode.end.kill_zone", {{"part", e.part}, {"other", e.other}});
+        case EpisodeEnd::Fell: return tr("episode.end.fell");
+        case EpisodeEnd::HardLanding: return tr("episode.end.hard_landing", {{"part", e.part}});
+        case EpisodeEnd::ObjectLost: return tr("episode.end.object_lost", {{"object", e.other}});
+        case EpisodeEnd::LeftMap: return tr("episode.end.left_map");
     }
     return {};
 }
@@ -127,10 +127,10 @@ std::string CrashWithoutDriving(const ProjectData& p) {
     for (auto event = sim->Event(); sim->Time() < 1; event = sim->Event()) {
         if (event && IsCrash(event->end)) {
             const std::string crash = EventText(*event);
-            if (sim->Time() < 0.05) return Say("training.check.crash_at_start", {{"crash", crash}});
+            if (sim->Time() < 0.05) return tr("training.check.crash_at_start", {{"crash", crash}});
             char seconds[32];
             std::snprintf(seconds, sizeof(seconds), "%.1f", sim->Time());
-            return Say("training.check.crash_after", {{"crash", crash}, {"seconds", seconds}});
+            return tr("training.check.crash_after", {{"crash", crash}, {"seconds", seconds}});
         }
         if (event || !sim->Step()) return {};
     }

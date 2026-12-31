@@ -11,21 +11,19 @@
 namespace boron::agent {
 
 namespace {
-
-using core::Say;
-using core::Word;
+using core::tr;
 
 ToolResult List(const Workplace& at, const Inputs& in) {
     const Found item = FindWithSettings(at.project, in.Text("item"));
     if (!item) return Failed(item.why);
     const std::string name = NameOf(at.project, item.id);
     const auto settings = core::SettingsOf(at.project, item.id);
-    if (settings.empty()) return Answer(Say("ai_tool.settings.none", {{"name", name}}));
+    if (settings.empty()) return Answer(tr("ai_tool.settings.none", {{"name", name}}));
     std::string out = "# " + name;
-    for (const auto& s : settings) out += "\n- **" + std::string(Word(s.name)) + "** " + core::ValueText(s) + " (" + core::LimitsText(s) + ")";
+    for (const auto& s : settings) out += "\n- **" + std::string(tr(s.name)) + "** " + core::ValueText(s) + " (" + core::LimitsText(s) + ")";
     // Where it says what they mean.
     const auto* page = core::PageOf(at.project, item.id);
-    if (page || item.id == core::kProjectSettings) out += "\n\n" + Say("ai_tool.settings.explained", {{"name", page ? Word(page->name) : name}});
+    if (page || item.id == core::kProjectSettings) out += "\n\n" + tr("ai_tool.settings.explained", {{"name", page ? tr(page->name) : name}});
     return Answer(out);
 }
 
@@ -35,20 +33,20 @@ ToolResult Set(const Workplace& at, const Inputs& in) {
     if (std::string why = LockedNote(at, item.id); !why.empty()) return Failed(std::move(why));
     const std::string name = NameOf(at.project, item.id), wanted = in.Text("name");
     auto settings = core::SettingsOf(at.project, item.id);
-    if (settings.empty()) return Failed(Say("ai_tool.settings.none", {{"name", name}}));
-    const auto it = std::find_if(settings.begin(), settings.end(), [&](const auto& s) { return core::SameName(Word(s.name), wanted); });
+    if (settings.empty()) return Failed(tr("ai_tool.settings.none", {{"name", name}}));
+    const auto it = std::find_if(settings.begin(), settings.end(), [&](const auto& s) { return core::SameName(tr(s.name), wanted); });
     if (it == settings.end()) {
         std::vector<std::string> names;
-        for (const auto& s : settings) names.emplace_back(Word(s.name));
-        return Failed(Say("ai_tool.settings.unknown", {{"name", name}, {"setting", wanted}, {"settings", Join(names)}}));
+        for (const auto& s : settings) names.emplace_back(tr(s.name));
+        return Failed(tr("ai_tool.settings.unknown", {{"name", name}, {"setting", wanted}, {"settings", Join(names)}}));
     }
-    const std::string setting = Word(it->name), before = core::ValueText(*it);
+    const std::string setting = tr(it->name), before = core::ValueText(*it);
     if (std::string why = core::SetValue(*it, in.Value("value")); !why.empty()) return Failed(std::move(why));
     const std::string after = core::ValueText(*it);
-    if (after == before) return Answer(Say("ai_tool.settings.same", {{"setting", setting}, {"name", name}, {"value", after}}));
+    if (after == before) return Answer(tr("ai_tool.settings.same", {{"setting", setting}, {"name", name}, {"value", after}}));
     KeepPair(at, item.id);
-    return Changed(item.id == core::kProjectSettings ? Say("ai_tool.settings.changed", {{"setting", setting}, {"from", before}, {"to", after}})
-                                                     : Say("ai_tool.settings.changed_of", {{"setting", setting}, {"name", name}, {"from", before}, {"to", after}}));
+    return Changed(item.id == core::kProjectSettings ? tr("ai_tool.settings.changed", {{"setting", setting}, {"from", before}, {"to", after}})
+                                                     : tr("ai_tool.settings.changed_of", {{"setting", setting}, {"name", name}, {"from", before}, {"to", after}}));
 }
 
 constexpr ToolInput kList[] = {{"item", "ai_tool.input.item_or_project"}};

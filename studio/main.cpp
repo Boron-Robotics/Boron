@@ -402,7 +402,7 @@ int main(int argc, char* argv[]) {
     const auto serve_apps = [&] {
         if (ImGui::IsAnyMouseDown()) return;
         app_config.Apps().Serve([&](const std::string& app, const boron::agent::ToolCall& call) {
-            return workspace ? workspace->RunForApp(app, call) : boron::mcp::ToolReply{false, boron::core::Word("mcp.no_project")};
+            return workspace ? workspace->RunForApp(app, call) : boron::mcp::ToolReply{false, boron::core::tr("mcp.no_project")};
         });
     };
 

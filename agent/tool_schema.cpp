@@ -20,12 +20,12 @@ std::string NameFromSent(std::span<const Tool> tools, const std::string& sent) {
     return it == tools.end() ? sent : it->FullName();  // one that does not exist gets that as its answer
 }
 
-std::string ToolAbout(const Tool& tool) { return core::Word(tool.about); }
+std::string ToolAbout(const Tool& tool) { return core::tr(tool.about); }
 
 json InputSchema(const Tool& tool) {
     json properties = json::object(), needed = json::array();
     for (const auto& input : tool.inputs) {
-        json p = {{"type", "string"}, {"description", core::Word(input.about)}};
+        json p = {{"type", "string"}, {"description", core::tr(input.about)}};
         switch (input.kind) {
             case InputKind::Text:
                 if (input.choices) p["enum"] = input.choices();

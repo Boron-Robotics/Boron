@@ -12,11 +12,11 @@ namespace boron::studio {
 using core::ComponentPage;
 using core::ComponentPages;
 using core::PageOf;
-using core::Word;
+using core::tr;
 
 HelpValues ComponentValuesOf(core::ProjectData& p, std::string_view id) {
     HelpValues out;
-    for (const auto& s : core::SettingsOf(p, id)) out.emplace(Word(s.name), core::ValueText(s));
+    for (const auto& s : core::SettingsOf(p, id)) out.emplace(tr(s.name), core::ValueText(s));
     return out;
 }
 
@@ -54,7 +54,7 @@ void ComponentHelp::Marks(const core::ProjectData& p, std::string_view selected,
     if (!page) return rows();
     const auto has = [&](std::string_view label) { return core::FindHelp(page->sections, label) != nullptr; };
     const std::string clicked = window_.Marks(has, page == &Page(), rows);
-    if (!clicked.empty()) Show(*page, clicked == Word("field.kind") ? "" : std::string_view(clicked));
+    if (!clicked.empty()) Show(*page, clicked == tr("field.kind") ? "" : std::string_view(clicked));
 }
 
 void ComponentHelp::Open(const core::ProjectData& p, std::string_view selected, bool engines) {
@@ -73,12 +73,12 @@ void ComponentHelp::Render(core::ProjectData& p, std::string_view selected) {
             if (page.engine != engines_) continue;
             if (&page == &Page()) at = static_cast<int>(pages.size());
             pages.push_back(&page);
-            names.push_back(Word(page.name));
+            names.push_back(tr(page.name));
         }
-        if (ui::PropertySelect("kind", Word("help.about"), &at, names, width * 0.6f)) Show(*pages[static_cast<size_t>(at)], {});
+        if (ui::PropertySelect("kind", tr("help.about"), &at, names, width * 0.6f)) Show(*pages[static_cast<size_t>(at)], {});
     };
     const bool same = PageOf(p, selected) == &Page();
-    window_.Render(engines_ ? Word("view.engines_help") : Word("view.sensors_help"), Page().sections, same ? ComponentValuesOf(p, selected) : HelpValues{}, NewComponentValues(Page()), choose, 24);
+    window_.Render(engines_ ? tr("view.engines_help") : tr("view.sensors_help"), Page().sections, same ? ComponentValuesOf(p, selected) : HelpValues{}, NewComponentValues(Page()), choose, 24);
 }
 
 }  // namespace boron::studio

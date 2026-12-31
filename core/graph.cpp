@@ -134,7 +134,7 @@ std::vector<Signal> SignalsOf(const ProjectData& p, std::string_view source_view
     if (!ref) return {};
     std::vector<Signal> out;
     const auto add = [&](std::initializer_list<SignalKind> kinds) {
-        for (const auto kind : kinds) out.push_back({id, kind, Word(SpecOf(kind).label), {SpecOf(kind).count}});
+        for (const auto kind : kinds) out.push_back({id, kind, tr(SpecOf(kind).label), {SpecOf(kind).count}});
     };
     using enum SignalKind;
     switch (ref->kind) {
@@ -149,7 +149,7 @@ std::vector<Signal> SignalsOf(const ProjectData& p, std::string_view source_view
             break;
         case EntityKind::Sensor: {
             const auto& s = p.sensors[ref->index];
-            out.push_back({id, Reading, Word(SpecOf(Reading).label), SpecOf(s.kind).shape(s)});
+            out.push_back({id, Reading, tr(SpecOf(Reading).label), SpecOf(s.kind).shape(s)});
             break;
         }
         default: break;
@@ -247,8 +247,8 @@ const GraphLink* FindLink(const BlueprintGraph& g, int id) { return ById(g.links
 std::string NodeTitle(const GraphNode& node) {
     if (!node.title.empty()) return node.title;
     if (node.type == NodeType::Activation || node.type == NodeType::MathOp) return NameOf(node.op);
-    if (node.type == NodeType::RobotInput) return Word("node.inputs");
-    if (node.type == NodeType::EngineOutput) return Word("node.outputs");
+    if (node.type == NodeType::RobotInput) return tr("node.inputs");
+    if (node.type == NodeType::EngineOutput) return tr("node.outputs");
     return SpecOf(node.type).name;
 }
 
@@ -282,15 +282,15 @@ bool CanConnect(const BlueprintGraph& g, int pin_a, int pin_b, std::string* why)
     };
     const GraphPin* from = FindPin(g, pin_a);
     const GraphPin* to = FindPin(g, pin_b);
-    if (!from || !to) return no(Say("blueprint.wire.pin_gone"));
-    if (from->kind == to->kind) return no(Say(from->kind == PinKind::Input ? "blueprint.wire.both_inputs" : "blueprint.wire.both_outputs"));
+    if (!from || !to) return no(tr("blueprint.wire.pin_gone"));
+    if (from->kind == to->kind) return no(tr(from->kind == PinKind::Input ? "blueprint.wire.both_inputs" : "blueprint.wire.both_outputs"));
     if (from->kind == PinKind::Input) std::swap(from, to);
     for (const auto& l : g.links) {
         if (l.end_pin_id != to->id) continue;
-        if (l.start_pin_id == from->id) return no(Say("blueprint.wire.already_connected"));
-        if (!from->feature.empty() && l.start_pin_id == AllSignalsPin(g)) return no(Say("blueprint.wire.all_connected"));
+        if (l.start_pin_id == from->id) return no(tr("blueprint.wire.already_connected"));
+        if (!from->feature.empty() && l.start_pin_id == AllSignalsPin(g)) return no(tr("blueprint.wire.all_connected"));
     }
-    if (Reaches(g, to->node_id, from->node_id)) return no(Say("blueprint.wire.loop"));
+    if (Reaches(g, to->node_id, from->node_id)) return no(tr("blueprint.wire.loop"));
     return true;
 }
 
@@ -526,24 +526,24 @@ GraphReport CheckGraph(const ProjectData& all) {
         const auto issue = [&](std::string text, int pin = 0) { report.issues.push_back({node.id, pin, std::move(text)}); };
         const auto& pins = pins_of[node.id];
         if (node.type == NodeType::RobotInput) {
-            if (pins.size() <= 1) issue(Say("blueprint.problem.reads_nothing"));
+            if (pins.size() <= 1) issue(tr("blueprint.problem.reads_nothing"));
             const bool goal = HasTrigger(p, TriggerKind::GoalZone);
             int64_t total = 0;
             bool known = true;
             for (const auto* pin : pins) {
                 if (pin->feature.empty()) continue;
                 if (const auto s = SignalOf(p, *pin)) report.shapes[pin->id] = s->shape;
-                else issue(Say("blueprint.problem.signal_gone", {{"signal", PinLabel(p, *pin)}}), pin->id);
-                if (pin->source_id == kRobotId && !goal) issue(Say("blueprint.problem.needs_goal", {{"signal", PinLabel(p, *pin)}}), pin->id);
+                else issue(tr("blueprint.problem.signal_gone", {{"signal", PinLabel(p, *pin)}}), pin->id);
+                if (pin->source_id == kRobotId && !goal) issue(tr("blueprint.problem.needs_goal", {{"signal", PinLabel(p, *pin)}}), pin->id);
                 if (const auto ref = FindEntity(p, pin->source_id); ref && ref->kind == EntityKind::Sensor) {
                     const auto& s = p.sensors[ref->index];
-                    if (SpecOf(s.kind).follows && !HasTarget(p, s)) issue(Say("blueprint.problem.needs_target", {{"signal", PinLabel(p, *pin)}}), pin->id);
+                    if (SpecOf(s.kind).follows && !HasTarget(p, s)) issue(tr("blueprint.problem.needs_target", {{"signal", PinLabel(p, *pin)}}), pin->id);
                 }
                 total += report.SizeOf(pin->id);
                 known = known && report.SizeOf(pin->id) > 0;
             }
             if (total > kMaxSignalValues) {
-                issue(Say("blueprint.problem.too_many_values", {{"values", total}, {"most", kMaxSignalValues}}));
+                issue(tr("blueprint.problem.too_many_values", {{"values", total}, {"most", kMaxSignalValues}}));
             } else if (known && total > 0) {
                 report.shapes[AllSignalsPin(g)] = {static_cast<int>(total)};
             }
@@ -561,7 +561,7 @@ GraphReport CheckGraph(const ProjectData& all) {
             sizes.push_back(report.SizeOf(from));
             known = known && sizes.back() > 0;
         }
-        if (sizes.empty()) issue(Say("blueprint.problem.not_connected"), in);
+        if (sizes.empty()) issue(tr("blueprint.problem.not_connected"), in);
         if (sizes.empty() || !known) return;  // the node that caused it says why
 
         int64_t n = sizes.front();
@@ -570,12 +570,12 @@ GraphReport CheckGraph(const ProjectData& all) {
             for (const int size : sizes) n += size;
         } else if (node.type == NodeType::MathOp && std::any_of(sizes.begin(), sizes.end(), [&](int s) { return s != n; })) {
             std::string list;
-            for (const int size : sizes) list += (list.empty() ? std::string() : Say("list.between")) + std::to_string(size);
-            issue(Say("blueprint.problem.different_sizes", {{"sizes", list}}), in);
+            for (const int size : sizes) list += (list.empty() ? std::string() : tr("list.between")) + std::to_string(size);
+            issue(tr("blueprint.problem.different_sizes", {{"sizes", list}}), in);
             return;
         }
         const auto set = [&](std::string_view name, int64_t size) {
-            if (size > kMaxSignalValues) issue(Say("blueprint.problem.too_many_values", {{"values", size}, {"most", kMaxSignalValues}}));
+            if (size > kMaxSignalValues) issue(tr("blueprint.problem.too_many_values", {{"values", size}, {"most", kMaxSignalValues}}));
             else report.shapes[pin_named(name)] = {static_cast<int>(size)};
         };
         if (n > kMaxSignalValues) {
@@ -586,9 +586,9 @@ GraphReport CheckGraph(const ProjectData& all) {
         switch (node.type) {
             case NodeType::EngineOutput: {
                 const auto engines = static_cast<int64_t>(NetworkEngines(p).size());
-                if (p.engines.empty()) issue(Say("blueprint.problem.no_engines"));
-                else if (engines == 0) issue(Say("blueprint.problem.controls_nothing"));
-                else if (n != engines) issue(Say("blueprint.problem.one_value_per_engine", {{"engines", engines}, {"values", n}}), in);
+                if (p.engines.empty()) issue(tr("blueprint.problem.no_engines"));
+                else if (engines == 0) issue(tr("blueprint.problem.controls_nothing"));
+                else if (n != engines) issue(tr("blueprint.problem.one_value_per_engine", {{"engines", engines}, {"values", n}}), in);
                 break;
             }
             case NodeType::Linear:
@@ -599,7 +599,7 @@ GraphReport CheckGraph(const ProjectData& all) {
             case NodeType::Split: {
                 const auto first = static_cast<int64_t>(ParamOf(node, node_value::kFirstPart));
                 if (first >= n) {
-                    issue(Say("blueprint.problem.split", {{"first", first}, {"values", n}}));
+                    issue(tr("blueprint.problem.split", {{"first", first}, {"values", n}}));
                     break;
                 }
                 set(pin_name::kFirst, first);

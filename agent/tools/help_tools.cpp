@@ -11,15 +11,13 @@
 namespace boron::agent {
 
 namespace {
-
-using core::Say;
-using core::Word;
+using core::tr;
 using Sections = std::vector<core::HelpSection>;
 
 std::string Written(const core::HelpItem& i) {
     std::string out = "- **" + i.title + "** " + i.text;
-    if (!i.also.empty()) out += " " + Say("ai_tool.explain.also", {{"settings", Join(i.also)}});
-    if (!i.higher.empty()) out += std::string(" ") + Word("help.higher") + " " + i.higher + " " + Word("help.lower") + " " + i.lower;
+    if (!i.also.empty()) out += " " + tr("ai_tool.explain.also", {{"settings", Join(i.also)}});
+    if (!i.higher.empty()) out += std::string(" ") + tr("help.higher") + " " + i.higher + " " + tr("help.lower") + " " + i.lower;
     return out;
 }
 
@@ -31,18 +29,18 @@ bool Explains(const core::HelpItem& i, std::string_view option) {
 std::string Overview() {
     std::string out;
     for (const bool engines : {false, true}) {
-        out += (engines ? "\n\n# " : "# ") + std::string(Word(engines ? "ai_tool.explain.engines" : "ai_tool.explain.sensors"));
+        out += (engines ? "\n\n# " : "# ") + std::string(tr(engines ? "ai_tool.explain.engines" : "ai_tool.explain.sensors"));
         for (const auto& page : core::ComponentPages()) {
-            if (page.engine == engines) out += "\n- **" + std::string(Word(page.name)) + "** " + page.sections.at(0).items.at(0).text;
+            if (page.engine == engines) out += "\n- **" + std::string(tr(page.name)) + "** " + page.sections.at(0).items.at(0).text;
         }
     }
-    return out + "\n\n" + Word("ai_tool.explain.more");
+    return out + "\n\n" + tr("ai_tool.explain.more");
 }
 
 std::vector<std::string> Topics() {
     std::vector<std::string> out;
-    for (const auto& page : core::ComponentPages()) out.emplace_back(Word(page.name));
-    out.emplace_back(Word("status.project"));
+    for (const auto& page : core::ComponentPages()) out.emplace_back(tr(page.name));
+    out.emplace_back(tr("status.project"));
     return out;
 }
 
@@ -52,19 +50,19 @@ struct Topic {
 };
 // A kind, the project, or a sensor or engine that is in it.
 Topic FindTopic(const core::ProjectData& p, std::string_view about) {
-    for (const auto& page : core::ComponentPages()) if (core::SameName(Word(page.name), about)) return {Word(page.name), &page.sections};
+    for (const auto& page : core::ComponentPages()) if (core::SameName(tr(page.name), about)) return {tr(page.name), &page.sections};
     const Found item = FindWithSettings(p, about);
     if (!item) return {};
-    if (item.id == core::kProjectSettings) return {Word("status.project"), &core::SettingHelpTexts()};
-    if (const auto* page = core::PageOf(p, item.id)) return {Word(page->name), &page->sections};
+    if (item.id == core::kProjectSettings) return {tr("status.project"), &core::SettingHelpTexts()};
+    if (const auto* page = core::PageOf(p, item.id)) return {tr(page->name), &page->sections};
     return {};
 }
 
 ToolResult Read(const Workplace& at, const Inputs& in) {
     const std::string about = in.Text("about"), option = in.Text("option");
-    if (about.empty()) return option.empty() ? Answer(Overview()) : Failed(Say("ai_tool.explain.about_what", {{"option", option}}));
+    if (about.empty()) return option.empty() ? Answer(Overview()) : Failed(tr("ai_tool.explain.about_what", {{"option", option}}));
     const Topic topic = FindTopic(at.project, about);
-    if (!topic.sections) return Failed(Say("ai_tool.explain.unknown", {{"about", about}, {"topics", Join(Topics())}}));
+    if (!topic.sections) return Failed(tr("ai_tool.explain.unknown", {{"about", about}, {"topics", Join(Topics())}}));
 
     std::string page;
     std::vector<std::string> options;
@@ -76,7 +74,7 @@ ToolResult Read(const Workplace& at, const Inputs& in) {
             options.push_back(i.title);
         }
     }
-    if (!option.empty()) return Failed(Say("ai_tool.explain.no_option", {{"name", topic.name}, {"option", option}, {"options", Join(options)}}));
+    if (!option.empty()) return Failed(tr("ai_tool.explain.no_option", {{"name", topic.name}, {"option", option}, {"options", Join(options)}}));
     return Answer(page);
 }
 

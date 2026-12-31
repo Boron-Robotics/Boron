@@ -70,7 +70,7 @@ std::span<const LandscapeLook* const> AllLandscapeLooks() { return kAll; }
 void UseLandscape(Editor& ed, LandscapeKind kind) {
     core::ApplyLandscape(ed.project, kind);
     ed.Changed();
-    ed.toast.Show(core::Say("landscape.done", {{"name", core::Word(LookOf(kind).name)}}));
+    ed.toast.Show(core::tr("landscape.done", {{"name", core::tr(LookOf(kind).name)}}));
 }
 
 }  // namespace boron::studio

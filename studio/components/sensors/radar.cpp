@@ -13,7 +13,7 @@ namespace boron::studio::sensors {
 namespace {
 
 using namespace ui;
-using core::Word;
+using core::tr;
 
 bool Rows(const Editor& ed, SettingRows& rows, const core::SensorMount& s) {
     bool c = RayRows(ed, rows, s);
@@ -26,7 +26,7 @@ void Reading(const core::SensorMount& s, const core::SensorReading& now, size_t 
     RaysHit(now, hits);
     float fastest = 0;
     for (const auto& ray : now.rays) if (std::abs(ray.closing) > std::abs(fastest)) fastest = ray.closing;
-    PropertyValue(fastest < 0 ? Word("live.fastest_away") : Word("live.fastest_closer"), Amount(std::abs(fastest), core::unit::kMetresPerSecond));
+    PropertyValue(fastest < 0 ? tr("live.fastest_away") : tr("live.fastest_closer"), Amount(std::abs(fastest), core::unit::kMetresPerSecond));
     std::vector<ScopePoint> points;
     const auto dirs = core::SensorRays(s);
     for (size_t i = 0; i < std::min(dirs.size(), now.rays.size()); ++i) {
@@ -36,7 +36,7 @@ void Reading(const core::SensorMount& s, const core::SensorReading& now, size_t 
     }
     Gap(tokens::SpaceXs);
     PolarScope("##scope", points, Amount(s.max_range, core::unit::kMetres, 0));
-    Text(TextVariant::Label, TextTone::Disabled, Word("live.radar_colors"));
+    Text(TextVariant::Label, TextTone::Disabled, tr("live.radar_colors"));
 }
 
 }  // namespace

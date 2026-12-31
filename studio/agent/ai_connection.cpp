@@ -8,8 +8,7 @@
 namespace boron::studio {
 
 using agent::AiError;
-using core::Say;
-using core::Word;
+using core::tr;
 
 std::unique_ptr<agent::Connector> MakeConnector() {
     if (const char* address = std::getenv(core::variables::kAiTestAddress); address && address[0]) {
@@ -20,11 +19,11 @@ std::unique_ptr<agent::Connector> MakeConnector() {
 
 const char* StorageName() {
 #if defined(BORON_PLATFORM_MACOS)
-    return Word("ai.connect.store.mac");
+    return tr("ai.connect.store.mac");
 #elif defined(BORON_PLATFORM_WINDOWS)
-    return Word("ai.connect.store.windows");
+    return tr("ai.connect.store.windows");
 #else
-    return Word("ai.connect.store.linux");
+    return tr("ai.connect.store.linux");
 #endif
 }
 
@@ -32,25 +31,25 @@ std::string ProblemText(const agent::Problem& problem, const agent::Provider* pr
     const std::string name = provider ? provider->name : "AI", company = provider ? provider->company : "";
     switch (problem.error) {
         case AiError::None: return {};
-        case AiError::NotConnected: return Word("ai.problem.not_connected");
-        case AiError::KeyLocked: return Say("ai.problem.key_locked", {{"store", StorageName()}});
-        case AiError::WrongKey: return Say("ai.problem.wrong_key", {{"company", company}});
-        case AiError::NotAllowed: return Say("ai.problem.not_allowed", {{"company", company}, {"why", problem.detail}});
-        case AiError::NoCredit: return Say("ai.problem.no_credit", {{"company", company}});
-        case AiError::TooManyRequests: return Say("ai.problem.too_many", {{"company", company}});
-        case AiError::ModelNotFound: return Say("ai.problem.no_model", {{"name", name}});
-        case AiError::TooLong: return Word("ai.problem.too_long");
-        case AiError::Busy: return Say("ai.problem.busy", {{"name", name}});
-        case AiError::Offline: return Say("ai.problem.offline", {{"company", company}});
-        case AiError::TimedOut: return Say("ai.problem.timed_out", {{"name", name}});
-        case AiError::NotSecure: return Say("ai.problem.not_secure", {{"company", company}});
-        case AiError::Refused: return Say("ai.problem.refused", {{"name", name}});
-        case AiError::CutShort: return Word("ai.problem.cut_short");
-        case AiError::TooManySteps: return Say("ai.problem.too_many_steps", {{"name", name}});
-        case AiError::Unreadable: return Say("ai.problem.unreadable", {{"name", name}});
+        case AiError::NotConnected: return tr("ai.problem.not_connected");
+        case AiError::KeyLocked: return tr("ai.problem.key_locked", {{"store", StorageName()}});
+        case AiError::WrongKey: return tr("ai.problem.wrong_key", {{"company", company}});
+        case AiError::NotAllowed: return tr("ai.problem.not_allowed", {{"company", company}, {"why", problem.detail}});
+        case AiError::NoCredit: return tr("ai.problem.no_credit", {{"company", company}});
+        case AiError::TooManyRequests: return tr("ai.problem.too_many", {{"company", company}});
+        case AiError::ModelNotFound: return tr("ai.problem.no_model", {{"name", name}});
+        case AiError::TooLong: return tr("ai.problem.too_long");
+        case AiError::Busy: return tr("ai.problem.busy", {{"name", name}});
+        case AiError::Offline: return tr("ai.problem.offline", {{"company", company}});
+        case AiError::TimedOut: return tr("ai.problem.timed_out", {{"name", name}});
+        case AiError::NotSecure: return tr("ai.problem.not_secure", {{"company", company}});
+        case AiError::Refused: return tr("ai.problem.refused", {{"name", name}});
+        case AiError::CutShort: return tr("ai.problem.cut_short");
+        case AiError::TooManySteps: return tr("ai.problem.too_many_steps", {{"name", name}});
+        case AiError::Unreadable: return tr("ai.problem.unreadable", {{"name", name}});
         case AiError::Other: break;
     }
-    return Say("ai.problem.other", {{"company", company}, {"why", problem.detail}});
+    return tr("ai.problem.other", {{"company", company}, {"why", problem.detail}});
 }
 
 }  // namespace boron::studio

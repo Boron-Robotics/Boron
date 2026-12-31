@@ -24,7 +24,7 @@ namespace boron::studio {
 
 namespace tk = ui::tokens;
 using core::operator*;
-using core::Word;
+using core::tr;
 
 namespace {
 
@@ -863,7 +863,7 @@ void Viewport::EditFrame(Editor& ed) {
     if (!icon.empty() && dragged_mount_.empty()) {
         const auto found = std::find_if(icons_.begin(), icons_.end(), [&](const auto& i) { return i.id == icon; });
         const auto problem = ed.mount_problems.find(icon);
-        if (found != icons_.end()) ui::Tooltip((found->name + "\n" + (problem == ed.mount_problems.end() ? Word("mount.drag_tip") : problem->second)).c_str());
+        if (found != icons_.end()) ui::Tooltip((found->name + "\n" + (problem == ed.mount_problems.end() ? tr("mount.drag_tip") : problem->second)).c_str());
     }
 }
 

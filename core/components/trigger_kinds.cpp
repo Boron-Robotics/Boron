@@ -21,7 +21,7 @@ std::vector<Setting> SpawnSettings(TriggerVolume& t) {
 
 std::vector<Setting> GoalSettings(TriggerVolume& t) {
     std::vector<Setting> out = {
-        {.name = setting::kGoalFor, .value = Choice{{Word("entity.robot"), Word("goal.objects")}, t.for_objects, [&t](int who) { t.for_objects = who == 1; }}},
+        {.name = setting::kGoalFor, .value = Choice{{tr("entity.robot"), tr("goal.objects")}, t.for_objects, [&t](int who) { t.for_objects = who == 1; }}},
         {.name = setting::kMaxSpeed, .value = &t.max_speed, .limits = {.max = 500, .unit = unit::kMetresPerSecond}}};
     if (!t.for_objects) out.push_back({.name = setting::kMaxTilt, .value = &t.max_tilt_deg, .limits = {.max = 180, .slider_max = 90, .unit = unit::kDegrees}});
     out.push_back({.name = setting::kHold, .value = &t.hold_sec, .limits = {.max = 60, .unit = unit::kSeconds}});

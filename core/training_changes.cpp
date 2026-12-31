@@ -60,7 +60,7 @@ const std::map<std::string_view, std::string_view> kLabels = {
     {"optimizer", setting::kOptimizer}, {"batch_size", setting::kBatchSize}, {"epochs", setting::kEpochs}, {"gamma", setting::kGamma}};
 
 std::string LabelOf(std::string_view key) {
-    if (const auto it = kLabels.find(key); it != kLabels.end()) return Word(it->second);
+    if (const auto it = kLabels.find(key); it != kLabels.end()) return tr(it->second);
     std::string out(key);
     bool first = true;
     for (char& c : out) {
@@ -73,7 +73,7 @@ std::string LabelOf(std::string_view key) {
 
 // Empty for values that are too long to read in a list.
 std::string ValueText(const json& v) {
-    if (v.is_boolean()) return Say(v.get<bool>() ? "change.on" : "change.off");
+    if (v.is_boolean()) return tr(v.get<bool>() ? "change.on" : "change.off");
     if (v.is_string()) return v.get_ref<const std::string&>().size() <= 20 ? v.get<std::string>() : "";
     if (!v.is_number()) return {};
     char text[32];
@@ -91,9 +91,9 @@ void Fields(const json& a, const json& b, std::vector<std::string>& out) {
             continue;
         }
         std::string text = LabelOf(key);
-        if (b.value("kind", json()) == SpecOf(EngineKind::Piston).saved && (key == "range_min" || key == "range_max")) text = Word(key == "range_min" ? setting::kShortest : setting::kLongest);
+        if (b.value("kind", json()) == SpecOf(EngineKind::Piston).saved && (key == "range_min" || key == "range_max")) text = tr(key == "range_min" ? setting::kShortest : setting::kLongest);
         const std::string from = ValueText(*before), to = ValueText(now);
-        if (!key.ends_with("_id") && !from.empty() && !to.empty() && from != to) text = Say("change.from_to", {{"setting", text}, {"from", from}, {"to", to}});
+        if (!key.ends_with("_id") && !from.empty() && !to.empty() && from != to) text = tr("change.from_to", {{"setting", text}, {"from", from}, {"to", to}});
         out.push_back(std::move(text));
     }
 }
@@ -126,17 +126,17 @@ public:
             const auto name = e.at("name").get<std::string>();
             const auto old = before.find(e.at("id").get<std::string>());
             if (old == before.end()) {
-                out.push_back({kind, Say(hidden_before(e.at("id").get<std::string>()) ? "change.shown_again" : "change.added", {{"name", name}})});
+                out.push_back({kind, tr(hidden_before(e.at("id").get<std::string>()) ? "change.shown_again" : "change.added", {{"name", name}})});
                 continue;
             }
             std::vector<std::string> fields;
             Fields(*old->second, e, fields);
             before.erase(old);
-            if (!fields.empty()) out.push_back({kind, Say("change.of", {{"name", name}, {"changes", ListText(fields, 3)}})});
+            if (!fields.empty()) out.push_back({kind, tr("change.of", {{"name", name}, {"changes", ListText(fields, 3)}})});
         }
         for (const auto& e : a) {
             const auto id = e.at("id").get<std::string>();
-            if (before.contains(id)) out.push_back({kind, Say(hidden_now(id) ? "change.hidden" : "change.removed", {{"name", e.at("name").get<std::string>()}})});
+            if (before.contains(id)) out.push_back({kind, tr(hidden_now(id) ? "change.hidden" : "change.removed", {{"name", e.at("name").get<std::string>()}})});
         }
     }
 
@@ -150,17 +150,17 @@ private:
 // By what counts in the end, so Automatic and the same choice by hand are equal.
 void TouchChanges(const ProjectData& a, const ProjectData& b, std::vector<ProjectChange>& out) {
     const auto before = TouchRulesOf(a), now = TouchRulesOf(b);
-    const auto text = [](TouchRule r) { return Say(r == TouchRule::Allowed ? "touch_rule.allowed" : r == TouchRule::LosePoints ? "touch_rule.lose_points" : "touch_rule.crash"); };
+    const auto text = [](TouchRule r) { return tr(r == TouchRule::Allowed ? "touch_rule.allowed" : r == TouchRule::LosePoints ? "touch_rule.lose_points" : "touch_rule.crash"); };
     for (size_t i = 0; i < b.parts.size(); ++i) {
         const auto* old = FindPart(a, b.parts[i].id);
         if (!old) continue;
         const TouchRules& was = before[static_cast<size_t>(old - a.parts.data())];
         const std::string& name = b.parts[i].name;
         if (was.ground != now[i].ground) {
-            out.push_back({ChangeKind::Rewards, Say("change.touch_ground", {{"name", name}, {"from", text(was.ground)}, {"to", text(now[i].ground)}})});
+            out.push_back({ChangeKind::Rewards, tr("change.touch_ground", {{"name", name}, {"from", text(was.ground)}, {"to", text(now[i].ground)}})});
         }
         if (was.objects != now[i].objects) {
-            out.push_back({ChangeKind::Rewards, Say("change.touch_objects", {{"name", name}, {"from", text(was.objects)}, {"to", text(now[i].objects)}})});
+            out.push_back({ChangeKind::Rewards, tr("change.touch_objects", {{"name", name}, {"from", text(was.objects)}, {"to", text(now[i].objects)}})});
         }
     }
 }
@@ -208,8 +208,8 @@ std::string ListText(std::span<const std::string> items, size_t most) {
     // "and 1 more" would take the place of the one it hides.
     const size_t shown = items.size() <= most + 1 ? items.size() : most;
     std::string out;
-    for (size_t i = 0; i < shown; ++i) out += (i ? Say("list.between") : std::string()) + items[i];
-    if (shown < items.size()) out = Say("list.more", {{"items", out}, {"count", items.size() - shown}});
+    for (size_t i = 0; i < shown; ++i) out += (i ? tr("list.between") : std::string()) + items[i];
+    if (shown < items.size()) out = tr("list.more", {{"items", out}, {"count", items.size() - shown}});
     return out;
 }
 
@@ -221,13 +221,13 @@ std::vector<ProjectChange> ChangesSince(const ProjectData& all_trained, const Pr
     d.hidden_now = [&](const std::string& id) { return IsHidden(all_now, id); };
     for (const char* list : {layout::kParts, layout::kEngines, layout::kSensors, layout::kContainers}) d.Entities(ChangeKind::Robot, layout::kRobot, list);
     // Where it stands does not matter, episodes start at the spawn point.
-    if (trained.robot_pose.rot_deg != now.robot_pose.rot_deg) d.out.push_back({ChangeKind::Robot, Say("change.robot_rotation")});
-    if (trained.robot_fixed != now.robot_fixed) d.out.push_back({ChangeKind::Robot, Say(now.robot_fixed ? "change.robot_fixed" : "change.robot_free")});
+    if (trained.robot_pose.rot_deg != now.robot_pose.rot_deg) d.out.push_back({ChangeKind::Robot, tr("change.robot_rotation")});
+    if (trained.robot_fixed != now.robot_fixed) d.out.push_back({ChangeKind::Robot, tr(now.robot_fixed ? "change.robot_fixed" : "change.robot_free")});
     d.Settings(ChangeKind::Rewards, layout::kRewards);
     TouchChanges(trained, now, d.out);
     for (const char* list : {layout::kTriggers, layout::kObstacles, layout::kContainers}) d.Entities(ChangeKind::Scene, layout::kEnvironment, list);
     if (trained.terrain_width != now.terrain_width || trained.terrain_height != now.terrain_height ||
-        trained.terrain_cell_size != now.terrain_cell_size || trained.terrain_heights != now.terrain_heights) d.out.push_back({ChangeKind::Scene, Say("entity.terrain")});
+        trained.terrain_cell_size != now.terrain_cell_size || trained.terrain_heights != now.terrain_heights) d.out.push_back({ChangeKind::Scene, tr("entity.terrain")});
     d.Settings(ChangeKind::Scene, layout::kEnvironment, layout::NamesIn(layout::kWeatherFields));
     d.Settings(ChangeKind::Scene, layout::kSimulation, layout::NamesIn(layout::kTimeFields));
     d.Settings(ChangeKind::Learning, layout::kSimulation, layout::NamesIn(layout::kSpeedFields));
@@ -246,8 +246,8 @@ std::string NetworkMisfit(const ProjectData& all_trained, const ProjectData& all
     const auto engines_before = NetworkEngines(trained), engines_now = NetworkEngines(now);
     // A new engine may get the id of a deleted one.
     const auto has_engine = [](const auto& all, const EngineMount& like) { return std::any_of(all.begin(), all.end(), [&](const auto* e) { return e->id == like.id && e->kind == like.kind; }); };
-    for (const auto* e : engines_now) if (!has_engine(engines_before, *e)) why.push_back(Say("brain.misfit.cannot_control", {{"engine", e->name}}));
-    for (const auto* e : engines_before) if (!has_engine(engines_now, *e)) why.push_back(Say("brain.misfit.still_controls", {{"engine", e->name}}));
+    for (const auto* e : engines_now) if (!has_engine(engines_before, *e)) why.push_back(tr("brain.misfit.cannot_control", {{"engine", e->name}}));
+    for (const auto* e : engines_before) if (!has_engine(engines_now, *e)) why.push_back(tr("brain.misfit.still_controls", {{"engine", e->name}}));
 
     const auto signals_before = ChosenSignals(trained), signals_now = ChosenSignals(now);
     const auto find = [](const std::vector<Signal>& all, const Signal& s) {
@@ -255,18 +255,18 @@ std::string NetworkMisfit(const ProjectData& all_trained, const ProjectData& all
     };
     for (const auto& s : signals_now) {
         const auto old = find(signals_before, s);
-        if (old == signals_before.end()) why.push_back(Say("brain.misfit.cannot_read", {{"signal", SignalName(now, s)}}));
+        if (old == signals_before.end()) why.push_back(tr("brain.misfit.cannot_read", {{"signal", SignalName(now, s)}}));
         else if (ValuesOf(*old) != ValuesOf(s)) {
-            why.push_back(Say("brain.misfit.wrong_size", {{"count", ValuesOf(*old)}, {"signal", SignalName(now, s)}, {"now", ValuesOf(s)}}));
+            why.push_back(tr("brain.misfit.wrong_size", {{"count", ValuesOf(*old)}, {"signal", SignalName(now, s)}, {"now", ValuesOf(s)}}));
         }
     }
-    for (const auto& s : signals_before) if (find(signals_now, s) == signals_now.end()) why.push_back(Say("brain.misfit.still_reads", {{"signal", SignalName(trained, s)}}));
-    if (!why.empty()) return Say("brain.old_does_not_fit", {{"reasons", ListText(why, 3)}});
+    for (const auto& s : signals_before) if (find(signals_now, s) == signals_now.end()) why.push_back(tr("brain.misfit.still_reads", {{"signal", SignalName(trained, s)}}));
+    if (!why.empty()) return tr("brain.old_does_not_fit", {{"reasons", ListText(why, 3)}});
 
     std::string error;
     const std::string code = NamelessCode(now, error);
     if (code.empty()) return error + (error.ends_with('.') ? "" : ".");
-    if (code != NamelessCode(trained, error)) return Say("brain.old_does_not_fit", {{"reasons", Say("brain.misfit.layers")}});
+    if (code != NamelessCode(trained, error)) return tr("brain.old_does_not_fit", {{"reasons", tr("brain.misfit.layers")}});
     return {};
 }
 

@@ -12,14 +12,13 @@ namespace boron::studio::sensors {
 namespace {
 
 using namespace ui;
-using core::Say;
-using core::Word;
+using core::tr;
 
 bool Rows(const Editor& ed, SettingRows& settings, const core::SensorMount& s) {
     bool c = settings.Row(core::setting::kColumns);
     c |= settings.Row(core::setting::kRows);
     if (const auto [columns, rows] = core::GridOf(s); std::max(columns, rows) > kEditGridSide && ed.mode == StudioMode::Edit) {
-        Paragraph(TextVariant::Label, TextTone::Disabled, Say("mount.fewer_rays", {{"shown", std::min(columns, kEditGridSide) * std::min(rows, kEditGridSide)}, {"count", columns * rows}}));
+        Paragraph(TextVariant::Label, TextTone::Disabled, tr("mount.fewer_rays", {{"shown", std::min(columns, kEditGridSide) * std::min(rows, kEditGridSide)}, {"count", columns * rows}}));
     }
     c |= settings.Row(core::setting::kFieldOfView);
     c |= settings.Row(core::setting::kFieldOfViewUp);

@@ -4,7 +4,7 @@
 
 namespace boron::agent {
 
-using core::Say;
+using core::tr;
 
 namespace {
 
@@ -38,14 +38,14 @@ std::variant<ToolCall, std::string> ReadCommand(std::string_view text) {
     SkipSpaces(text);
     if (text.starts_with('/')) text.remove_prefix(1);
     ToolCall call;
-    if (!Take(text, ' ', call.tool)) return Say("ai_tool.wrong.quote");
+    if (!Take(text, ' ', call.tool)) return tr("ai_tool.wrong.quote");
     for (SkipSpaces(text); !text.empty(); SkipSpaces(text)) {
         std::string name, value;
-        if (!Take(text, '=', name)) return Say("ai_tool.wrong.quote");
-        if (name.empty() || !text.starts_with('=')) return Say("ai_tool.wrong.command", {{"word", name}});
+        if (!Take(text, '=', name)) return tr("ai_tool.wrong.quote");
+        if (name.empty() || !text.starts_with('=')) return tr("ai_tool.wrong.command", {{"word", name}});
         text.remove_prefix(1);
-        if (!Take(text, ' ', value)) return Say("ai_tool.wrong.quote");
-        if (call.inputs.contains(name)) return Say("ai_tool.wrong.twice", {{"input", name}});
+        if (!Take(text, ' ', value)) return tr("ai_tool.wrong.quote");
+        if (call.inputs.contains(name)) return tr("ai_tool.wrong.twice", {{"input", name}});
         call.inputs[name] = value;
     }
     return call;
@@ -63,7 +63,7 @@ ToolResult RunCommand(ToolRunner& runner, std::string_view text, std::span<const
         Take(rest, ' ', which);
         if (which.empty()) return Answer(HelpText(tools));
         const Tool* tool = FindTool(tools, which);
-        return tool ? Answer(HelpText(*tool)) : Failed(Say("ai_tool.wrong.unknown", {{"tool", which}}));
+        return tool ? Answer(HelpText(*tool)) : Failed(tr("ai_tool.wrong.unknown", {{"tool", which}}));
     }
     auto call = ReadCommand(text);
     if (const auto* why = std::get_if<std::string>(&call)) return Failed(*why);

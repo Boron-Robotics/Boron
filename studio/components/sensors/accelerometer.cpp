@@ -8,17 +8,17 @@ namespace boron::studio::sensors {
 namespace {
 
 using namespace ui;
-using core::Word;
+using core::tr;
 
 bool Rows(const Editor&, SettingRows&, const core::SensorMount&) {
-    Paragraph(TextVariant::Label, TextTone::Disabled, Word("inspector.accelerometer"));
+    Paragraph(TextVariant::Label, TextTone::Disabled, tr("inspector.accelerometer"));
     return false;
 }
 
 void Reading(const core::SensorMount&, const core::SensorReading& now, size_t) {
-    PropertyValue(Word("live.felt_ahead"), Amount(now.felt[0], core::unit::kAcceleration));
-    PropertyValue(Word("live.felt_left"), Amount(now.felt[1], core::unit::kAcceleration));
-    PropertyValue(Word("live.felt_up"), Amount(now.felt[2], core::unit::kAcceleration));
+    PropertyValue(tr("live.felt_ahead"), Amount(now.felt[0], core::unit::kAcceleration));
+    PropertyValue(tr("live.felt_left"), Amount(now.felt[1], core::unit::kAcceleration));
+    PropertyValue(tr("live.felt_up"), Amount(now.felt[2], core::unit::kAcceleration));
 }
 
 }  // namespace

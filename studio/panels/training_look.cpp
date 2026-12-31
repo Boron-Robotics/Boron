@@ -7,8 +7,7 @@
 namespace boron::studio {
 
 using namespace ui;
-using core::Say;
-using core::Word;
+using core::tr;
 using core::TrainingCommand;
 using core::TrainingState;
 
@@ -27,25 +26,25 @@ StateLook LookOf(TrainingState state) {
 }
 
 std::string TrainingLabel(TrainingState state) {
-    if (state == TrainingState::Running) return Word("card.training");
-    if (state == TrainingState::TimeUp) return Word("training.state.finished");
-    return Say("training.state.title", {{"state", LookOf(state).text}});
+    if (state == TrainingState::Running) return tr("card.training");
+    if (state == TrainingState::TimeUp) return tr("training.state.finished");
+    return tr("training.state.title", {{"state", LookOf(state).text}});
 }
 
 void TrainingNumbers(const core::TrainingStatus& s) {
-    PropertyValue(Word("training.time"), TimeText(s.active_seconds));
-    PropertyValue(Word("training.episodes"), GroupedNumber(static_cast<int64_t>(s.episodes)));
-    PropertyValue(Word("field.average_score"), s.episodes ? ScoreText(s.recent_score) : "-");
-    PropertyValue(Word("field.reached_goal"), s.episodes ? GoalsText(s.recent_goals) : "-");
-    if (s.has_best) PropertyValue(Word("training.best_saved"), ScoreText(s.best_score), tokens::Success);
+    PropertyValue(tr("training.time"), TimeText(s.active_seconds));
+    PropertyValue(tr("training.episodes"), GroupedNumber(static_cast<int64_t>(s.episodes)));
+    PropertyValue(tr("field.average_score"), s.episodes ? ScoreText(s.recent_score) : "-");
+    PropertyValue(tr("field.reached_goal"), s.episodes ? GoalsText(s.recent_goals) : "-");
+    if (s.has_best) PropertyValue(tr("training.best_saved"), ScoreText(s.best_score), tokens::Success);
 }
 
 void SpeedRow(const core::TrainingStatus& s) {
     if (s.state > TrainingState::Paused) return;
-    if (s.state != TrainingState::Running) return PropertyValue(Word("field.speed"), "-");  // so that the buttons below stay in place
+    if (s.state != TrainingState::Running) return PropertyValue(tr("field.speed"), "-");  // so that the buttons below stay in place
     char text[48];
     std::snprintf(text, sizeof(text), "%.0f", s.times_real_time);
-    PropertyValue(Word("field.speed"), Say("common.real_time", {{"times", text}}));
+    PropertyValue(tr("field.speed"), tr("common.real_time", {{"times", text}}));
 }
 
 std::optional<TrainingCommand> TrainingButtons(TrainingState state, std::optional<TrainingCommand> asked, ButtonSize size) {
@@ -57,20 +56,20 @@ std::optional<TrainingCommand> TrainingButtons(TrainingState state, std::optiona
         for (const char* text : texts) width = std::max(width, ui::ButtonWidth(text, size));
         return width;
     };
-    const float first = widest({Word("common.pause"), Word("training.pausing"), Word("training.resume")});
-    const float second = widest({Word("training.stop"), Word("training.saving")});
+    const float first = widest({tr("common.pause"), tr("training.pausing"), tr("training.resume")});
+    const float second = widest({tr("training.stop"), tr("training.saving")});
     ControlRow("##training_actions", {
         [&] {
             if (state == TrainingState::Paused) {
-                if (Button(Word("training.resume"), {.variant = ButtonVariant::Primary, .size = size, .disabled = asked.has_value(), .width = first})) clicked = TrainingCommand::Run;
-            } else if (Button(asked == TrainingCommand::Pause ? Word("training.pausing") : Word("common.pause"),
+                if (Button(tr("training.resume"), {.variant = ButtonVariant::Primary, .size = size, .disabled = asked.has_value(), .width = first})) clicked = TrainingCommand::Run;
+            } else if (Button(asked == TrainingCommand::Pause ? tr("training.pausing") : tr("common.pause"),
                               {.size = size, .disabled = asked.has_value() || state == TrainingState::Starting, .width = first})) {
                 clicked = TrainingCommand::Pause;
             }
         },
         [&] {
-            if (Button(stopping ? Word("training.saving") : Word("training.stop"), {.variant = ButtonVariant::Danger, .size = size, .disabled = stopping, .width = second,
-                                                         .tooltip = Word("training.stop_tip")})) clicked = TrainingCommand::Stop;
+            if (Button(stopping ? tr("training.saving") : tr("training.stop"), {.variant = ButtonVariant::Danger, .size = size, .disabled = stopping, .width = second,
+                                                         .tooltip = tr("training.stop_tip")})) clicked = TrainingCommand::Stop;
         }});
     return clicked;
 }

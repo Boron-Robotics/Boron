@@ -21,8 +21,7 @@ using core::GraphPin;
 using core::NodeOp;
 using core::NodeType;
 using core::PinKind;
-using core::Say;
-using core::Word;
+using core::tr;
 
 // ---- What can be added ----
 
@@ -72,8 +71,8 @@ FoundNode FindNodeCalled(const core::ProjectData& p, std::string text) {
         if (robot || core::SameName(core::NodeTitle(n), text)) found.push_back(n.id), labels.push_back(Label(n));
     }
     if (found.size() == 1) return {found.front(), {}};
-    if (found.empty()) return {0, Say("ai_tool.network.no_node", {{"name", text}})};
-    return {0, Say("ai_tool.network.several_nodes", {{"count", found.size()}, {"name", text}, {"nodes", Join(labels)}})};
+    if (found.empty()) return {0, tr("ai_tool.network.no_node", {{"name", text}})};
+    return {0, tr("ai_tool.network.several_nodes", {{"count", found.size()}, {"name", text}, {"nodes", Join(labels)}})};
 }
 
 // What a person calls a signal: "Body Velocity", or only the name of a sensor.
@@ -103,10 +102,10 @@ std::string SettingsText(const GraphNode& node) {
     const auto& spec = core::SpecOf(node.type);
     std::string out;
     const auto add = [&](const std::string& name, const std::string& value) { out += (out.empty() ? " (" : ", ") + name + " " + value; };
-    if (!spec.ops.empty()) add(Word(spec.op_label), core::NameOf(node.op));
+    if (!spec.ops.empty()) add(tr(spec.op_label), core::NameOf(node.op));
     for (const auto& param : spec.params) {
         const float value = core::ParamOf(node, param.key);
-        add(Word(param.label), param.toggle ? Word(value != 0 ? "common.on_title" : "common.off_title") : core::FormatNumber(value));
+        add(tr(param.label), param.toggle ? tr(value != 0 ? "common.on_title" : "common.off_title") : core::FormatNumber(value));
     }
     return out.empty() ? out : out + ")";
 }
@@ -114,9 +113,9 @@ std::string SettingsText(const GraphNode& node) {
 ToolResult Read(const Workplace& at, const Inputs&) {
     const auto& p = at.project;
     const auto& g = p.blueprint;
-    if (!p.has_robot) return Answer(Word("ai_tool.scene.no_robot"));
+    if (!p.has_robot) return Answer(tr("ai_tool.scene.no_robot"));
     const auto report = core::CheckGraph(p);
-    std::string out = "# " + std::string(Word("ai_tool.network.nodes"));
+    std::string out = "# " + std::string(tr("ai_tool.network.nodes"));
     for (const auto& node : g.nodes) {
         out += "\n- **" + core::NodeTitle(node) + "** #" + std::to_string(node.id) + SettingsText(node);
         const auto outputs = PinsOf(g, node.id, PinKind::Output);
@@ -127,12 +126,12 @@ ToolResult Read(const Workplace& at, const Inputs&) {
                 const auto* end = core::FindPin(g, link.end_pin_id);
                 std::string line = end ? "#" + std::to_string(end->node_id) : "";
                 // Which output it is only matters when there are several.
-                if (outputs.size() > 1) line += " (" + (pin->id == core::AllSignalsPin(g) ? std::string(Word("ai_tool.network.all_signals")) : core::PinLabel(p, *pin)) + ")";
-                if (const int size = report.SizeOf(pin->id)) line += " " + Say("ai_tool.network.values", {{"count", size}});
+                if (outputs.size() > 1) line += " (" + (pin->id == core::AllSignalsPin(g) ? std::string(tr("ai_tool.network.all_signals")) : core::PinLabel(p, *pin)) + ")";
+                if (const int size = report.SizeOf(pin->id)) line += " " + tr("ai_tool.network.values", {{"count", size}});
                 to.push_back(std::move(line));
             }
         }
-        if (!to.empty()) out += " " + Say("ai_tool.network.goes_to", {{"nodes", Join(to)}});
+        if (!to.empty()) out += " " + tr("ai_tool.network.goes_to", {{"nodes", Join(to)}});
     }
     const auto chosen = core::ChosenSignals(p);
     std::vector<core::Signal> rest;
@@ -140,19 +139,19 @@ ToolResult Read(const Workplace& at, const Inputs&) {
     std::vector<std::string> controlled, others;
     for (const auto& e : p.engines) (core::InNetwork(p, e) ? controlled : others).push_back(e.name);
     const auto list = [&](const char* title, const std::vector<std::string>& names) { if (!names.empty()) out += "\n- **" + std::string(title) + "** " + Join(names); };
-    out += "\n\n# " + std::string(Word("entity.robot"));
-    list(Word("ai_tool.network.reads"), SignalNames(p, chosen));
-    list(Word("ai_tool.network.could_read"), SignalNames(p, rest));
-    list(Word("ai_tool.network.controls"), controlled);
-    list(Word("ai_tool.network.does_not_control"), others);
+    out += "\n\n# " + std::string(tr("entity.robot"));
+    list(tr("ai_tool.network.reads"), SignalNames(p, chosen));
+    list(tr("ai_tool.network.could_read"), SignalNames(p, rest));
+    list(tr("ai_tool.network.controls"), controlled);
+    list(tr("ai_tool.network.does_not_control"), others);
     return Answer(out);
 }
 
 ToolResult Check(const Workplace& at, const Inputs&) {
-    if (!at.project.has_robot) return Answer(Word("ai_tool.scene.no_robot"));
+    if (!at.project.has_robot) return Answer(tr("ai_tool.scene.no_robot"));
     const auto report = core::CheckGraph(at.project);
-    if (report.issues.empty()) return Answer(Word("ai_tool.network.fine"));
-    std::string out = Word("ai_tool.network.not_fine");
+    if (report.issues.empty()) return Answer(tr("ai_tool.network.fine"));
+    std::string out = tr("ai_tool.network.not_fine");
     for (const auto& issue : report.issues) {
         const auto* node = core::FindNode(at.project.blueprint, issue.node_id);
         out += "\n- " + (node ? "**" + Label(*node) + "**: " : std::string()) + issue.text;
@@ -181,7 +180,7 @@ std::array<float, 2> FreePlace(const core::BlueprintGraph& g, const GraphNode* a
 
 ToolResult AddNode(const Workplace& at, const Inputs& in) {
     auto& g = at.project.blueprint;
-    if (!at.project.has_robot) return Failed(Word("ai_tool.scene.no_robot"));
+    if (!at.project.has_robot) return Failed(tr("ai_tool.scene.no_robot"));
     FoundNode after;
     if (in.Has("after")) {
         after = FindNodeCalled(at.project, in.Text("after"));
@@ -190,15 +189,15 @@ ToolResult AddNode(const Workplace& at, const Inputs& in) {
     const auto& kind = *std::find_if(NewNodes().begin(), NewNodes().end(), [&](const auto& n) { return n.name == in.Text("kind"); });
     const int id = core::AddNode(g, kind.type, FreePlace(g, core::FindNode(g, after.id)));
     if (kind.op != NodeOp::None) core::FindNode(g, id)->op = kind.op;
-    std::string change = Say("ai_tool.network.added", {{"node", Label(*core::FindNode(g, id))}});
+    std::string change = tr("ai_tool.network.added", {{"node", Label(*core::FindNode(g, id))}});
     if (after.id) {
         const auto from = PinsOf(g, after.id, PinKind::Output);
         std::string why;
         if (from.empty() || !core::CanConnect(g, from.front()->id, PinsOf(g, id, PinKind::Input).front()->id, &why)) {
-            return Failed(why.empty() ? Say("ai_tool.network.no_output", {{"node", Label(*core::FindNode(g, after.id))}}) : why);
+            return Failed(why.empty() ? tr("ai_tool.network.no_output", {{"node", Label(*core::FindNode(g, after.id))}}) : why);
         }
         core::Connect(g, from.front()->id, PinsOf(g, id, PinKind::Input).front()->id);
-        change = Say("ai_tool.network.added_after", {{"node", Label(*core::FindNode(g, id))}, {"after", Label(*core::FindNode(g, after.id))}});
+        change = tr("ai_tool.network.added_after", {{"node", Label(*core::FindNode(g, id))}, {"after", Label(*core::FindNode(g, after.id))}});
     }
     return Changed(std::move(change));
 }
@@ -207,23 +206,23 @@ ToolResult RemoveNode(const Workplace& at, const Inputs& in) {
     const auto node = FindNodeCalled(at.project, in.Text("node"));
     if (!node.id) return Failed(node.why);
     const std::string label = Label(*core::FindNode(at.project.blueprint, node.id));
-    if (!core::RemoveNode(at.project.blueprint, node.id)) return Failed(Say("ai_tool.network.robots_node", {{"node", label}}));
-    return Changed(Say("ai_tool.network.removed", {{"node", label}}));
+    if (!core::RemoveNode(at.project.blueprint, node.id)) return Failed(tr("ai_tool.network.robots_node", {{"node", label}}));
+    return Changed(tr("ai_tool.network.removed", {{"node", label}}));
 }
 
 // Which signals the network reads.
 ToolResult SetSignal(core::ProjectData& p, const std::string& name, const nlohmann::json& value) {
     const auto signal = FindSignalCalled(p, name);
-    if (!signal) return Failed(Say("ai_tool.network.no_signal", {{"name", name}, {"signals", Join(SignalNames(p, core::RobotSignals(p)))}}));
+    if (!signal) return Failed(tr("ai_tool.network.no_signal", {{"name", name}, {"signals", Join(SignalNames(p, core::RobotSignals(p)))}}));
     bool on = core::FindSignalPin(p, signal->source_id, signal->kind) != 0;
     const bool was = on;
     core::Setting s{.name = "ai_tool.network.signal", .value = &on};
     if (std::string why = core::SetValue(s, value); !why.empty()) return Failed(std::move(why));
     const std::string label = SignalName(p, *signal);
-    if (on == was) return Answer(on ? Say("ai_tool.network.reads_already", {{"signal", label}}) : Say("ai_tool.network.never_read", {{"signal", label}}));
+    if (on == was) return Answer(on ? tr("ai_tool.network.reads_already", {{"signal", label}}) : tr("ai_tool.network.never_read", {{"signal", label}}));
     if (on) core::AddSignal(p, signal->source_id, signal->kind);
     else core::RemoveSignal(p, signal->source_id, signal->kind);
-    return Changed(on ? Say("ai_tool.network.signal_on", {{"signal", label}}) : Say("ai_tool.network.signal_off", {{"signal", label}}));
+    return Changed(on ? tr("ai_tool.network.signal_on", {{"signal", label}}) : tr("ai_tool.network.signal_off", {{"signal", label}}));
 }
 
 // Which engines it controls. That is a setting of the engine.
@@ -234,13 +233,13 @@ ToolResult SetEngine(const Workplace& at, const std::string& name, const nlohman
     if (std::string why = LockedNote(at, item.id); !why.empty()) return Failed(std::move(why));
     auto settings = core::SettingsOf(p, item.id);
     core::Setting* s = core::FindSetting(settings, core::setting::kInNetwork);
-    if (!s) return Failed(Say("ai_tool.network.not_an_engine", {{"name", NameOf(p, item.id)}}));
+    if (!s) return Failed(tr("ai_tool.network.not_an_engine", {{"name", NameOf(p, item.id)}}));
     const std::string before = core::ValueText(*s);
     if (std::string why = core::SetValue(*s, value); !why.empty()) return Failed(std::move(why));
     const std::string after = core::ValueText(*s);
-    if (after == before) return Answer(Say("ai_tool.settings.same", {{"setting", Word(s->name)}, {"name", NameOf(p, item.id)}, {"value", after}}));
+    if (after == before) return Answer(tr("ai_tool.settings.same", {{"setting", tr(s->name)}, {"name", NameOf(p, item.id)}, {"value", after}}));
     KeepPair(at, item.id);
-    return Changed(Say("ai_tool.settings.changed_of", {{"setting", Word(s->name)}, {"name", NameOf(p, item.id)}, {"from", before}, {"to", after}}));
+    return Changed(tr("ai_tool.settings.changed_of", {{"setting", tr(s->name)}, {"name", NameOf(p, item.id)}, {"from", before}, {"to", after}}));
 }
 
 ToolResult SetNode(const Workplace& at, const Inputs& in) {
@@ -255,11 +254,11 @@ ToolResult SetNode(const Workplace& at, const Inputs& in) {
 
     const auto& spec = core::SpecOf(node.type);
     const std::string label = Label(node);
-    std::vector<std::string> names = {Word("field.name")};
+    std::vector<std::string> names = {tr("field.name")};
     if (core::SameName(names.front(), wanted)) {
-        if (!value.is_string()) return Failed(Say("ai_tool.wrong.text", {{"input", "value"}}));
+        if (!value.is_string()) return Failed(tr("ai_tool.wrong.text", {{"input", "value"}}));
         node.title = core::TrimName(value.get<std::string>());
-        return Changed(Say("ai_tool.scene.renamed", {{"before", label}, {"name", Label(node)}}));
+        return Changed(tr("ai_tool.scene.renamed", {{"before", label}, {"name", Label(node)}}));
     }
     // Its other values, as settings, so that they are read and checked in the same way.
     float number = 0;
@@ -268,7 +267,7 @@ ToolResult SetNode(const Workplace& at, const Inputs& in) {
     std::optional<core::Setting> setting;
     const core::NodeParam* param = nullptr;
     if (!spec.ops.empty()) {
-        names.emplace_back(Word(spec.op_label));
+        names.emplace_back(tr(spec.op_label));
         const auto now = std::find(spec.ops.begin(), spec.ops.end(), node.op);
         const auto choices = core::OpNames(spec);
         if (core::SameName(names.back(), wanted)) {
@@ -277,7 +276,7 @@ ToolResult SetNode(const Workplace& at, const Inputs& in) {
         }
     }
     for (const auto& one : spec.params) {
-        names.emplace_back(Word(one.label));
+        names.emplace_back(tr(one.label));
         if (!core::SameName(names.back(), wanted)) continue;
         param = &one;
         number = core::ParamOf(node, one.key);
@@ -288,13 +287,13 @@ ToolResult SetNode(const Workplace& at, const Inputs& in) {
         if (one.toggle) setting->value = &on;
         else if (!one.fraction) setting->value = &whole;
     }
-    if (!setting) return Failed(Say("ai_tool.settings.unknown", {{"name", label}, {"setting", wanted}, {"settings", Join(names)}}));
+    if (!setting) return Failed(tr("ai_tool.settings.unknown", {{"name", label}, {"setting", wanted}, {"settings", Join(names)}}));
     const std::string before = core::ValueText(*setting);
     if (std::string why = core::SetValue(*setting, value); !why.empty()) return Failed(std::move(why));
-    const std::string after = core::ValueText(*setting), name = Word(setting->name);
-    if (after == before) return Answer(Say("ai_tool.settings.same", {{"setting", name}, {"name", label}, {"value", after}}));
+    const std::string after = core::ValueText(*setting), name = tr(setting->name);
+    if (after == before) return Answer(tr("ai_tool.settings.same", {{"setting", name}, {"name", label}, {"value", after}}));
     if (param) node.params[param->key] = param->toggle ? static_cast<float>(on) : param->fraction ? number : static_cast<float>(whole);
-    return Changed(Say("ai_tool.settings.changed_of", {{"setting", name}, {"name", label}, {"from", before}, {"to", after}}));
+    return Changed(tr("ai_tool.settings.changed_of", {{"setting", name}, {"name", label}, {"from", before}, {"to", after}}));
 }
 
 // The output of `node` that a wire starts from. `name` is empty for the usual one: everything it has.
@@ -306,13 +305,13 @@ FoundPin FindOutput(core::ProjectData& p, int node_id, const std::string& name, 
     auto& g = p.blueprint;
     const auto pins = PinsOf(g, node_id, PinKind::Output);
     const std::string label = Label(*core::FindNode(g, node_id));
-    if (pins.empty()) return {0, Say("ai_tool.network.no_output", {{"node", label}})};
+    if (pins.empty()) return {0, tr("ai_tool.network.no_output", {{"node", label}})};
     if (core::FindNode(g, node_id)->type == NodeType::RobotInput) {
         if (name.empty() || core::SameName(name, core::pin_name::kAll)) return {core::AllSignalsPin(g), {}};
         const auto signal = FindSignalCalled(p, name);
-        if (!signal) return {0, Say("ai_tool.network.no_signal", {{"name", name}, {"signals", Join(SignalNames(p, core::RobotSignals(p)))}})};
+        if (!signal) return {0, tr("ai_tool.network.no_signal", {{"name", name}, {"signals", Join(SignalNames(p, core::RobotSignals(p)))}})};
         const int pin = core::FindSignalPin(p, signal->source_id, signal->kind);
-        if (!pin && !may_add) return {0, Say("ai_tool.network.never_read", {{"signal", name}})};
+        if (!pin && !may_add) return {0, tr("ai_tool.network.never_read", {{"signal", name}})};
         return {pin ? pin : core::AddSignal(p, signal->source_id, signal->kind), {}};
     }
     if (name.empty()) return {pins.front()->id, {}};
@@ -321,7 +320,7 @@ FoundPin FindOutput(core::ProjectData& p, int node_id, const std::string& name, 
         if (core::SameName(pin->name, name)) return {pin->id, {}};
         names.push_back(pin->name);
     }
-    return {0, Say("ai_tool.network.which_output", {{"node", label}, {"outputs", Join(names)}})};
+    return {0, tr("ai_tool.network.which_output", {{"node", label}, {"outputs", Join(names)}})};
 }
 
 ToolResult Connect(const Workplace& at, const Inputs& in) {
@@ -333,12 +332,12 @@ ToolResult Connect(const Workplace& at, const Inputs& in) {
     if (!output.id) return Failed(output.why);
     const auto inputs = PinsOf(g, to.id, PinKind::Input);
     const std::string from_label = Label(*core::FindNode(g, from.id)), to_label = Label(*core::FindNode(g, to.id));
-    if (inputs.empty()) return Failed(Say("ai_tool.network.no_input", {{"node", to_label}}));
+    if (inputs.empty()) return Failed(tr("ai_tool.network.no_input", {{"node", to_label}}));
     std::string why;
     if (!core::CanConnect(g, output.id, inputs.front()->id, &why)) return Failed(why);
     const size_t before = g.links.size();
     core::Connect(g, output.id, inputs.front()->id);
-    return Changed(Say("ai_tool.network.connected", {{"from", from_label}, {"to", to_label}}), g.links.size() <= before ? Word("ai_tool.network.replaced") : "");
+    return Changed(tr("ai_tool.network.connected", {{"from", from_label}, {"to", to_label}}), g.links.size() <= before ? tr("ai_tool.network.replaced") : "");
 }
 
 ToolResult Disconnect(const Workplace& at, const Inputs& in) {
@@ -357,8 +356,8 @@ ToolResult Disconnect(const Workplace& at, const Inputs& in) {
         return a && b && a->node_id == from.id && b->node_id == to.id && (!only || a->id == only);
     });
     const std::string from_label = Label(*core::FindNode(g, from.id)), to_label = Label(*core::FindNode(g, to.id));
-    if (!gone) return Failed(Say("ai_tool.network.no_wire", {{"from", from_label}, {"to", to_label}}));
-    return Changed(Say("ai_tool.network.disconnected", {{"from", from_label}, {"to", to_label}}));
+    if (!gone) return Failed(tr("ai_tool.network.no_wire", {{"from", from_label}, {"to", to_label}}));
+    return Changed(tr("ai_tool.network.disconnected", {{"from", from_label}, {"to", to_label}}));
 }
 
 // ---- The list ----

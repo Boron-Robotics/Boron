@@ -19,12 +19,12 @@ struct TextValue {
     TextValue(std::string_view n, std::integral auto v) : name(n), value(std::to_string(v)) {}
 };
 
-// The text of `key`, such as "connect_brain.title", with the values filled in. For a text with "one" and "other",
-// the value named count decides which. An unknown key comes back as it is, so that a mistake is seen but harmless.
-std::string Say(std::string_view key, std::initializer_list<TextValue> values = {});
+// The text of `key`, such as "common.cancel". The result stays valid. An unknown key comes back as it is, so that a
+// mistake is seen but harmless.
+const char* tr(std::string_view key);
 
-// A text without values, such as a label. The result stays valid; an unknown key comes back as it is.
-const char* Word(std::string_view key);
+// The same with the values filled in. For a text with "one" and "other", the value named count decides which.
+std::string tr(std::string_view key, std::initializer_list<TextValue> values);
 
 struct TextEntry {
     std::string one;         // empty = the same for any number

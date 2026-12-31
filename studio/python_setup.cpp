@@ -8,7 +8,7 @@
 
 namespace boron::studio {
 
-using core::Word;
+using core::tr;
 
 PythonSetup::Job::~Job() {
     cancel = true;
@@ -103,8 +103,8 @@ bool PythonSetup::Update() {
 
 std::string PythonSetup::Summary() {
     if (const auto* active = Active()) return "PyTorch " + active->torch;
-    if (Finding()) return Word("python_setup.looking");
-    return Found().empty() ? Word("python_setup.none") : ChoiceLost() ? Word("python_setup.choose") : Word("python_setup.no_torch");
+    if (Finding()) return tr("python_setup.looking");
+    return Found().empty() ? tr("python_setup.none") : ChoiceLost() ? tr("python_setup.choose") : tr("python_setup.no_torch");
 }
 
 void PythonSetup::Test(const std::filesystem::path& python) {

@@ -28,7 +28,7 @@ constexpr Limits kSize{.min = 0.001, .max = kNoEnd};
 template <typename E, typename T>
 Choice KindChoice(E& kind, std::span<const T* const> all) {
     Choice out;
-    for (const T* one : all) out.names.emplace_back(Word(one->name));
+    for (const T* one : all) out.names.emplace_back(tr(one->name));
     out.now = static_cast<int>(kind);
     out.set = [&kind](int i) { kind = static_cast<E>(i); };
     return out;
@@ -56,10 +56,10 @@ Setting ScaleSetting(Transform& t) {
 // A material to start from, and the exact number.
 void AddGrip(std::vector<Setting>& out, float& grip) {
     static constexpr std::array<float, 5> kGrips = {kRubberGrip, 0.5f, 0.4f, 0.3f, kIceGrip};
-    Choice surface{{Word("surface.rubber"), Word("surface.wood"), Word("surface.metal"), Word("surface.plastic"), Word("surface.ice")}, 0, {}};
+    Choice surface{{tr("surface.rubber"), tr("surface.wood"), tr("surface.metal"), tr("surface.plastic"), tr("surface.ice")}, 0, {}};
     const auto at = std::find(kGrips.begin(), kGrips.end(), grip);
     // "Custom" is only listed while the number is not one of the materials.
-    if (at == kGrips.end()) surface.names.emplace_back(Word("surface.custom"));
+    if (at == kGrips.end()) surface.names.emplace_back(tr("surface.custom"));
     surface.now = static_cast<int>(at - kGrips.begin());
     surface.set = [&grip](int i) { if (i < static_cast<int>(kGrips.size())) grip = kGrips[static_cast<size_t>(i)]; };
     out.push_back({.name = setting::kSurface, .value = std::move(surface)});
@@ -67,14 +67,14 @@ void AddGrip(std::vector<Setting>& out, float& grip) {
 }
 
 Choice TouchChoice(TouchRule& rule) {
-    return EnumChoice(rule, {Word("touch_rule.automatic"), Word("touch_rule.allowed"), Word("touch_rule.lose_points"), Word("touch_rule.crash")});
+    return EnumChoice(rule, {tr("touch_rule.automatic"), tr("touch_rule.allowed"), tr("touch_rule.lose_points"), tr("touch_rule.crash")});
 }
 
 // Lets an engine copy the command of another one, like the two fingers of a gripper.
 void AddFollowing(std::vector<Setting>& out, const ProjectData& p, EngineMount& e) {
     // One that others follow cannot follow itself.
     if (std::any_of(p.engines.begin(), p.engines.end(), [&](const auto& o) { return o.follows_id == e.id && o.id != e.id; })) return;
-    Choice leader{.names = {Word("field.none")}, .ids = {""}};
+    Choice leader{.names = {tr("field.none")}, .ids = {""}};
     for (const auto& o : p.engines) if (o.id != e.id && o.follows_id.empty()) leader.Add(o.name, o.id);
     if (leader.ids.size() == 1 && e.follows_id.empty()) return;
     leader.now = leader.IndexOf(e.follows_id);
@@ -87,7 +87,7 @@ void AddFollowing(std::vector<Setting>& out, const ProjectData& p, EngineMount& 
 
 Setting SeesSetting(std::string_view name, SensorMount& s, int group) {
     const uint32_t bit = 1u << group;
-    return {.name = name, .value = Choice{{Word("common.off_title"), Word("common.on_title")}, (s.geomgroup_mask & bit) != 0,
+    return {.name = name, .value = Choice{{tr("common.off_title"), tr("common.on_title")}, (s.geomgroup_mask & bit) != 0,
                                           [&s, bit](int on) { s.geomgroup_mask = on ? s.geomgroup_mask | bit : s.geomgroup_mask & ~bit; }}};
 }
 
@@ -96,9 +96,9 @@ Setting PresetSetting(SensorMount& s) {
     const auto presets = SpecOf(s.kind).presets;
     const SensorPreset* now = PresetOf(s);
     Choice out;
-    for (const auto& preset : presets) out.names.emplace_back(Word(preset.name));
-    out.names.emplace_back(Word(kPerfect.name));
-    if (!now) out.names.emplace_back(Word("sensor_preset.custom"));
+    for (const auto& preset : presets) out.names.emplace_back(tr(preset.name));
+    out.names.emplace_back(tr(kPerfect.name));
+    if (!now) out.names.emplace_back(tr("sensor_preset.custom"));
     out.now = static_cast<int>(!now ? presets.size() + 1 : now == &kPerfect ? presets.size() : static_cast<size_t>(now - presets.data()));
     out.set = [&s, presets](int i) {
         const auto at = static_cast<size_t>(i);
@@ -137,14 +137,14 @@ std::vector<Setting> ObstacleSettings(Obstacle& o) {
     out.push_back({.name = setting::kMass, .value = &o.mass, .limits = {.max = 100000, .unit = unit::kKilograms}});
     if (o.mass > 0) out.push_back({.name = setting::kStartJitterM, .value = &o.start_jitter, .limits = kAnywhere});
     AddGrip(out, o.grip);
-    out.push_back({.name = setting::kFinish, .value = EnumChoice(o.finish, {Word("finish.normal"), Word("finish.dark"), Word("finish.shiny"), Word("finish.glass"), Word("finish.soft")})});
+    out.push_back({.name = setting::kFinish, .value = EnumChoice(o.finish, {tr("finish.normal"), tr("finish.dark"), tr("finish.shiny"), tr("finish.glass"), tr("finish.soft")})});
     return out;
 }
 
 std::vector<Setting> PartSettings(RobotPart& part) {
     std::vector<Setting> out = {ScaleSetting(part.transform), {.name = setting::kMass, .value = &part.mass, .limits = {.min = 0.0001, .max = 10000, .unit = unit::kKilograms}}};
     AddGrip(out, part.grip);
-    out.push_back({.name = setting::kRolls, .value = EnumChoice(part.roll, {Word("common.no"), Word("roll.x"), Word("roll.y"), Word("roll.z"), Word("roll.free")})});
+    out.push_back({.name = setting::kRolls, .value = EnumChoice(part.roll, {tr("common.no"), tr("roll.x"), tr("roll.y"), tr("roll.z"), tr("roll.free")})});
     if (part.roll != RollKind::None) out.push_back({.name = setting::kBearingFriction, .value = &part.roll_friction, .limits = {.max = 1000, .unit = unit::kNewtonMetres}});
     AddShape(out, part.shape, part.half_extents, part.proxy_center, part.transform);
     out.push_back({.name = setting::kTouchesGround, .value = TouchChoice(part.touch_ground)});
@@ -180,7 +180,7 @@ std::vector<Setting> EngineSettings(const ProjectData& p, EngineMount& e) {
         }},
         {.name = spec.max_force, .value = &e.max_force, .limits = {.min = 0.001, .max = spec.most_force, .unit = spec.ForceUnit()}}};
     AddFollowing(out, p, e);
-    if (HasLimits(e)) out.push_back({.name = setting::kBrainSets, .value = Choice{{Word("engine_sets.power"), Word(spec.sets)}, e.to_position, [&e](int place) { e.to_position = place != 0; }}});
+    if (HasLimits(e)) out.push_back({.name = setting::kBrainSets, .value = Choice{{tr("engine_sets.power"), tr(spec.sets)}, e.to_position, [&e](int place) { e.to_position = place != 0; }}});
     if (!GoesToPosition(e)) {
         // Each of the two limits the other, so typing one never changes the other.
         const auto [low, high] = PowerLimits(e);

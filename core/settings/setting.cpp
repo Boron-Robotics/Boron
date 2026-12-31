@@ -23,9 +23,9 @@ struct Cases : Ts... {
 std::string WithUnit(std::string text, std::string_view unit) { return unit.empty() ? text : text + (unit.starts_with('/') || unit == "%" ? "" : " ") + std::string(unit); }
 
 std::string RangeText(const Limits& l) {
-    if (std::isfinite(l.min) && std::isfinite(l.max)) return WithUnit(Say("common.from_to", {{"from", FormatNumber(l.min)}, {"to", FormatNumber(l.max)}}), l.unit);
-    if (std::isfinite(l.min)) return WithUnit(Say("setting_value.at_least", {{"min", FormatNumber(l.min)}}), l.unit);
-    return Word("setting_value.any_number");
+    if (std::isfinite(l.min) && std::isfinite(l.max)) return WithUnit(tr("common.from_to", {{"from", FormatNumber(l.min)}, {"to", FormatNumber(l.max)}}), l.unit);
+    if (std::isfinite(l.min)) return WithUnit(tr("setting_value.at_least", {{"min", FormatNumber(l.min)}}), l.unit);
+    return tr("setting_value.any_number");
 }
 
 std::string Names(const Choice& c) {
@@ -61,7 +61,7 @@ std::string ValueText(const Setting& s) {
     return std::visit(Cases{
         [&](float* v) { return number(*v); },
         [&](uint32_t* v) { return number(*v); },
-        [](bool* v) { return std::string(Word(*v ? "common.on_title" : "common.off_title")); },
+        [](bool* v) { return std::string(tr(*v ? "common.on_title" : "common.off_title")); },
         [](Vec3* v) { return PointText(*v); },
         [](const Choice& c) { return c.now >= 0 && c.now < static_cast<int>(c.names.size()) ? c.names[static_cast<size_t>(c.now)] : std::string(); },
     }, s.value);
@@ -71,15 +71,15 @@ std::string LimitsText(const Setting& s) {
     return std::visit(Cases{
         [&](float*) { return RangeText(s.limits); },
         [&](uint32_t*) { return RangeText(s.limits); },
-        [](bool*) { return std::string(Word("setting_value.on_or_off")); },
-        [&](Vec3*) { return Say("setting_value.three", {{"range", RangeText(s.limits)}}); },
+        [](bool*) { return std::string(tr("setting_value.on_or_off")); },
+        [&](Vec3*) { return tr("setting_value.three", {{"range", RangeText(s.limits)}}); },
         [](const Choice& c) { return Names(c); },
     }, s.value);
 }
 
 std::string SetValue(Setting& s, const json& value) {
-    const std::string name = Word(s.name);
-    const auto wrong = [&] { return Say("setting_value.wrong", {{"setting", name}, {"allowed", LimitsText(s)}}); };
+    const std::string name = tr(s.name);
+    const auto wrong = [&] { return tr("setting_value.wrong", {{"setting", name}, {"allowed", LimitsText(s)}}); };
     const auto fits = [&](double v) { return v >= s.limits.min - 1e-9 && v <= s.limits.max + 1e-9; };
     const std::string why = std::visit(Cases{
         [&](float* v) {
@@ -107,7 +107,7 @@ std::string SetValue(Setting& s, const json& value) {
             return std::string();
         },
         [&](Choice& c) {
-            if (const auto on = c.names.size() == 2 ? ReadToggle(value) : std::nullopt; on && SameName(c.names[0], Word("common.off_title"))) {
+            if (const auto on = c.names.size() == 2 ? ReadToggle(value) : std::nullopt; on && SameName(c.names[0], tr("common.off_title"))) {
                 c.set(c.now = *on);
                 return std::string();
             }
@@ -118,7 +118,7 @@ std::string SetValue(Setting& s, const json& value) {
                 if (i < c.ids.size() && !text.empty() && c.ids[i] == text) return c.set(c.now = static_cast<int>(i)), std::string();
                 if (SameName(c.names[i], text)) found = static_cast<int>(i), ++same;
             }
-            if (same > 1) return Say("setting_value.several", {{"name", text}, {"count", same}});
+            if (same > 1) return tr("setting_value.several", {{"name", text}, {"count", same}});
             if (found < 0) return wrong();
             c.set(c.now = found);
             return std::string();

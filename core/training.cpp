@@ -184,7 +184,7 @@ bool StartTraining(const fs::path& root, const fs::path& program, const ProjectD
         if (options.go_on) {
             const auto old = ProjectTraining(root, options.project_dir);
             if (!old) {
-                out_error = Say("training.nothing_to_go_on");
+                out_error = tr("training.nothing_to_go_on");
                 return false;
             }
             const auto trained = TrainedProject(*old, out_error);
@@ -213,7 +213,7 @@ bool StartTraining(const fs::path& root, const fs::path& program, const ProjectD
     std::error_code ec;
     fs::create_directories(folder, ec);
     if (ec) {
-        out_error = Say("error.could_not_create", {{"what", folder.string()}, {"error", ec.message()}});
+        out_error = tr("error.could_not_create", {{"what", folder.string()}, {"error", ec.message()}});
         return false;
     }
     {
@@ -225,7 +225,7 @@ bool StartTraining(const fs::path& root, const fs::path& program, const ProjectD
             lock = FileLock::Take(folder / file_names::kLock);
         }
         if (!lock || (old && old->Active())) {
-            out_error = Say("training.already_running");
+            out_error = tr("training.already_running");
             return false;
         }
         for (const auto& entry : fs::directory_iterator(folder, ec)) {
@@ -236,7 +236,7 @@ bool StartTraining(const fs::path& root, const fs::path& program, const ProjectD
         if (net) {
             fs::create_directories(chosen.run, ec);
             if (ec) {
-                out_error = Say("error.could_not_create", {{"what", chosen.run}, {"error", ec.message()}});
+                out_error = tr("error.could_not_create", {{"what", chosen.run}, {"error", ec.message()}});
                 return false;
             }
             if (!ReplaceFile(folder / file_names::kNetworkCode, net->code, out_error) || !KeepTrainedProject(p, chosen.run, out_error)) return false;
@@ -257,9 +257,9 @@ bool StartTraining(const fs::path& root, const fs::path& program, const ProjectD
 GoOnCheck CheckGoOn(const Training& last, const ProjectData& trained, const ProjectData& p) {
     GoOnCheck out;
     if (last.options.run.empty() || NewestCheckpoint(last.options.run).empty()) {
-        out.problem = Say("training.no_checkpoint");
+        out.problem = tr("training.no_checkpoint");
     } else if (last.Active()) {
-        out.problem = Say("training.already_running");
+        out.problem = tr("training.already_running");
     } else {
         out.as_before = true;
         out.problem = NetworkMisfit(trained, p);

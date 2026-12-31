@@ -113,7 +113,7 @@ TEST_CASE("Every starter describes itself") {
         CHECK(names.insert(saved).second);
         CHECK(starter_templates::Find(starter->kind) == starter);
         CHECK(starter_templates::Find(ProjectOrigin::FromSaved(std::string(saved))) == starter);
-        for (const char* key : {starter->title, starter->about, starter->chips[0], starter->chips[1]}) CHECK(!std::string_view(Word(key)).empty());
+        for (const char* key : {starter->title, starter->about, starter->chips[0], starter->chips[1]}) CHECK(!std::string_view(tr(key)).empty());
         const ProjectData p = Starter(dir, starter->kind);
         CHECK(p.made_from.Is(starter->kind));
         CHECK(starter_templates::ShownFirst(p).size() == (starter->shown_first ? 1 : 0));

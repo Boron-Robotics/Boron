@@ -9,7 +9,7 @@
 
 namespace boron::studio {
 
-using core::Say;
+using core::tr;
 
 namespace {
 constexpr size_t kMaxUndo = 64;
@@ -20,11 +20,11 @@ Editor::Editor(core::ProjectData opened) : project(std::move(opened)), snapshot_
 bool Editor::Save() {
     std::string err;
     if (!SaveProjectToDisk(project, err)) {
-        toast.Show(Say("workspace.save_failed", {{"error", err}}), 6.0f);
+        toast.Show(tr("workspace.save_failed", {{"error", err}}), 6.0f);
         return false;
     }
     saved_revision_ = revision_;
-    const std::string saved = Say("workspace.saved", {{"project", project.name}}), message = core::WithDiskNote(saved, project.project_dir);
+    const std::string saved = tr("workspace.saved", {{"project", project.name}}), message = core::WithDiskNote(saved, project.project_dir);
     if (message == saved) toast.Show(message);
     else toast.Show(message, 6.0f);  // longer to read
     return true;

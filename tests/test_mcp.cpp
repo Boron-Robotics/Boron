@@ -121,7 +121,7 @@ TEST_CASE("An app changes the open project through the real boron_mcp") {
     // Boron is not there yet.
     const json nobody = call("scene_list", json::object());
     CHECK(nobody["isError"] == true);
-    CHECK(nobody["content"][0]["text"] == core::Word("mcp.not_running"));
+    CHECK(nobody["content"][0]["text"] == core::tr("mcp.not_running"));
 
     REQUIRE(door.Open(true));
     // It shows up by itself.
@@ -134,6 +134,6 @@ TEST_CASE("An app changes the open project through the real boron_mcp") {
     CHECK(call("scene_add", {{"kind", "spoon"}})["isError"] == true);
 
     CHECK(door.Open(false));
-    CHECK(call("scene_list", json::object())["content"][0]["text"] == core::Word("mcp.not_running"));
+    CHECK(call("scene_list", json::object())["content"][0]["text"] == core::tr("mcp.not_running"));
     CHECK(door.Apps().empty());
 }

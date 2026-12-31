@@ -9,7 +9,7 @@
 namespace boron::studio {
 
 using core::DiskText;
-using core::Say;
+using core::tr;
 
 namespace {
 
@@ -41,22 +41,22 @@ ImportLimits LimitsOfThisComputer() {
 
 std::string TooLargeFile(const std::string& name, uint64_t bytes, const ImportLimits& limits) {
     if (bytes <= limits.file_bytes) return {};
-    return Say("model.refused.file", {{"file", name}, {"size", DiskText(bytes)}, {"most", DiskText(limits.file_bytes)}});
+    return tr("model.refused.file", {{"file", name}, {"size", DiskText(bytes)}, {"most", DiskText(limits.file_bytes)}});
 }
 
 std::string TooManyTriangles(const std::string& name, size_t triangles, const ImportLimits& limits) {
     if (triangles <= limits.triangles) return {};
-    return Say("model.refused.triangles", {{"file", name}, {"triangles", Grouped(triangles)}, {"most", Grouped(limits.triangles)}});
+    return tr("model.refused.triangles", {{"file", name}, {"triangles", Grouped(triangles)}, {"most", Grouped(limits.triangles)}});
 }
 
 std::vector<ModelWarning> CheckModel(const ModelPlan& m) {
     std::vector<ModelWarning> out;
-    if (m.file_bytes > kLargeFile) out.push_back({ModelNote::FileSize, Say("model.check.file", {{"size", DiskText(m.file_bytes)}, {"limit", DiskText(kLargeFile)}})});
-    if (m.triangles > kManyTriangles) out.push_back({ModelNote::Triangles, Say("model.check.triangles", {{"triangles", Grouped(m.triangles)}, {"limit", Grouped(kManyTriangles)}})});
-    if (m.pieces > kManyPieces) out.push_back({ModelNote::Pieces, Say("model.check.pieces", {{"pieces", Grouped(m.pieces)}, {"limit", kManyPieces}})});
-    if (m.longest_side < kSmall) out.push_back({ModelNote::Small, Say("model.check.small", {{"size", Length(m.longest_side)}})});
-    if (m.longest_side > kLarge) out.push_back({ModelNote::Large, Say("model.check.large", {{"size", Length(m.longest_side)}})});
-    if (m.smaller_images) out.push_back({ModelNote::Images, Say("model.check.images", {{"count", m.smaller_images}, {"side", kMaxShownImage}})});
+    if (m.file_bytes > kLargeFile) out.push_back({ModelNote::FileSize, tr("model.check.file", {{"size", DiskText(m.file_bytes)}, {"limit", DiskText(kLargeFile)}})});
+    if (m.triangles > kManyTriangles) out.push_back({ModelNote::Triangles, tr("model.check.triangles", {{"triangles", Grouped(m.triangles)}, {"limit", Grouped(kManyTriangles)}})});
+    if (m.pieces > kManyPieces) out.push_back({ModelNote::Pieces, tr("model.check.pieces", {{"pieces", Grouped(m.pieces)}, {"limit", kManyPieces}})});
+    if (m.longest_side < kSmall) out.push_back({ModelNote::Small, tr("model.check.small", {{"size", Length(m.longest_side)}})});
+    if (m.longest_side > kLarge) out.push_back({ModelNote::Large, tr("model.check.large", {{"size", Length(m.longest_side)}})});
+    if (m.smaller_images) out.push_back({ModelNote::Images, tr("model.check.images", {{"count", m.smaller_images}, {"side", kMaxShownImage}})});
     return out;
 }
 

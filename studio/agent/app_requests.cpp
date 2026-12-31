@@ -6,7 +6,7 @@ namespace boron::studio {
 
 mcp::ToolReply RunForApp(const std::string& app, const agent::ToolCall& call, EditorAccess& project, ChangeBook& book, Conversation& talk) {
     const agent::Tool* tool = agent::FindTool(agent::AllTools(), call.tool);
-    if (tool && tool->changes && project.IsTraining()) return {false, core::Word("mcp.training")};
+    if (tool && tool->changes && project.IsTraining()) return {false, core::tr("mcp.training")};
     agent::ToolRunner tools(project);
     const agent::ToolResult result = tools.Run(call);
     if (!result.ok || tools.Changes().empty()) return {result.ok, result.Said()};

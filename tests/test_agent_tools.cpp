@@ -53,7 +53,7 @@ TEST_CASE("Every kind of thing can be added") {
     CHECK(s.Refuse("scene.add", {{"kind", "hinge"}}) != "");
     s.Do("scene.add", {{"kind", "robot"}});
     CHECK(s.p.has_robot);
-    CHECK(s.Refuse("scene.add", {{"kind", "robot"}}) == Word("content.blocked.robot"));
+    CHECK(s.Refuse("scene.add", {{"kind", "robot"}}) == tr("content.blocked.robot"));
     CHECK(s.Refuse("scene.add", {{"kind", "hinge"}, {"on", "robot"}}) != "");  // it holds no part yet
     s.Do("scene.add", {{"kind", "box"}, {"on", "robot"}, {"name", "Body"}});
     REQUIRE(s.p.parts.size() == 1);
@@ -264,18 +264,18 @@ TEST_CASE("An AI can add every kind of sensor and change all that a person can")
     for (const auto* spec : core::AllSensorSpecs()) {
         CAPTURE(spec->saved);
         const std::string name = "New_" + std::string(spec->saved);
-        s.Do("scene.add", {{"kind", Word(spec->name)}, {"on", "Body"}, {"name", name}});
+        s.Do("scene.add", {{"kind", tr(spec->name)}, {"on", "Body"}, {"name", name}});
         REQUIRE(s.p.sensors.back().kind == spec->kind);
         const auto all = core::SettingsOf(s.p, s.p.sensors.back().id);
         const std::string told = s.Read("settings.list", {{"item", name}});
-        for (const auto& setting : all) CHECK_MESSAGE(s.Has(told, "**" + std::string(Word(setting.name)) + "**"), setting.name);
+        for (const auto& setting : all) CHECK_MESSAGE(s.Has(told, "**" + std::string(tr(setting.name)) + "**"), setting.name);
         s.Do("settings.set", {{"item", name}, {"name", "Works Like"}, {"value", "Perfect (Not Real)"}});
         CHECK(core::IsPerfect(s.p.sensors.back()));
         s.Do("settings.set", {{"item", name}, {"name", "Delay"}, {"value", "80 ms"}});
         s.Do("settings.set", {{"item", name}, {"name", "Fixed Error"}, {"value", 0.05}});
         CHECK(s.p.sensors.back().errors.delay_ms == 80);
         CHECK(core::PresetOf(s.p.sensors.back()) == nullptr);
-        s.Do("settings.set", {{"item", name}, {"name", "Works Like"}, {"value", Word(spec->presets.front().name)}});
+        s.Do("settings.set", {{"item", name}, {"name", "Works Like"}, {"value", tr(spec->presets.front().name)}});
         CHECK(core::PresetOf(s.p.sensors.back()) == &spec->presets.front());
     }
     s.Do("settings.set", {{"item", "environment"}, {"name", "Sunlight"}, {"value", 50}});

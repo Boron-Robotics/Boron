@@ -7,7 +7,7 @@
 #include "tests/agent_helpers.h"
 
 using namespace boron;
-using core::Word;
+using core::tr;
 using boron::tests::PlainProject;
 
 namespace {
@@ -19,7 +19,7 @@ TEST_CASE("An AI can read the help about every sensor and engine, and each of th
     const std::string all = s.Read("help.read");
     REQUIRE(core::ComponentPages().size() == core::AllEngineSpecs().size() + core::AllSensorSpecs().size());
     for (const auto& page : core::ComponentPages()) {
-        const std::string name = Word(page.name);
+        const std::string name = tr(page.name);
         CAPTURE(name);
         CHECK(Has(all, "- **" + name + "** " + page.sections[0].items[0].text));
         const std::string text = s.Read("help.read", {{"about", name}});
@@ -48,11 +48,11 @@ TEST_CASE("Every setting an AI can change on a sensor, an engine or the project 
     for (const auto* k : core::AllSensorSpecs()) ids.push_back(core::AddSensor(s.p, k->kind, body));
     const auto check = [&](const std::string& id) {
         const auto* page = core::PageOf(s.p, id);
-        const std::string about = page ? Word(page->name) : "Project";
+        const std::string about = page ? tr(page->name) : "Project";
         CAPTURE(about);
         CHECK(Has(s.Read("settings.list", {{"item", id}}), "`help.read about=\"" + about + "\"`"));
         for (const auto& setting : core::SettingsOf(s.p, id)) {
-            const std::string option = Word(setting.name);
+            const std::string option = tr(setting.name);
             CAPTURE(option);
             s.Read("help.read", {{"about", about}, {"option", option}});
         }

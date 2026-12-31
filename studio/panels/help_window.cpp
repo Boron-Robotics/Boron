@@ -15,7 +15,7 @@ namespace boron::studio {
 using namespace ui;
 using core::HelpItem;
 using core::HelpSection;
-using core::Word;
+using core::tr;
 
 namespace {
 
@@ -49,7 +49,7 @@ void Effect(std::string_view name, const std::string& text) {
     if (text.empty()) return;
     ImGui::SetCursorPosX(kPad);
     Text(TextVariant::Body, TextTone::Secondary, name);
-    ImGui::SameLine(kPad + MeasureText(TextVariant::Body, Word("help.higher")).x + tokens::SpaceSm);
+    ImGui::SameLine(kPad + MeasureText(TextVariant::Body, tr("help.higher")).x + tokens::SpaceSm);
     Wrapped(text);
 }
 
@@ -63,7 +63,7 @@ void Item(const HelpItem& h, const std::string* now, const std::string* standard
     ImGui::SetCursorPos(ImVec2(kPad, ImGui::GetCursorPosY() + tokens::SpaceLg));
     Text(TextVariant::HeadingSm, h.title);
     if (now) {
-        const std::string value = *now, before = std::string(Word("help.now")) + " ", rest = standard ? std::string("  ") + Word("help.default") + " " + *standard : "";
+        const std::string value = *now, before = std::string(tr("help.now")) + " ", rest = standard ? std::string("  ") + tr("help.default") + " " + *standard : "";
         const float right = w - kPad - MeasureText(TextVariant::MonoChip, before + value + rest).x;
         ImGui::SameLine(right);
         Text(TextVariant::MonoChip, TextTone::Secondary, before);
@@ -76,8 +76,8 @@ void Item(const HelpItem& h, const std::string* now, const std::string* standard
     ImGui::SetCursorPosX(kPad);
     Wrapped(h.text);
     if (!h.higher.empty() || !h.lower.empty()) Gap(tokens::SpaceSm);
-    Effect(Word("help.higher"), h.higher);
-    Effect(Word("help.lower"), h.lower);
+    Effect(tr("help.higher"), h.higher);
+    Effect(tr("help.lower"), h.lower);
     Gap(tokens::SpaceLg);
 
     const ImVec2 b(a.x + w, ImGui::GetCursorScreenPos().y);
@@ -124,7 +124,7 @@ void HelpWindow::Render(const char* title, std::span<const HelpSection> sections
             Gap(tokens::SpaceSm);
             ImGui::SetCursorPosX(kPad);
         }
-        SearchInput("##search", Word("help.search"), search_.data(), search_.size(), width);
+        SearchInput("##search", tr("help.search"), search_.data(), search_.size(), width);
         Gap(tokens::SpaceMd);
         ImGui::BeginChild("##page", ImVec2(0, 0));
         RenderPage(sections, now, defaults);
@@ -155,7 +155,7 @@ void HelpWindow::RenderPage(std::span<const HelpSection> all, const HelpValues& 
     }
     if (sections.empty()) {
         ImGui::SetCursorPos(ImVec2(kPad, tokens::SpaceLg));
-        Text(TextVariant::Body, TextTone::Secondary, Word("help.nothing"));
+        Text(TextVariant::Body, TextTone::Secondary, tr("help.nothing"));
     } else if (query.empty()) {  // so that the last setting can also move to the top
         Gap(std::max(0.0f, ImGui::GetWindowHeight() - kHeadingH - (ImGui::GetCursorPosY() - last_top)));
     }

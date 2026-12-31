@@ -12,8 +12,7 @@
 namespace boron::studio {
 
 using namespace ui;
-using core::Say;
-using core::Word;
+using core::tr;
 using core::TrainingState;
 
 namespace {
@@ -25,17 +24,17 @@ constexpr float kEdge = 6.0f;
 // Why a view is still empty.
 const char* EmptyText(TrainingState state) {
     switch (state) {
-        case TrainingState::Starting: return Word("watching.starting");
-        case TrainingState::Running: return Word("watching.waiting");
-        case TrainingState::Paused: return Word("watching.paused");
-        default: return Word("watching.not_recorded");
+        case TrainingState::Starting: return tr("watching.starting");
+        case TrainingState::Running: return tr("watching.waiting");
+        case TrainingState::Paused: return tr("watching.paused");
+        default: return tr("watching.not_recorded");
     }
 }
 
 // Moving pictures look like a training that goes on.
 const char* ReplayNote(TrainingState state) {
-    if (state == TrainingState::Paused) return Word("watching.paused_bar");
-    return state > TrainingState::Paused ? Word("watching.ended_bar") : nullptr;
+    if (state == TrainingState::Paused) return tr("watching.paused_bar");
+    return state > TrainingState::Paused ? tr("watching.ended_bar") : nullptr;
 }
 
 struct Outcome {
@@ -43,9 +42,9 @@ struct Outcome {
     ChipTone tone;
 };
 Outcome OutcomeOf(core::EpisodeEnd end) {
-    if (end == core::EpisodeEnd::Goal) return {Word("blueprint.goal"), ChipTone::Green};
-    if (core::IsCrash(end)) return {Word("touch_rule.crash"), ChipTone::Red};
-    return {Word("watching.time_up"), ChipTone::Amber};
+    if (end == core::EpisodeEnd::Goal) return {tr("blueprint.goal"), ChipTone::Green};
+    if (core::IsCrash(end)) return {tr("touch_rule.crash"), ChipTone::Red};
+    return {tr("watching.time_up"), ChipTone::Amber};
 }
 
 // The wind at the robot at this moment of the recording, and how much of it is the gust. One below the other in a very narrow view.
@@ -61,8 +60,8 @@ void WindPill(const core::Episode::WindSpeed& now, bool gusts) {
             ImGui::SameLine(0, tokens::SpaceSm);
             Text(TextVariant::MonoValue, text);
         };
-        value(Word("field.wind"), Amount(now.wind, core::unit::kMetresPerSecond, 1));
-        if (gusts) value(Word("watching.gust"), (now.gust >= 0.05f ? "+" : "") + Amount(now.gust, core::unit::kMetresPerSecond, 1));
+        value(tr("field.wind"), Amount(now.wind, core::unit::kMetresPerSecond, 1));
+        if (gusts) value(tr("watching.gust"), (now.gust >= 0.05f ? "+" : "") + Amount(now.gust, core::unit::kMetresPerSecond, 1));
     });
 }
 
@@ -85,7 +84,7 @@ void WatchView::Render(const core::Training& training, Viewport& viewport, AppCo
 
     Bar(training, viewport, config);
     if (!session_.Error().empty()) {
-        Notice(NoticeTone::Error, Say("watching.failed", {{"error", session_.Error()}}));
+        Notice(NoticeTone::Error, tr("watching.failed", {{"error", session_.Error()}}));
         return;
     }
     const ImVec2 origin = ImGui::GetCursorScreenPos(), area = ImGui::GetContentRegionAvail();
@@ -118,7 +117,7 @@ void WatchView::Bar(const core::Training& training, Viewport& viewport, AppConfi
     const BarArea bar = DrawBar(tokens::BlueprintBarHeight);
     ImGui::SetCursorScreenPos(ImVec2(bar.min.x + tokens::SpaceMd, bar.CenterY(MeasureText(TextVariant::Control, "1").y + 10)));
     ControlRow("##watch_bar", {
-        [&] { Text(TextVariant::Label, TextTone::Secondary, Word("watching.on_screen")); },
+        [&] { Text(TextVariant::Label, TextTone::Secondary, tr("watching.on_screen")); },
         [&] {
             size_t choices = kCounts.size();
             while (choices > 1 && static_cast<size_t>(kCounts[choices - 1]) > training.options.robots + 2) --choices;
@@ -130,7 +129,7 @@ void WatchView::Bar(const core::Training& training, Viewport& viewport, AppConfi
             }
         },
         [&] {
-            if (Button(session_.playing ? Word("watching.hold") : Word("common.play"), {.size = ButtonSize::Sm, .tooltip = Word("watching.hold_tip")})) {
+            if (Button(session_.playing ? tr("watching.hold") : tr("common.play"), {.size = ButtonSize::Sm, .tooltip = tr("watching.hold_tip")})) {
                 session_.playing = !session_.playing;
             }
         },
@@ -138,8 +137,8 @@ void WatchView::Bar(const core::Training& training, Viewport& viewport, AppConfi
             int speed = static_cast<int>(std::find(kSpeeds.begin(), kSpeeds.end(), session_.speed) - kSpeeds.begin());
             if (FilterPills("##speed", kSpeedNames, &speed)) session_.speed = kSpeeds[static_cast<size_t>(speed)];
         },
-        [&] { ToggleButton(Word("common.follow"), &viewport.follow, ButtonSize::Sm); },
-        [&] { if (enlarged_ && Button(Word("watching.show_all"), {.variant = ButtonVariant::Primary, .size = ButtonSize::Sm})) enlarged_.reset(); },
+        [&] { ToggleButton(tr("common.follow"), &viewport.follow, ButtonSize::Sm); },
+        [&] { if (enlarged_ && Button(tr("watching.show_all"), {.variant = ButtonVariant::Primary, .size = ButtonSize::Sm})) enlarged_.reset(); },
         [&] { if (const char* note = ReplayNote(training.status.state)) Chip(note, ChipTone::Amber); },
     }, tokens::SpaceMd);
     ImGui::SetCursorScreenPos(bar.Below());
@@ -152,9 +151,9 @@ void WatchView::Picker(const core::Training& training, size_t view) {
     for (const uint32_t id : ids) names.push_back(WatchName(id));
     std::vector<SearchMenuItem> items;
     for (size_t i = 0; i < ids.size(); ++i) {
-        items.push_back({names[i], i < 2 ? Word("watching.lately") : Word("watching.by_id"), i == 0 ? Word("watching.highest") : i == 1 ? Word("watching.lowest") : ""});
+        items.push_back({names[i], i < 2 ? tr("watching.lately") : tr("watching.by_id"), i == 0 ? tr("watching.highest") : i == 1 ? tr("watching.lowest") : ""});
     }
-    if (const int picked = SearchMenu(Word("watching.search"), items, &search_); picked >= 0) session_.Show(view, ids[static_cast<size_t>(picked)]);
+    if (const int picked = SearchMenu(tr("watching.search"), items, &search_); picked >= 0) session_.Show(view, ids[static_cast<size_t>(picked)]);
 }
 
 bool WatchView::One(const core::Training& training, Viewport& viewport, size_t view, int slot) {
@@ -163,7 +162,7 @@ bool WatchView::One(const core::Training& training, Viewport& viewport, size_t v
 
     const auto& now = session_.At(view);
     ImGui::SetCursorScreenPos(ImVec2(origin.x + kEdge, origin.y + kEdge));
-    if (Button((WatchName(now.id) + "##pick").c_str(), {.size = ButtonSize::Sm, .tooltip = Word("watching.choose")})) ImGui::OpenPopup("##who");
+    if (Button((WatchName(now.id) + "##pick").c_str(), {.size = ButtonSize::Sm, .tooltip = tr("watching.choose")})) ImGui::OpenPopup("##who");
     const float under_name = ImGui::GetItemRectMax().y + tokens::SpaceXs;
     MenuPopup("##who", [&] { Picker(training, view); });
 
@@ -185,7 +184,7 @@ bool WatchView::One(const core::Training& training, Viewport& viewport, size_t v
         WindPill(e.WindAt(now.at), session_.Project().sim.wind_gust_amplitude > 0);
     }
 
-    std::string about = Say("watching.episode", {{"number", GroupedNumber(static_cast<int64_t>(e.number))}});
+    std::string about = tr("watching.episode", {{"number", GroupedNumber(static_cast<int64_t>(e.number))}});
     if (now.id >= core::kWorstEpisode) about = WatchName(e.robot) + ", " + about;
     const float text_h = MeasureText(TextVariant::Label, about).y;
     ImGui::SetCursorScreenPos(ImVec2(origin.x + kEdge, origin.y + size.y - tokens::PlaybackBarHeight - text_h - 2));

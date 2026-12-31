@@ -6,8 +6,7 @@
 namespace boron::studio {
 
 using namespace ui;
-using core::Say;
-using core::Word;
+using core::tr;
 using core::TrainingState;
 
 void RunningTrainings::Refresh() {
@@ -27,21 +26,21 @@ std::string RunningTrainings::Render() {
     if (std::chrono::steady_clock::now() >= next_refresh_) Refresh();
     if (shown_.empty()) return {};
     std::string watch;
-    CardBox("##trainings", Word("training.background.title"), [&] {
+    CardBox("##trainings", tr("training.background.title"), [&] {
         for (const auto& t : shown_) {
             const auto& s = t.status;
             const StateLook look = LookOf(s.state);
-            std::string about = s.state == TrainingState::Failed ? s.error : Say("training.background.about", {{"time", TimeText(s.active_seconds)}, {"count", t.options.robots}});
+            std::string about = s.state == TrainingState::Failed ? s.error : tr("training.background.about", {{"time", TimeText(s.active_seconds)}, {"count", t.options.robots}});
             if (s.episodes && s.state != TrainingState::Failed) {
-                about = Say("training.background.score", {{"score", ScoreText(s.recent_score)}, {"goals", GoalsText(s.recent_goals)}, {"about", about}});
+                about = tr("training.background.score", {{"score", ScoreText(s.recent_score)}, {"goals", GoalsText(s.recent_goals)}, {"about", about}});
             }
             const std::string id = t.folder.filename().string();
             ImGui::PushID(id.c_str());
             ActionRow("##training", {.title = t.options.project_name, .detail = about, .chip = look.text, .tone = look.tone}, [&] {
                 ControlRow("##row", {
                     [&] {
-                        if (Button(t.Active() ? Word("training.background.watch") : Word("training.background.open"), {.variant = ButtonVariant::Primary, .size = ButtonSize::Sm,
-                                   .tooltip = Word("training.background.open_tip")})) watch = t.options.project_dir;
+                        if (Button(t.Active() ? tr("training.background.watch") : tr("training.background.open"), {.variant = ButtonVariant::Primary, .size = ButtonSize::Sm,
+                                   .tooltip = tr("training.background.open_tip")})) watch = t.options.project_dir;
                     },
                     [&] {
                         if (!t.Active()) return;

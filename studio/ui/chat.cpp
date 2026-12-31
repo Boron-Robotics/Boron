@@ -25,7 +25,7 @@ void CopyButton(const char* id, const std::string& text) {
         ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
         ImGui::GetWindowDrawList()->AddRectFilled(at, ImVec2(at.x + kCopyButtonSize, at.y + kCopyButtonSize), ToImU32(tokens::BgHover), tokens::RadiusSm);
     }
-    if (hovered || copied) Tooltip(copied ? core::Word("ai.copied") : core::Word("menu.copy"));
+    if (hovered || copied) Tooltip(copied ? core::tr("ai.copied") : core::tr("menu.copy"));
     DrawIcon(ImGui::GetWindowDrawList(), "box-multiple", ImVec2(at.x + kCopyButtonSize * 0.5f, at.y + kCopyButtonSize * 0.5f), 14, copied ? tokens::Success : hovered ? tokens::TextPrimary : tokens::TextSecondary);
 }
 

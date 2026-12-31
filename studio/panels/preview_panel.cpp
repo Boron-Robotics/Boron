@@ -18,20 +18,19 @@
 namespace boron::studio {
 
 using namespace ui;
-using core::Say;
-using core::Word;
+using core::tr;
 using core::EntityKind;
 
 namespace {
 
 void ProblemsCard(Editor& ed, const PreviewSession& session) {
     if (session.Problems().empty()) return;
-    CardBox("##problems", session.Sim() ? Word("connect_brain.status.check") : Word("live.cannot_run"), [&] {
+    CardBox("##problems", session.Sim() ? tr("connect_brain.status.check") : tr("live.cannot_run"), [&] {
         for (size_t i = 0; i < session.Problems().size(); ++i) {
             const auto& problem = session.Problems()[i];
             ImGui::PushID(static_cast<int>(i));
             Notice(problem.blocks ? NoticeTone::Error : NoticeTone::Warning, problem.text);
-            if (!problem.entity_id.empty() && Button(Word("live.show_in_edit"), {.size = ButtonSize::Sm})) {
+            if (!problem.entity_id.empty() && Button(tr("live.show_in_edit"), {.size = ButtonSize::Sm})) {
                 ed.Select(problem.entity_id);
                 ed.mode = StudioMode::Edit;
                 ed.view = WorkspaceView::Scene;
@@ -49,42 +48,42 @@ void ScoreCard(const core::ProjectData& p, const core::Judge& judge, bool goes_o
         text.pop_back();
         return v > 0 && text.find_first_of("123456789") != std::string::npos ? "+" + text : text;
     };
-    CardBox("##score", Word("live.score"), [&] {
+    CardBox("##score", tr("live.score"), [&] {
         const core::Points& sum = judge.Sum();
         const core::RewardSettings& r = p.rewards;
         const float total = sum.Total();
-        PropertyValue(Word("live.total"), points(total, 1), total > 0 ? tokens::Success : total < 0 ? tokens::Danger : tokens::TextPrimary);
+        PropertyValue(tr("live.total"), points(total, 1), total > 0 ? tokens::Success : total < 0 ? tokens::Danger : tokens::TextPrimary);
         const auto row = [&](const char* label, float weight, float value) { if (weight > 0) PropertyValue(label, points(value, 2)); };
         const bool for_objects = core::HasObjectGoal(p);
-        row(Word("setting.progress"), r.progress, sum.progress);
-        row(Word("setting.goal_bonus"), r.goal_bonus, sum.goal);
-        row(Word("setting.reach"), for_objects ? r.reach : 0, sum.reach);
-        row(Word("setting.lift"), for_objects ? r.lift : 0, sum.lift);
-        row(Word("setting.object_bonus"), for_objects ? r.object_bonus : 0, sum.objects);
-        row(Word("setting.pace"), r.pace, sum.pace);
-        row(Word("setting.alive"), r.alive, sum.alive);
-        row(Word("setting.crash"), r.crash_penalty, sum.crash);
-        row(Word("setting.clearance"), core::AvoidsObjects(p) ? r.clearance : 0, sum.clearance);
-        row(Word("setting.touch"), core::UsesTouchPenalty(p) ? r.touch_penalty : 0, sum.touch);
-        row(Word("setting.attitude"), r.attitude_penalty, sum.attitude);
-        row(Word("setting.effort"), r.effort_penalty, sum.effort);
-        row(Word("setting.smoothness"), r.smoothness_penalty, sum.smoothness);
-        row(Word("setting.time"), r.time_penalty, sum.time);
+        row(tr("setting.progress"), r.progress, sum.progress);
+        row(tr("setting.goal_bonus"), r.goal_bonus, sum.goal);
+        row(tr("setting.reach"), for_objects ? r.reach : 0, sum.reach);
+        row(tr("setting.lift"), for_objects ? r.lift : 0, sum.lift);
+        row(tr("setting.object_bonus"), for_objects ? r.object_bonus : 0, sum.objects);
+        row(tr("setting.pace"), r.pace, sum.pace);
+        row(tr("setting.alive"), r.alive, sum.alive);
+        row(tr("setting.crash"), r.crash_penalty, sum.crash);
+        row(tr("setting.clearance"), core::AvoidsObjects(p) ? r.clearance : 0, sum.clearance);
+        row(tr("setting.touch"), core::UsesTouchPenalty(p) ? r.touch_penalty : 0, sum.touch);
+        row(tr("setting.attitude"), r.attitude_penalty, sum.attitude);
+        row(tr("setting.effort"), r.effort_penalty, sum.effort);
+        row(tr("setting.smoothness"), r.smoothness_penalty, sum.smoothness);
+        row(tr("setting.time"), r.time_penalty, sum.time);
         if (!judge.Over()) {
             const float left = p.sim.max_episode_sec - static_cast<float>(judge.Decisions()) / static_cast<float>(std::max(1u, p.sim.brain_hz));
-            PropertyValue(Word("live.time_left"), Amount(std::max(0.0f, left), core::unit::kSeconds, 1));
+            PropertyValue(tr("live.time_left"), Amount(std::max(0.0f, left), core::unit::kSeconds, 1));
             return;
         }
         const core::EpisodeEnd end = judge.Event()->end;
         Notice(end == core::EpisodeEnd::Goal ? NoticeTone::Ok : core::IsCrash(end) ? NoticeTone::Error : NoticeTone::Warning,
-               Say(goes_on ? "episode.next_starts" : "episode.over", {{"event", core::EventText(*judge.Event())}}));
+               tr(goes_on ? "episode.next_starts" : "episode.over", {{"event", core::EventText(*judge.Event())}}));
     });
 }
 
 // One part, or the whole robot when `part` is empty. Its speed and height are then those of its first part.
 // The colors are those of the arrows in the 3D view.
 void AirCard(const core::ProjectData& p, const core::Simulation& sim, std::optional<size_t> part) {
-    CardBox("##air", Word("live.air"), [&] {
+    CardBox("##air", tr("live.air"), [&] {
         core::Vec3 lift = {0, 0, 0}, drag = {0, 0, 0};
         std::string stalled;
         for (size_t i = part.value_or(0); i < (part ? *part + 1 : p.parts.size()); ++i) {
@@ -93,16 +92,16 @@ void AirCard(const core::ProjectData& p, const core::Simulation& sim, std::optio
             drag = core::operator+(drag, air.drag);
             if (air.stalled) stalled += (stalled.empty() ? "" : ", ") + p.parts[i].name;
         }
-        PropertyValue(Word("field.wind"), Amount(core::Length(sim.WindNow()), core::unit::kMetresPerSecond, 1));
+        PropertyValue(tr("field.wind"), Amount(core::Length(sim.WindNow()), core::unit::kMetresPerSecond, 1));
         const bool wings = part ? p.parts[*part].aero.enabled : std::any_of(p.parts.begin(), p.parts.end(), [](const auto& e) { return e.aero.enabled; });
         if (part) {
             const core::AirForce air = sim.Air(*part);
-            PropertyValue(Word("live.airspeed"), Amount(core::Length(air.flow), core::unit::kMetresPerSecond, 1));
-            if (wings) PropertyValue(Word("signal.attack_angle"), Amount(air.attack * 57.29578f, core::unit::kDegrees, 1));
+            PropertyValue(tr("live.airspeed"), Amount(core::Length(air.flow), core::unit::kMetresPerSecond, 1));
+            if (wings) PropertyValue(tr("signal.attack_angle"), Amount(air.attack * 57.29578f, core::unit::kDegrees, 1));
         }
-        if (wings) PropertyValue(Word("live.lift"), Amount(core::Length(lift), core::unit::kNewtons), tokens::ForceVectors);
-        PropertyValue(Word("live.drag"), Amount(core::Length(drag), core::unit::kNewtons), tokens::NodeInputsPin);
-        if (!stalled.empty()) Paragraph(TextVariant::Label, TextTone::Warning, Say("live.stalled", {{"parts", stalled}}));
+        if (wings) PropertyValue(tr("live.lift"), Amount(core::Length(lift), core::unit::kNewtons), tokens::ForceVectors);
+        PropertyValue(tr("live.drag"), Amount(core::Length(drag), core::unit::kNewtons), tokens::NodeInputsPin);
+        if (!stalled.empty()) Paragraph(TextVariant::Label, TextTone::Warning, tr("live.stalled", {{"parts", stalled}}));
     });
 }
 
@@ -116,12 +115,12 @@ void BodyCard(const core::ProjectData& p, const core::Simulation& sim, std::opti
             now.contact_force += other.contact_force;
             mass += p.parts[i].mass;
         }
-        PropertyValue(Word("field.speed"), Amount(now.speed, core::unit::kMetresPerSecond));
-        PropertyValue(Word("field.height"), Amount(now.height, core::unit::kMetres));
-        if (part && now.spin) PropertyValue(Word("live.rolling"), Amount(*now.spin, "deg/s", 0));
-        PropertyValue(Word("live.touching"), now.touching ? Word("common.yes") : Word("common.no"), now.touching ? tokens::Warning : tokens::TextPrimary);
-        PropertyValue(Word("signal.contact_force"), Amount(now.contact_force, core::unit::kNewtons, 1));
-        PropertyValue(Word("field.mass"), Amount(mass, core::unit::kKilograms, 3));
+        PropertyValue(tr("field.speed"), Amount(now.speed, core::unit::kMetresPerSecond));
+        PropertyValue(tr("field.height"), Amount(now.height, core::unit::kMetres));
+        if (part && now.spin) PropertyValue(tr("live.rolling"), Amount(*now.spin, "deg/s", 0));
+        PropertyValue(tr("live.touching"), now.touching ? tr("common.yes") : tr("common.no"), now.touching ? tokens::Warning : tokens::TextPrimary);
+        PropertyValue(tr("signal.contact_force"), Amount(now.contact_force, core::unit::kNewtons, 1));
+        PropertyValue(tr("field.mass"), Amount(mass, core::unit::kKilograms, 3));
     });
     AirCard(p, sim, part);
 }
@@ -129,13 +128,13 @@ void BodyCard(const core::ProjectData& p, const core::Simulation& sim, std::opti
 // Drive every engine by hand, or see what the brain does with them.
 void MotorsCard(const core::ProjectData& p, core::Simulation& sim, bool brain) {
     if (p.engines.empty()) return;
-    CardBox("##motors", Word("live.motors"), [&] {
+    CardBox("##motors", tr("live.motors"), [&] {
         ImGui::BeginDisabled(brain);
         for (size_t i = 0; i < p.engines.size(); ++i) {
             const auto& e = p.engines[i];
             const core::EngineState now = sim.Engine(i);
             if (!now.works) {
-                PropertyValue(e.name, Word("live.nothing_to_move"), tokens::TextDisabled);
+                PropertyValue(e.name, tr("live.nothing_to_move"), tokens::TextDisabled);
                 continue;
             }
             float command = brain ? std::round(now.command * 10) / 10 : now.command;
@@ -149,7 +148,7 @@ void MotorsCard(const core::ProjectData& p, core::Simulation& sim, bool brain) {
         ImGui::EndDisabled();
         if (brain) return;
         Gap(tokens::SpaceXs);
-        if (Button(Word("live.release_all"), {.size = ButtonSize::Sm})) sim.ReleaseEngines();
+        if (Button(tr("live.release_all"), {.size = ButtonSize::Sm})) sim.ReleaseEngines();
     });
 }
 
@@ -157,12 +156,12 @@ void EngineCard(const core::EngineMount& e, const core::EngineState& now) {
     const core::EngineSpec& spec = core::SpecOf(e.kind);
     const EngineLook& look = LookOf(e.kind);
     CardBox("##engine", e.name, [&] {
-        PropertyValue(Word(look.force), Amount(now.force, spec.ForceUnit()));
+        PropertyValue(tr(look.force), Amount(now.force, spec.ForceUnit()));
         if (!spec.moves) return;
         const std::string unit = spec.PlaceUnit();
-        PropertyValue(Word("field.position"), Amount(now.position, unit.c_str(), look.decimals));
-        if (core::IsWheel(e)) PropertyValue(Word("field.speed"), Amount(now.speed / 6, core::unit::kTurnsPerMinute, 1));
-        else PropertyValue(Word("field.speed"), Amount(now.speed, (unit + "/s").c_str(), look.decimals));
+        PropertyValue(tr("field.position"), Amount(now.position, unit.c_str(), look.decimals));
+        if (core::IsWheel(e)) PropertyValue(tr("field.speed"), Amount(now.speed / 6, core::unit::kTurnsPerMinute, 1));
+        else PropertyValue(tr("field.speed"), Amount(now.speed, (unit + "/s").c_str(), look.decimals));
     });
 }
 
@@ -172,11 +171,11 @@ bool SeesAnything(const core::SensorReading& now) {
 
 void SensorsCard(const std::vector<core::SensorMount>& sensors, const core::Simulation& sim) {
     if (sensors.empty()) return;
-    CardBox("##sensors", Word("entity.sensors"), [&] {
+    CardBox("##sensors", tr("entity.sensors"), [&] {
         for (size_t i = 0; i < sensors.size(); ++i) {
             const auto& now = sim.Sensor(i);
             const bool sees = core::SpecOf(sensors[i].kind).feels || SeesAnything(now);
-            PropertyValue(sensors[i].name, sees ? Amount(core::MainValue(sensors[i], now), core::MainUnit(sensors[i])) : Word("live.nothing_in_range"), sees ? tokens::TextPrimary : tokens::TextDisabled);
+            PropertyValue(sensors[i].name, sees ? Amount(core::MainValue(sensors[i], now), core::MainUnit(sensors[i])) : tr("live.nothing_in_range"), sees ? tokens::TextPrimary : tokens::TextDisabled);
         }
     });
 }
@@ -185,7 +184,7 @@ void SensorCard(const core::SensorMount& s, const core::SensorReading& now) {
     const SensorLook& look = LookOf(s.kind);
     const auto hits = static_cast<size_t>(std::count_if(now.rays.begin(), now.rays.end(), [](const auto& ray) { return ray.hit; }));
     CardBox("##sensor", s.name, [&] {
-        PropertyValue(Word(look.nearest), hits || core::SpecOf(s.kind).feels ? Amount(core::MainValue(s, now), core::MainUnit(s)) : Word("live.nothing_in_range"));
+        PropertyValue(tr(look.nearest), hits || core::SpecOf(s.kind).feels ? Amount(core::MainValue(s, now), core::MainUnit(s)) : tr("live.nothing_in_range"));
         if (look.reading) look.reading(s, now, hits);
     });
 }
@@ -211,21 +210,21 @@ void RenderPreviewPanel(Editor& ed, PreviewSession& session, const std::function
         const auto& e = p.engines[ref->index];
         session.Watch(e.id);
         EngineCard(e, sim->Engine(ref->index));
-        HistoryCard(session, Word(LookOf(e.kind).force_history),
+        HistoryCard(session, tr(LookOf(e.kind).force_history),
                     {.lowest = -e.max_force, .highest = e.max_force, .unit = core::SpecOf(e.kind).ForceUnit(), .color = tokens::NodeEnginePin});
     } else if (ref && ref->kind == EntityKind::Sensor) {
         const auto& s = p.sensors[ref->index];
         session.Watch(s.id);
         SensorCard(s, sim->Sensor(ref->index));
-        HistoryCard(session, Word(LookOf(s.kind).history),
+        HistoryCard(session, tr(LookOf(s.kind).history),
                     {.unit = core::MainUnit(s), .color = tokens::NodeInputsPin});
     } else if (!p.parts.empty()) {
         const bool part = ref && ref->kind == EntityKind::Part;
         session.Watch(p.parts[part ? ref->index : 0].id);
         BodyCard(p, *sim, part ? std::optional(ref->index) : std::nullopt, part ? core::EntityName(p, *ref) : p.robot_name);
-        HistoryCard(session, Word("live.speed_history"), {.unit = core::unit::kMetresPerSecond});
+        HistoryCard(session, tr("live.speed_history"), {.unit = core::unit::kMetresPerSecond});
     } else {
-        Text(TextVariant::Label, TextTone::Disabled, Word("live.empty"));
+        Text(TextVariant::Label, TextTone::Disabled, tr("live.empty"));
     }
 }
 

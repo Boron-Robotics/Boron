@@ -78,9 +78,9 @@ std::vector<Setting> Settings(const ProjectData&, SensorMount& s) {
 
 std::vector<std::string> Differs(const SensorMount& trained, const SensorMount& now) {
     std::vector<std::string> out;
-    if (NotTheSame(trained.fov_up_deg, now.fov_up_deg)) out.push_back(Say("connect_brain.different.sensor_angle_up", {{"now", ShortNumber(now.fov_up_deg)}, {"trained", ShortNumber(trained.fov_up_deg)}}));
-    if (GridOf(trained) != GridOf(now)) out.push_back(Say("connect_brain.different.sensor_grid"));
-    if (trained.straight_ahead != now.straight_ahead) out.push_back(Say(now.straight_ahead ? "connect_brain.different.now_straight" : "connect_brain.different.now_along"));
+    if (NotTheSame(trained.fov_up_deg, now.fov_up_deg)) out.push_back(tr("connect_brain.different.sensor_angle_up", {{"now", ShortNumber(now.fov_up_deg)}, {"trained", ShortNumber(trained.fov_up_deg)}}));
+    if (GridOf(trained) != GridOf(now)) out.push_back(tr("connect_brain.different.sensor_grid"));
+    if (trained.straight_ahead != now.straight_ahead) out.push_back(tr(now.straight_ahead ? "connect_brain.different.now_straight" : "connect_brain.different.now_along"));
     return out;
 }
 

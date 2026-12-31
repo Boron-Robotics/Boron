@@ -7,17 +7,17 @@
 
 namespace boron::agent {
 
-using core::Say;
+using core::tr;
 
 ToolResult ToolRunner::RunOn(const ToolCall& call, core::ProjectData& p) const {
     const Tool* tool = FindTool(tools_, call.tool);
-    if (!tool) return Failed(Say("ai_tool.wrong.unknown", {{"tool", call.tool}}));
+    if (!tool) return Failed(tr("ai_tool.wrong.unknown", {{"tool", call.tool}}));
     nlohmann::json inputs = call.inputs;
     if (std::string why = CheckInputs(*tool, inputs); !why.empty()) return Failed(std::move(why));
     try {
         return tool->run({p, *project_}, Inputs(std::move(inputs)));
     } catch (const std::exception& e) {  // an AI can send anything, and must not be able to end the program
-        return Failed(Say("ai_tool.wrong.error", {{"tool", call.tool}, {"error", e.what()}}));
+        return Failed(tr("ai_tool.wrong.error", {{"tool", call.tool}, {"error", e.what()}}));
     }
 }
 

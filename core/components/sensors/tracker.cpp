@@ -76,8 +76,8 @@ std::string Meaning(const ProjectData& p, const SensorMount& s) {
 
 // It follows any object or trigger of the scene.
 std::vector<Setting> Settings(const ProjectData& p, SensorMount& s) {
-    Choice target{.names = {Word("field.none")}, .ids = {""}};
-    if (std::any_of(p.obstacles.begin(), p.obstacles.end(), [](const auto& o) { return o.mass > 0; }) || FollowsNext(s)) target.Add(Word("sensor.next_object"), std::string(kNextObject));
+    Choice target{.names = {tr("field.none")}, .ids = {""}};
+    if (std::any_of(p.obstacles.begin(), p.obstacles.end(), [](const auto& o) { return o.mass > 0; }) || FollowsNext(s)) target.Add(tr("sensor.next_object"), std::string(kNextObject));
     for (const auto& o : p.obstacles) target.Add(o.name, o.id);
     for (const auto& t : p.triggers) target.Add(t.name, t.id);
     target.now = target.IndexOf(s.target_id);

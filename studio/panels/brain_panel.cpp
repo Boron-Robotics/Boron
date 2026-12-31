@@ -11,8 +11,7 @@
 namespace boron::studio {
 
 using namespace ui;
-using core::Say;
-using core::Word;
+using core::tr;
 using core::BrainFile;
 using core::EpisodeEnd;
 
@@ -61,7 +60,7 @@ bool BrainChoice::Select(const char* id) {
     for (const auto& b : brains_) names.push_back(core::BrainName(b) + (b.score ? ": " + ScoreText(*b.score) : ""));
     for (const auto& n : names) options.push_back(n.c_str());
     int at = static_cast<int>(chosen - brains_.data());
-    if (!PropertySelect(id, Word("entity.brain"), &at, options, std::max(100.0f, ImGui::GetContentRegionAvail().x - 80))) return false;
+    if (!PropertySelect(id, tr("entity.brain"), &at, options, std::max(100.0f, ImGui::GetContentRegionAvail().x - 80))) return false;
     Choose(static_cast<size_t>(at));
     return true;
 }
@@ -118,16 +117,16 @@ void BrainPanel::StartTest(const Editor& ed, AppConfigManager& config) {
 void BrainPanel::Results(const core::SuccessResult& r) {
     const uint32_t good = r.Count(r.has_goal ? EpisodeEnd::Goal : EpisodeEnd::TimeUp);
     Notice(good * 10 >= r.episodes * 8 ? NoticeTone::Ok : good * 2 >= r.episodes ? NoticeTone::Warning : NoticeTone::Error,
-           Say(r.has_goal ? "brain_panel.reached" : "brain_panel.lasted", {{"count", good}, {"all", r.episodes}}));
+           tr(r.has_goal ? "brain_panel.reached" : "brain_panel.lasted", {{"count", good}, {"all", r.episodes}}));
     Gap(tokens::SpaceXs);
     struct Row { EpisodeEnd end; const char* label; };
     const std::array kRows = {
-        Row{EpisodeEnd::TimeUp, Word("brain_panel.end.time_up")}, Row{EpisodeEnd::HitObject, Word("brain_panel.end.object")},
-        Row{EpisodeEnd::HitGround, Word("brain_panel.end.ground")}, Row{EpisodeEnd::KillZone, Word("brain_panel.end.kill_zone")},
-        Row{EpisodeEnd::Fell, Word("brain_panel.end.fell")}, Row{EpisodeEnd::LeftMap, Word("brain_panel.end.left_map")}, Row{EpisodeEnd::HardLanding, Word("brain_panel.end.hard_landing")},
-        Row{EpisodeEnd::ObjectLost, Word("brain_panel.end.object_lost")}, Row{EpisodeEnd::Unstable, Word("brain_panel.end.unstable")}};
+        Row{EpisodeEnd::TimeUp, tr("brain_panel.end.time_up")}, Row{EpisodeEnd::HitObject, tr("brain_panel.end.object")},
+        Row{EpisodeEnd::HitGround, tr("brain_panel.end.ground")}, Row{EpisodeEnd::KillZone, tr("brain_panel.end.kill_zone")},
+        Row{EpisodeEnd::Fell, tr("brain_panel.end.fell")}, Row{EpisodeEnd::LeftMap, tr("brain_panel.end.left_map")}, Row{EpisodeEnd::HardLanding, tr("brain_panel.end.hard_landing")},
+        Row{EpisodeEnd::ObjectLost, tr("brain_panel.end.object_lost")}, Row{EpisodeEnd::Unstable, tr("brain_panel.end.unstable")}};
     for (const Row& row : kRows) if (r.Count(row.end) && (r.has_goal || row.end != EpisodeEnd::TimeUp)) PropertyValue(row.label, std::to_string(r.Count(row.end)));
-    PropertyValue(Word("field.average_score"), ScoreText(r.score));
+    PropertyValue(tr("field.average_score"), ScoreText(r.score));
 }
 
 void BrainPanel::Render(Editor& ed, PreviewSession& session, AppConfigManager& config) {
@@ -137,10 +136,10 @@ void BrainPanel::Render(Editor& ed, PreviewSession& session, AppConfigManager& c
     // An error about the brain, and the window where that can be put right.
     const auto problem = [&](const std::string& text) {
         if (!choice_.CanConnect()) Notice(NoticeTone::Error, text);
-        else if (NoticeButton("##problem", NoticeTone::Error, text, Say("connect_brain.open_from_error"))) connect();
+        else if (NoticeButton("##problem", NoticeTone::Error, text, tr("connect_brain.open_from_error"))) connect();
     };
-    CardBox("##driver", Word("brain_panel.who"), [&] {
-        const std::array<std::string_view, 2> kDrivers = {Word("brain_panel.me"), Word("entity.brain")};
+    CardBox("##driver", tr("brain_panel.who"), [&] {
+        const std::array<std::string_view, 2> kDrivers = {tr("brain_panel.me"), tr("entity.brain")};
         int driver = want_brain_ ? 1 : 0;
         if (FilterPills("##who", kDrivers, &driver)) LetBrainDrive(driver == 1);
         if (!want_brain_) return;
@@ -150,8 +149,8 @@ void BrainPanel::Render(Editor& ed, PreviewSession& session, AppConfigManager& c
             if (Button(label, {.size = ButtonSize::Sm})) ed.mode = StudioMode::Train;
         };
         if (choice_.All().empty()) {
-            Notice(NoticeTone::Warning, Word("common.none_trained"));
-            train(Word("brain_panel.open_train"));
+            Notice(NoticeTone::Warning, tr("common.none_trained"));
+            train(tr("brain_panel.open_train"));
             return;
         }
         if (choice_.Select("##brain")) {
@@ -162,17 +161,17 @@ void BrainPanel::Render(Editor& ed, PreviewSession& session, AppConfigManager& c
         if (!net) {
             problem(choice_.Problem());
         } else if (!python) {
-            Notice(NoticeTone::Warning, config.Python().Finding() ? Word("brain_panel.finding_python") : Word("brain_panel.needs_python"));
-            if (!config.Python().Finding()) train(Word("brain_panel.open_train"));
+            Notice(NoticeTone::Warning, config.Python().Finding() ? tr("brain_panel.finding_python") : tr("brain_panel.needs_python"));
+            if (!config.Python().Finding()) train(tr("brain_panel.open_train"));
         } else if (!error_.empty()) {
-            problem(Say("brain_panel.stopped", {{"error", error_}}));
+            problem(tr("brain_panel.stopped", {{"error", error_}}));
             Gap(tokens::SpaceXs);
-            if (Button(Word("brain_panel.try_again"), {.size = ButtonSize::Sm})) error_.clear();
+            if (Button(tr("brain_panel.try_again"), {.size = ButtonSize::Sm})) error_.clear();
         } else {
-            Text(TextVariant::Label, TextTone::Secondary, session.BrainReady() ? Word("brain_panel.driving") : Word("brain_panel.waking"));
+            Text(TextVariant::Label, TextTone::Secondary, session.BrainReady() ? tr("brain_panel.driving") : tr("brain_panel.waking"));
             if (choice_.CanConnect()) {
                 Gap(tokens::SpaceXs);
-                if (Button(Say("connect_brain.open").c_str(), {.size = ButtonSize::Sm, .tooltip = Say("connect_brain.open_tip").c_str()})) connect();
+                if (Button(tr("connect_brain.open"), {.size = ButtonSize::Sm, .tooltip = tr("connect_brain.open_tip")})) connect();
             }
         }
     });
@@ -185,23 +184,23 @@ void BrainPanel::Render(Editor& ed, PreviewSession& session, AppConfigManager& c
         return;
     }
     if (!want_brain_ || !net || !python) return;
-    CardBox("##success", Word("brain_panel.test"), [&] {
+    CardBox("##success", tr("brain_panel.test"), [&] {
         if (test_.Running()) {
-            Text(TextVariant::Label, TextTone::Secondary, Say("brain_panel.test_running", {{"now", test_.Finished()}, {"all", core::SuccessTester::kEpisodes}}));
+            Text(TextVariant::Label, TextTone::Secondary, tr("brain_panel.test_running", {{"now", test_.Finished()}, {"all", core::SuccessTester::kEpisodes}}));
             ProgressBar(static_cast<float>(test_.Finished()) / static_cast<float>(core::SuccessTester::kEpisodes));
             Gap(tokens::SpaceXs);
-            if (Button(Word("common.cancel"), {.size = ButtonSize::Sm})) test_.Cancel();
+            if (Button(tr("common.cancel"), {.size = ButtonSize::Sm})) test_.Cancel();
             return;
         }
         if (const auto* result = test_.Result()) {
             Results(*result);
         } else if (const std::string error = test_.Error(); !error.empty()) {
-            Notice(NoticeTone::Error, Say("brain_panel.test_failed", {{"error", error}}));
+            Notice(NoticeTone::Error, tr("brain_panel.test_failed", {{"error", error}}));
         } else {
-            Paragraph(TextVariant::Label, TextTone::Secondary, Word("brain_panel.test_about"));
+            Paragraph(TextVariant::Label, TextTone::Secondary, tr("brain_panel.test_about"));
         }
         Gap(tokens::SpaceXs);
-        if (Button(test_.Result() ? Word("brain_panel.test_again") : Word("brain_panel.start_test"), {.size = ButtonSize::Sm})) StartTest(ed, config);
+        if (Button(test_.Result() ? tr("brain_panel.test_again") : tr("brain_panel.start_test"), {.size = ButtonSize::Sm})) StartTest(ed, config);
     });
 }
 

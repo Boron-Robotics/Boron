@@ -31,7 +31,7 @@ std::optional<SuccessResult> Test(const ProjectData& p, const std::filesystem::p
     const auto pool = RobotPool::Create(p, robots, GetBuildInfo().recommended_instances, out_error);
     if (!pool) return std::nullopt;
     if (brain->Inputs() != pool->Inputs() || brain->Actions().size() != robots * pool->Actions()) {
-        out_error = Say("brain.does_not_fit");
+        out_error = tr("brain.does_not_fit");
         return std::nullopt;
     }
 

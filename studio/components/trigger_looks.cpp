@@ -10,22 +10,21 @@ namespace boron::studio {
 namespace {
 
 using namespace ui;
-using core::Say;
 using core::TriggerKind;
-using core::Word;
+using core::tr;
 
 bool SpawnRows(const core::ProjectData& p, SettingRows& rows, const core::TriggerVolume&) {
     bool c = false;
     for (const char* name : {core::setting::kYawJitter, core::setting::kStartSpeed, core::setting::kFallSpeed, core::setting::kTiltJitter}) c |= rows.Row(name);
     const auto spawns = std::count_if(p.triggers.begin(), p.triggers.end(), [](const auto& o) { return o.kind == TriggerKind::SpawnPoint; });
-    if (spawns > 1) Paragraph(TextVariant::Label, TextTone::Disabled, Say("inspector.several_spawns", {{"count", spawns}}));
+    if (spawns > 1) Paragraph(TextVariant::Label, TextTone::Disabled, tr("inspector.several_spawns", {{"count", spawns}}));
     return c;
 }
 
 bool GoalRows(const core::ProjectData&, SettingRows& rows, const core::TriggerVolume& t) {
     bool c = false;
     for (const char* name : {core::setting::kGoalFor, core::setting::kMaxSpeed, core::setting::kMaxTilt, core::setting::kHold}) c |= rows.Row(name);
-    Paragraph(TextVariant::Label, TextTone::Disabled, t.for_objects ? Word("inspector.goal_objects") : Word("inspector.goal_robot"));
+    Paragraph(TextVariant::Label, TextTone::Disabled, t.for_objects ? tr("inspector.goal_objects") : tr("inspector.goal_robot"));
     return c;
 }
 

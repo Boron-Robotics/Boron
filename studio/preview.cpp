@@ -20,7 +20,7 @@ void PreviewSession::Start(const core::ProjectData& p, uint64_t revision) {
     std::string err;
     sim_ = core::Simulation::Create(project_, core::Driver::Hand, err);
     const bool explained = std::any_of(problems_.begin(), problems_.end(), [](const auto& problem) { return problem.blocks; });
-    if (!sim_ && !explained) problems_.push_back({true, "", core::Say("physics.could_not_start", {{"error", err}})});
+    if (!sim_ && !explained) problems_.push_back({true, "", core::tr("physics.could_not_start", {{"error", err}})});
     revision_ = revision;
     brain_.reset();
     brain_error_.clear();
@@ -60,7 +60,7 @@ void PreviewSession::ChangeDriver(core::Driver driver, const core::ProjectData& 
     auto next = core::Simulation::Create(robot, driver, error);
     if (!next) {
         brain_.reset();
-        brain_error_ = core::Say("physics.could_not_start", {{"error", error}});
+        brain_error_ = core::tr("physics.could_not_start", {{"error", error}});
         return;
     }
     next->ContinueFrom(*sim_);
@@ -84,7 +84,7 @@ void PreviewSession::Drive(std::unique_ptr<core::Brain> brain, const core::Proje
     if (brain_->Inputs() == perceived_.size() && brain_->Actions().size() == brain_engines_.size()) return;
     brain_.reset();
     ChangeDriver(core::Driver::Hand, project_);
-    brain_error_ = core::Say("brain.does_not_fit");
+    brain_error_ = core::tr("brain.does_not_fit");
 }
 
 bool PreviewSession::Decide() {

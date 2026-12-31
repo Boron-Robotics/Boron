@@ -85,7 +85,7 @@ TEST_CASE("While a training runs an app can look but not change") {
     CHECK(RunForApp("App", list, access, book, talk).ok);
     const auto reply = RunForApp("App", add, access, book, talk);
     CHECK_FALSE(reply.ok);
-    CHECK(reply.text == core::Word("mcp.training"));
+    CHECK(reply.text == core::tr("mcp.training"));
     CHECK(talk.Messages().empty());
     training.reset();
     CHECK(RunForApp("App", add, access, book, talk).ok);

@@ -6,9 +6,7 @@
 #include <optional>
 
 namespace boron::agent {
-
-using core::Say;
-using core::Word;
+using core::tr;
 
 std::span<const Tool> AllTools() {
     static const std::vector<Tool> all = [] {
@@ -26,7 +24,7 @@ const Tool* FindTool(std::span<const Tool> tools, std::string_view full_name) {
 }
 
 std::string HelpText(std::span<const Tool> tools) {
-    std::string out = Word("ai_tool.help.start");
+    std::string out = tr("ai_tool.help.start");
     std::optional<ToolArea> area;
     for (const Tool& tool : tools) {
         if (area != tool.area) {
@@ -37,17 +35,17 @@ std::string HelpText(std::span<const Tool> tools) {
         }
         out += "\n- `/" + tool.FullName();
         for (const auto& input : tool.inputs) if (input.needed) out += std::string(" ") + input.name + "=";
-        out += "` " + std::string(Word(tool.about));
+        out += "` " + std::string(tr(tool.about));
     }
-    return out + "\n\n" + Word("ai_tool.help.end");
+    return out + "\n\n" + tr("ai_tool.help.end");
 }
 
 std::string HelpText(const Tool& tool) {
-    std::string out = "# " + tool.FullName() + "\n" + Word(tool.about);
+    std::string out = "# " + tool.FullName() + "\n" + tr(tool.about);
     for (const auto& input : tool.inputs) {
-        out += "\n- `" + std::string(input.name) + "` " + Word(input.about);
-        if (!input.needed) out += std::string(" ") + Word("ai_tool.help.optional");
-        if (input.choices) out += " " + Say("ai_tool.help.one_of", {{"choices", Join(input.choices())}});
+        out += "\n- `" + std::string(input.name) + "` " + tr(input.about);
+        if (!input.needed) out += std::string(" ") + tr("ai_tool.help.optional");
+        if (input.choices) out += " " + tr("ai_tool.help.one_of", {{"choices", Join(input.choices())}});
     }
     return out;
 }

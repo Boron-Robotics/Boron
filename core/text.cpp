@@ -33,7 +33,7 @@ const std::map<std::string, TextEntry, std::less<>>& AllTexts() {
     return texts;
 }
 
-const char* Word(std::string_view key) {
+const char* tr(std::string_view key) {
     const auto it = AllTexts().find(key);
     if (it != AllTexts().end()) return it->second.other.c_str();
     static std::set<std::string, std::less<>> unknown;  // only after a mistake, so this stays small
@@ -42,7 +42,7 @@ const char* Word(std::string_view key) {
     return unknown.emplace(key).first->c_str();
 }
 
-std::string Say(std::string_view key, std::initializer_list<TextValue> values) {
+std::string tr(std::string_view key, std::initializer_list<TextValue> values) {
     const auto it = AllTexts().find(key);
     if (it == AllTexts().end()) return std::string(key);
     const auto value_of = [&](std::string_view name) {

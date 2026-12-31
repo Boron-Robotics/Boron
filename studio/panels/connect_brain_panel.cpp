@@ -9,7 +9,7 @@
 namespace boron::studio {
 
 using namespace ui;
-using core::Say;
+using core::tr;
 using State = core::WireCheck::State;
 
 void ConnectBrainPanel::Open(const core::ProjectData& now, const core::BrainFile& brain, core::ProjectData trained) {
@@ -53,11 +53,11 @@ bool ConnectBrainPanel::Connect() {
 }
 
 void ConnectBrainPanel::Rows(const core::ProjectData& now, bool engines) {
-    MatchHeader(Say(engines ? "connect_brain.controls" : "connect_brain.reads"), Say(engines ? "connect_brain.engine_column" : "connect_brain.signal_column"));
+    MatchHeader(tr(engines ? "connect_brain.controls" : "connect_brain.reads"), tr(engines ? "connect_brain.engine_column" : "connect_brain.signal_column"));
     for (size_t i = 0; i < slots_.size(); ++i) {
         if (slots_[i].engine != engines) continue;
         Gap(tokens::SpaceXs);
-        std::vector<std::string> options = {Say("connect_brain.choose")};
+        std::vector<std::string> options = {tr("connect_brain.choose")};
         int at = 0;
         for (const auto& target : targets_[i]) {
             options.push_back(target.name);
@@ -65,7 +65,7 @@ void ConnectBrainPanel::Rows(const core::ProjectData& now, bool engines) {
         }
         const auto& check = checks_[i];
         const bool none = at == 0;
-        const std::string status = Say(check.state == State::Ok          ? "connect_brain.status.ok"
+        const std::string status = tr(check.state == State::Ok          ? "connect_brain.status.ok"
                                        : check.state == State::Guessed   ? "connect_brain.status.check"
                                        : check.state == State::Different ? "connect_brain.status.different"
                                        : none                            ? "connect_brain.status.not_connected"
@@ -83,11 +83,11 @@ void ConnectBrainPanel::Rows(const core::ProjectData& now, bool engines) {
 void ConnectBrainPanel::Summary() const {
     const auto count = [&](State state) { return std::count_if(checks_.begin(), checks_.end(), [&](const auto& c) { return c.state == state; }); };
     const auto blocked = count(State::Blocked), guessed = count(State::Guessed);
-    if (!error_.empty()) Notice(NoticeTone::Error, Say("connect_brain.summary.not_saved", {{"error", error_}}));
-    else if (blocked) Notice(NoticeTone::Error, Say("connect_brain.summary.blocked", {{"count", blocked}}));
-    else if (count(State::Different) || !other_.empty()) Notice(NoticeTone::Warning, Say("connect_brain.summary.different"));
-    else if (guessed) Notice(NoticeTone::Ok, Say("connect_brain.summary.guessed", {{"count", guessed}}));
-    else Notice(NoticeTone::Ok, Say("connect_brain.summary.ok"));
+    if (!error_.empty()) Notice(NoticeTone::Error, tr("connect_brain.summary.not_saved", {{"error", error_}}));
+    else if (blocked) Notice(NoticeTone::Error, tr("connect_brain.summary.blocked", {{"count", blocked}}));
+    else if (count(State::Different) || !other_.empty()) Notice(NoticeTone::Warning, tr("connect_brain.summary.different"));
+    else if (guessed) Notice(NoticeTone::Ok, tr("connect_brain.summary.guessed", {{"count", guessed}}));
+    else Notice(NoticeTone::Ok, tr("connect_brain.summary.ok"));
     for (const auto& text : other_) {
         Gap(tokens::SpaceXs);
         Paragraph(TextVariant::Label, TextTone::Secondary, text);
@@ -96,9 +96,9 @@ void ConnectBrainPanel::Summary() const {
 
 void ConnectBrainPanel::Render(const Editor& ed) {
     if (!open_) return;
-    ModalCard("##connect_brain", Say("connect_brain.title"), &open_, 680, [&] {
-        PropertyValue(Say("entity.brain"), core::BrainName(brain_) + (brain_.score ? ": " + ScoreText(*brain_.score) : ""));
-        PropertyValue(Say("entity.robot"), ed.project.robot_name);
+    ModalCard("##connect_brain", tr("connect_brain.title"), &open_, 680, [&] {
+        PropertyValue(tr("entity.brain"), core::BrainName(brain_) + (brain_.score ? ": " + ScoreText(*brain_.score) : ""));
+        PropertyValue(tr("entity.robot"), ed.project.robot_name);
         Gap(tokens::SpaceSm);
         // A robot can have a lot of signals: they scroll, the buttons stay.
         ImGui::SetNextWindowSizeConstraints(ImVec2(0, 0), ImVec2(FLT_MAX, std::floor(ImGui::GetMainViewport()->Size.y * 0.55f)));
@@ -110,11 +110,11 @@ void ConnectBrainPanel::Render(const Editor& ed) {
         Gap(tokens::SpaceSm);
         Summary();
     }, [&] {
-        if (Button(Say("connect_brain.connect").c_str(), {.variant = ButtonVariant::Primary, .disabled = !Ready()}) && Connect()) ImGui::CloseCurrentPopup();
+        if (Button(tr("connect_brain.connect"), {.variant = ButtonVariant::Primary, .disabled = !Ready()}) && Connect()) ImGui::CloseCurrentPopup();
         ImGui::SameLine(0, tokens::SpaceSm);
-        if (Button(Say("connect_brain.match_again").c_str(), {.tooltip = Say("connect_brain.match_again_tip").c_str()})) MatchAgain(ed.project);
+        if (Button(tr("connect_brain.match_again"), {.tooltip = tr("connect_brain.match_again_tip")})) MatchAgain(ed.project);
         ImGui::SameLine(0, tokens::SpaceSm);
-        if (Button(Say("common.cancel").c_str())) {
+        if (Button(tr("common.cancel"))) {
             open_ = false;
             ImGui::CloseCurrentPopup();
         }

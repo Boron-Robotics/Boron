@@ -11,8 +11,7 @@
 namespace boron::studio {
 
 using namespace ui;
-using core::Say;
-using core::Word;
+using core::tr;
 
 CompilePanel::Job::~Job() {
     cancel = true;
@@ -36,7 +35,7 @@ void CompilePanel::Start(const std::filesystem::path& python, const std::filesys
     const auto device = core::ReadDevice(folder);
     job_ = std::make_unique<Job>();
     if (device.memory_free && needed > device.memory_free) {
-        job_->result.error = Say("blueprint.test.memory", {{"needed", core::MemoryText(needed)}, {"free", core::MemoryText(device.memory_free)}});
+        job_->result.error = tr("blueprint.test.memory", {{"needed", core::MemoryText(needed)}, {"free", core::MemoryText(device.memory_free)}});
         job_->done = true;
         return;
     }
@@ -59,7 +58,7 @@ void CompilePanel::Render(AppConfigManager& config) {
         Start(active->path, python.Folder());
     }
     const auto* result = Result();
-    ModalCard("##compile", Word("blueprint.compile"), &open_, 720, [&] {
+    ModalCard("##compile", tr("blueprint.compile"), &open_, 720, [&] {
         if (!net_) {
             Notice(NoticeTone::Error, error_);
             return;
@@ -68,27 +67,27 @@ void CompilePanel::Render(AppConfigManager& config) {
             pythons_.Render(config, nullptr);
             Gap(tokens::SpaceMd);
         } else if (!result) {
-            Text(TextVariant::Label, TextTone::Secondary, Say("blueprint.test.running", {{"version", active->torch}}));
+            Text(TextVariant::Label, TextTone::Secondary, tr("blueprint.test.running", {{"version", active->torch}}));
         } else if (result->error.empty()) {
-            Notice(NoticeTone::Ok, Say("blueprint.test.works", {{"version", result->torch}}));
+            Notice(NoticeTone::Ok, tr("blueprint.test.works", {{"version", result->torch}}));
         } else {
-            Notice(NoticeTone::Error, Say("blueprint.test.failed", {{"error", result->error}}));
+            Notice(NoticeTone::Error, tr("blueprint.test.failed", {{"error", result->error}}));
         }
         Gap(tokens::SpaceSm);
-        PropertyValue(Word("compile.inputs"), GroupedNumber(net_->inputs));
-        PropertyValue(Word("compile.outputs"), GroupedNumber(net_->outputs));
-        PropertyValue(Word("compile.weights"), GroupedNumber(net_->weights));
+        PropertyValue(tr("compile.inputs"), GroupedNumber(net_->inputs));
+        PropertyValue(tr("compile.outputs"), GroupedNumber(net_->outputs));
+        PropertyValue(tr("compile.weights"), GroupedNumber(net_->weights));
         if (result && result->error.empty()) {
             char ms[32];
             std::snprintf(ms, sizeof(ms), "%.*f ms", result->decision_ms < 1 ? 3 : 1, result->decision_ms);
-            PropertyValue(Say("compile.one_decision", {{"count", robots_}}), ms);
+            PropertyValue(tr("compile.one_decision", {{"count", robots_}}), ms);
         }
         Gap(tokens::SpaceSm);
         CodeView("##code", net_->code, 300);
     }, [&] {
-        if (Button(Word("compile.copy"), {.disabled = !net_})) ImGui::SetClipboardText(net_->code.c_str());
+        if (Button(tr("compile.copy"), {.disabled = !net_})) ImGui::SetClipboardText(net_->code.c_str());
         ImGui::SameLine(0, tokens::SpaceSm);
-        if (Button(Word("common.close"), {.variant = ButtonVariant::Primary})) {
+        if (Button(tr("common.close"), {.variant = ButtonVariant::Primary})) {
             open_ = false;
             ImGui::CloseCurrentPopup();
         }

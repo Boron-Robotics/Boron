@@ -29,9 +29,9 @@ std::string ChangeBook::Apply(Work& work) {
 
 std::string ChangeBook::Set(const AgentChanges& changes, bool in_project) {
     const auto it = done_.find(changes.id);
-    if (it == done_.end()) return core::Word("ai.change.too_late");
+    if (it == done_.end()) return core::tr("ai.change.too_late");
     Work& work = it->second;
-    if (!in_project) return project_.GoBackTo(work.before) ? std::string() : core::Word("ai.change.too_late");
+    if (!in_project) return project_.GoBackTo(work.before) ? std::string() : core::tr("ai.change.too_late");
     return work.before == project_.Version() && project_.GoForwardTo(work.after) ? std::string() : Apply(work);
 }
 
