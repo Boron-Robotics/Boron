@@ -44,8 +44,8 @@ ToolResult Check(const Workplace& at, const Inputs&) {
 }
 
 constexpr Tool kTools[] = {
-    {"training", "read", "ai_tool.about.training_read", {}, false, Read},
-    {"training", "check", "ai_tool.about.training_check", {}, false, Check},
+    {ToolArea::Training, "read", "ai_tool.about.training_read", {}, false, Read},
+    {ToolArea::Training, "check", "ai_tool.about.training_check", {}, false, Check},
 };
 
 }  // namespace

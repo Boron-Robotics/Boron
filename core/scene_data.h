@@ -103,6 +103,13 @@ inline constexpr int kGeomGroupTrigger = 4;
 //   parts, held together by the robot; engines and sensors hang off one through `part_id`.
 // Positions are relative to the parent. An empty parent is the environment.
 inline constexpr const char* kRobotId = "@robot";
+// Not entities, but they can be selected or have settings.
+inline constexpr const char* kEnvironmentId = "@environment";
+inline constexpr const char* kTerrainId = "@terrain";
+inline constexpr const char* kProjectId = "@project";
+
+// What a new robot is called.
+inline constexpr const char* kNewRobotName = "Robot";
 
 // Groups other entities and moves them together. It has no geometry, mass or collision.
 struct Container {
@@ -447,7 +454,7 @@ struct ProjectData {
     std::vector<TriggerVolume> triggers;
     std::vector<Obstacle> obstacles;
     bool has_robot = false;
-    std::string robot_name = "Robot";
+    std::string robot_name = kNewRobotName;
     bool robot_fixed = false;            // stands still at the middle of its spawn point, like an arm bolted to the floor
     Transform robot_pose;                // where it is built; episodes start at the spawn point. Scale is unused
     std::vector<RobotPart> parts;

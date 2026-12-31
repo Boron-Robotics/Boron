@@ -189,11 +189,11 @@ private:
         const float lo = valid ? *std::min_element(z.begin(), z.end()) : 0.0f, hi = valid ? *std::max_element(z.begin(), z.end()) : 0.0f;
         mjsGeom* g;
         if (hi - lo < 1e-4f) {  // a box is faster, and wheels roll over it without bumps
-            g = AddShape(world_, "Terrain", ProxyShape::Box, {half_x, half_y, 0.5f * kTerrainThickness},
+            g = AddShape(world_, kTerrainGeom, ProxyShape::Box, {half_x, half_y, 0.5f * kTerrainThickness},
                          {{}, {0, 0, lo - 0.5f * kTerrainThickness}}, 0, kGeomGroupTerrain);
         } else {
             mjsHField* field = mjs_addHField(spec_);
-            mjs_setName(field->element, "Terrain");
+            mjs_setName(field->element, kTerrainGeom);
             field->nrow = static_cast<int>(h);
             field->ncol = static_cast<int>(w);
             field->size[0] = half_x;
@@ -202,9 +202,9 @@ private:
             field->size[3] = kTerrainThickness;
             mjs_setFloat(field->userdata, z.data(), static_cast<int>(z.size()));
             g = mjs_addGeom(world_, nullptr);
-            Name(g->element, mjOBJ_GEOM, "Terrain");
+            Name(g->element, mjOBJ_GEOM, kTerrainGeom);
             g->type = mjGEOM_HFIELD;
-            mjs_setString(g->hfieldname, "Terrain");
+            mjs_setString(g->hfieldname, kTerrainGeom);
             g->pos[2] = lo;
             g->group = kGeomGroupTerrain;
         }

@@ -18,8 +18,8 @@ enum class EditTool : uint8_t { Move, Rotate, Scale, Terrain };
 enum class WorkspaceView : uint8_t { Scene, Blueprint };
 
 // Selection ids. Only the robot is a scene entity.
-inline constexpr const char* kSelectEnvironment = "@environment";
-inline constexpr const char* kSelectTerrain = "@terrain";
+inline constexpr const char* kSelectEnvironment = core::kEnvironmentId;
+inline constexpr const char* kSelectTerrain = core::kTerrainId;
 inline constexpr const char* kSelectRobot = core::kRobotId;
 
 struct PendingMove {

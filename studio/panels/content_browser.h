@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/scene_ops.h"
+#include "studio/components/content_folders.h"
 #include "studio/dock/panel_dock.h"
 #include "studio/editor.h"
 
@@ -109,10 +110,10 @@ private:
 
     std::vector<ContentFolder> folders_;
     std::vector<ContentItem> items_;
-    std::vector<std::string> history_ = {"Content"};
+    std::vector<std::string> history_ = {content_folder::kRoot};
     size_t history_at_ = 0;
     std::vector<std::string> collapsed_;
-    std::string folder_ = "Content";
+    std::string folder_ = content_folder::kRoot;
     std::string selected_;
     std::string open_next_;  // folder to open once this frame's items are drawn
     char search_[96] = {};

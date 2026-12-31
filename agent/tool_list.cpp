@@ -3,6 +3,8 @@
 #include "agent/tools/areas.h"
 #include "core/text.h"
 
+#include <optional>
+
 namespace boron::agent {
 
 using core::Say;
@@ -24,11 +26,12 @@ const Tool* FindTool(std::span<const Tool> tools, std::string_view full_name) {
 }
 
 std::string HelpText(std::span<const Tool> tools) {
-    std::string out = Word("ai_tool.help.start"), area;
+    std::string out = Word("ai_tool.help.start");
+    std::optional<ToolArea> area;
     for (const Tool& tool : tools) {
         if (area != tool.area) {
             area = tool.area;
-            std::string title = area;
+            std::string title = core::NameOf(tool.area);
             if (title[0] >= 'a' && title[0] <= 'z') title[0] = static_cast<char>(title[0] - 'a' + 'A');
             out += "\n\n# " + title;
         }

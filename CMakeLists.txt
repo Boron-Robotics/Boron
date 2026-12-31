@@ -651,6 +651,7 @@ set(BORON_CHAT_AND_DOCK
 # What the studio shows of every sensor, engine, trigger and shape. What they do is in core/components.
 set(BORON_COMPONENT_LOOKS
     studio/components/assets.cpp
+    studio/components/content_folders.cpp
     studio/components/setting_rows.cpp
     studio/components/shape_looks.cpp
     studio/components/trigger_looks.cpp

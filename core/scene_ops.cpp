@@ -825,7 +825,7 @@ std::string AddObstacle(ProjectData& p, ProxyShape shape, const Vec3& ground_pos
 
 std::string AddRobot(ProjectData& p, const Vec3& pos) {
     if (p.has_robot) return {};
-    p.robot_name = MakeUniqueName(p, "Robot");
+    p.robot_name = MakeUniqueName(p, kNewRobotName);
     p.robot_pose = {};
     p.robot_pose.pos = pos;
     p.has_robot = true;

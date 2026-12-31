@@ -334,7 +334,7 @@ std::vector<HierarchyRow> BuildRows(const Editor& ed) {
     if (ed.project.has_robot) {
         const size_t robot = rows.size();
         const std::string& name = ed.project.robot_name;
-        rows.push_back(top(kSelectRobot, name == "Robot" ? std::string(Word("entity.robot")) : Say("hierarchy.robot", {{"name", name}}), tokens::AccentHover, AssetIcon::Robot));
+        rows.push_back(top(kSelectRobot, name == core::kNewRobotName ? std::string(Word("entity.robot")) : Say("hierarchy.robot", {{"name", name}}), tokens::AccentHover, AssetIcon::Robot));
         if (core::ChildrenOf(ed.project, kSelectRobot).empty()) rows[robot].arrow = FolderArrow::None;
         else if (rows[robot].arrow == FolderArrow::Open) AddRows(ed, rows, kSelectRobot, 1);
     }

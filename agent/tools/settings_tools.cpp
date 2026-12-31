@@ -55,8 +55,8 @@ constexpr ToolInput kList[] = {{"item", "ai_tool.input.item_or_project"}};
 constexpr ToolInput kSet[] = {{"item", "ai_tool.input.item_or_project"}, {"name", "ai_tool.input.setting"}, {"value", "ai_tool.input.value", InputKind::Value}};
 
 constexpr Tool kTools[] = {
-    {"settings", "list", "ai_tool.about.settings_list", kList, false, List},
-    {"settings", "set", "ai_tool.about.settings_set", kSet, true, Set},
+    {ToolArea::Settings, "list", "ai_tool.about.settings_list", kList, false, List},
+    {ToolArea::Settings, "set", "ai_tool.about.settings_set", kSet, true, Set},
 };
 
 }  // namespace

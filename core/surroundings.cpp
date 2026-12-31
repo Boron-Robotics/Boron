@@ -77,7 +77,7 @@ std::optional<Surroundings::Hit> Surroundings::Look(const Vec3& from, const Vec3
         gone += static_cast<float>(distance);
         const char* name = mj_id2name(m, mjOBJ_GEOM, geom);
         const std::string id = name ? name : "";
-        if (!ignored.contains(id)) return Hit{id == "Terrain" ? std::string() : id, gone};
+        if (!ignored.contains(id)) return Hit{id == kTerrainGeom ? std::string() : id, gone};
         gone += kPast;
     }
     return std::nullopt;

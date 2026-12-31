@@ -9,12 +9,10 @@
 // sensor, engine, trigger or shape is in here by itself.
 namespace boron::studio {
 
-inline constexpr const char* kContentRoot = "Content";
-
 struct BuiltinAsset {
     const char* name;
     const char* type;       // the key of its text
-    const char* folder;
+    const char* folder;     // see content_folder
     ui::AssetIcon icon;
     ImVec4 color;
     core::EntityKind entity;

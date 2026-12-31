@@ -1,5 +1,6 @@
 #include "studio/components/assets.h"
 
+#include "studio/components/content_folders.h"
 #include "studio/components/engine_looks.h"
 #include "studio/components/sensor_looks.h"
 #include "studio/components/shape_looks.h"
@@ -17,19 +18,19 @@ const std::vector<BuiltinAsset>& BuiltinAssets() {
         const auto sub = [](auto kind) { return static_cast<int>(kind); };
         for (const ProxyShape shape : {ProxyShape::Cylinder, ProxyShape::Box, ProxyShape::Sphere, ProxyShape::Capsule}) {
             const ShapeLook& look = LookOf(shape);
-            if (look.asset) out.push_back({look.asset, "entity.environment", "Content/Environment", look.icon, tokens::Success, EntityKind::Obstacle, sub(shape), look.menu});
+            if (look.asset) out.push_back({look.asset, "entity.environment", content_folder::kEnvironment, look.icon, tokens::Success, EntityKind::Obstacle, sub(shape), look.menu});
         }
         for (const auto* look : AllTriggerLooks()) {
-            out.push_back({look->asset, "entity.trigger", "Content/Triggers", look->icon, look->color, EntityKind::Trigger, sub(look->kind), core::SpecOf(look->kind).name});
+            out.push_back({look->asset, "entity.trigger", content_folder::kTriggers, look->icon, look->color, EntityKind::Trigger, sub(look->kind), core::SpecOf(look->kind).name});
         }
-        out.push_back({"Container", "entity.container", kContentRoot, AssetIcon::Container, tokens::TextPrimary, EntityKind::Container, 0, "entity.container"});
+        out.push_back({"Container", "entity.container", content_folder::kRoot, AssetIcon::Container, tokens::TextPrimary, EntityKind::Container, 0, "entity.container"});
         for (const auto* look : AllEngineLooks()) {
-            out.push_back({look->asset, "entity.engine", "Content/Engines", look->icon, tokens::NodeEnginePin, EntityKind::Engine, sub(look->kind), core::SpecOf(look->kind).name});
+            out.push_back({look->asset, "entity.engine", content_folder::kEngines, look->icon, tokens::NodeEnginePin, EntityKind::Engine, sub(look->kind), core::SpecOf(look->kind).name});
         }
         for (const auto* look : AllSensorLooks()) {
-            out.push_back({look->asset, "entity.sensor", "Content/Sensors", look->icon, tokens::NodeInputsPin, EntityKind::Sensor, sub(look->kind), look->menu});
+            out.push_back({look->asset, "entity.sensor", content_folder::kSensors, look->icon, tokens::NodeInputsPin, EntityKind::Sensor, sub(look->kind), look->menu});
         }
-        out.push_back({"Robot", "entity.robot", kContentRoot, AssetIcon::Robot, tokens::AccentHover, EntityKind::Robot, 0, "entity.robot"});
+        out.push_back({"Robot", "entity.robot", content_folder::kRoot, AssetIcon::Robot, tokens::AccentHover, EntityKind::Robot, 0, "entity.robot"});
         return out;
     }();
     return kAssets;

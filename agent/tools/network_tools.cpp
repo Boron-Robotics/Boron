@@ -371,13 +371,13 @@ constexpr ToolInput kSet[] = {kNode, {"name", "ai_tool.input.node_setting"}, {"v
 constexpr ToolInput kWire[] = {{"from", "ai_tool.input.node"}, {"to", "ai_tool.input.node"}, kOutput};
 
 constexpr Tool kTools[] = {
-    {"network", "read", "ai_tool.about.network_read", {}, false, Read},
-    {"network", "add_node", "ai_tool.about.network_add_node", kAdd, true, AddNode},
-    {"network", "remove_node", "ai_tool.about.network_remove_node", kOne, true, RemoveNode},
-    {"network", "set_node", "ai_tool.about.network_set_node", kSet, true, SetNode},
-    {"network", "connect", "ai_tool.about.network_connect", kWire, true, Connect},
-    {"network", "disconnect", "ai_tool.about.network_disconnect", kWire, true, Disconnect},
-    {"network", "check", "ai_tool.about.network_check", {}, false, Check},
+    {ToolArea::Network, "read", "ai_tool.about.network_read", {}, false, Read},
+    {ToolArea::Network, "add_node", "ai_tool.about.network_add_node", kAdd, true, AddNode},
+    {ToolArea::Network, "remove_node", "ai_tool.about.network_remove_node", kOne, true, RemoveNode},
+    {ToolArea::Network, "set_node", "ai_tool.about.network_set_node", kSet, true, SetNode},
+    {ToolArea::Network, "connect", "ai_tool.about.network_connect", kWire, true, Connect},
+    {ToolArea::Network, "disconnect", "ai_tool.about.network_disconnect", kWire, true, Disconnect},
+    {ToolArea::Network, "check", "ai_tool.about.network_check", {}, false, Check},
 };
 
 }  // namespace

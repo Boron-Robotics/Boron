@@ -14,6 +14,9 @@ struct mjSpec_;
 
 namespace boron::core {
 
+// What the ground is called in the physics. Every other shape has the id of what it belongs to.
+inline constexpr const char* kTerrainGeom = "Terrain";
+
 std::string_view PhysicsVersion() noexcept;  // of MuJoCo, such as "4.2.0"
 
 struct PhysicsProblem {

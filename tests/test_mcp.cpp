@@ -57,7 +57,7 @@ TEST_CASE("Every tool of Boron is offered to apps") {
     REQUIRE(list.size() == agent::AllTools().size());
     for (size_t i = 0; i < list.size(); ++i) {
         const auto& tool = agent::AllTools()[i];
-        CHECK(list[i]["name"] == std::string(tool.area) + "_" + tool.name);
+        CHECK(list[i]["name"] == std::string(core::NameOf(tool.area)) + "_" + tool.name);
         CHECK_FALSE(list[i]["description"].get<std::string>().empty());
         CHECK(list[i]["inputSchema"]["type"] == "object");
         CHECK(list[i]["annotations"]["readOnlyHint"] == !tool.changes);

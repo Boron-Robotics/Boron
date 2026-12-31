@@ -391,11 +391,11 @@ constexpr ToolInput kLook[] = {kMaybeItem, kPosition, {"along", "ai_tool.input.l
 constexpr ToolInput kNear[] = {kMaybeItem, kPosition, {"within", "ai_tool.input.within", InputKind::Number, false}};
 
 constexpr Tool kTools[] = {
-    {"world", "measure", "ai_tool.about.world_measure", kMeasure, false, Measure},
-    {"world", "ground", "ai_tool.about.world_ground", kGround, false, Ground},
-    {"world", "look", "ai_tool.about.world_look", kLook, false, Look},
-    {"world", "near", "ai_tool.about.world_near", kNear, false, Near},
-    {"world", "check", "ai_tool.about.world_check", {}, false, Check},
+    {ToolArea::World, "measure", "ai_tool.about.world_measure", kMeasure, false, Measure},
+    {ToolArea::World, "ground", "ai_tool.about.world_ground", kGround, false, Ground},
+    {ToolArea::World, "look", "ai_tool.about.world_look", kLook, false, Look},
+    {ToolArea::World, "near", "ai_tool.about.world_near", kNear, false, Near},
+    {ToolArea::World, "check", "ai_tool.about.world_check", {}, false, Check},
 };
 
 }  // namespace

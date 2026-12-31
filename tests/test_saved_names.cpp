@@ -1,3 +1,4 @@
+#include "agent/tool.h"
 #include "core/file_names.h"
 #include "core/scene_data.h"
 #include "core/scene_json.h"
@@ -50,6 +51,7 @@ std::string TextOf(const std::filesystem::path& file) {
 TEST_CASE("Names in files never change") {
     CheckNames<Algorithm>({"PPO", "SAC"});
     CheckNames<Optimizer>({"Adam", "AdamW"});
+    CheckNames<agent::ToolArea>({"scene", "world", "settings", "network", "training", "help"});
     CheckNames<LandscapeKind>({"Flat", "Meadow", "Desert", "Rocky", "Mountains", "Moon"});
     CheckNames<Finish>({"Normal", "Dark", "Shiny", "Glass", "Soft"});
     CheckNames<RollKind>({"None", "X", "Y", "Z", "Free"});

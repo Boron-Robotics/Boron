@@ -26,13 +26,14 @@ std::optional<AgentAnswer> AiAgent::Poll(float) {
 std::string AiAgent::Doing() const {
     const agent::Tool* tool = loop_.LastTool();
     if (!tool) return {};
-    const std::string_view area = tool->area;
-    if (area == "scene") return tool->changes ? Word("ai.doing.scene_change") : Word("ai.doing.scene_read");
-    if (area == "world") return Word("ai.doing.world_read");
-    if (area == "settings") return tool->changes ? Word("ai.doing.settings_change") : Word("ai.doing.settings_read");
-    if (area == "network") return tool->changes ? Word("ai.doing.network_change") : Word("ai.doing.network_read");
-    if (area == "training") return Word("ai.doing.training_read");
-    if (area == "help") return Word("ai.doing.help_read");
+    switch (tool->area) {
+        case agent::ToolArea::Scene: return tool->changes ? Word("ai.doing.scene_change") : Word("ai.doing.scene_read");
+        case agent::ToolArea::World: return Word("ai.doing.world_read");
+        case agent::ToolArea::Settings: return tool->changes ? Word("ai.doing.settings_change") : Word("ai.doing.settings_read");
+        case agent::ToolArea::Network: return tool->changes ? Word("ai.doing.network_change") : Word("ai.doing.network_read");
+        case agent::ToolArea::Training: return Word("ai.doing.training_read");
+        case agent::ToolArea::Help: return Word("ai.doing.help_read");
+    }
     return {};
 }
 

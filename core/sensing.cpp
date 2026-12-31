@@ -39,7 +39,7 @@ Sensing::Sensing(const ProjectData& p, const CompiledScene& scene, FindTarget ta
         finishes_[static_cast<size_t>(scene.obstacles[i].geom)] = p.obstacles[i].finish;
         any_finish_ = true;
     }
-    ground_ = mj_name2id(scene.model.get(), mjOBJ_GEOM, "Terrain");
+    ground_ = mj_name2id(scene.model.get(), mjOBJ_GEOM, kTerrainGeom);
     for (const auto& sensor : p.sensors) {
         auto& mount = mounts_.emplace_back();
         Rigid offset;

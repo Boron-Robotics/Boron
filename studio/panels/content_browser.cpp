@@ -4,6 +4,7 @@
 #include "core/scene_ops.h"
 #include "core/text.h"
 #include "studio/components/assets.h"
+#include "studio/components/content_folders.h"
 #include "studio/model_import.h"
 #include "studio/terrain/landscape_looks.h"
 #include "studio/view/mounts.h"
@@ -34,37 +35,14 @@ using core::operator+;
 
 namespace {
 
-constexpr const char* kRoot = kContentRoot;
-constexpr const char* kImported = "Content/Imported";
-constexpr const char* kTerrains = "Content/Terrains";
-
-const std::vector<ContentFolder>& FixedFolders() {
-    static const std::vector<ContentFolder> kFolders = {
-        {kRoot, tokens::TextSecondary},
-        {kImported, tokens::Accent},
-        {"Content/Engines", tokens::NodeEnginePin},
-        {"Content/Sensors", tokens::NodeInputsPin},
-        {"Content/Triggers", tokens::Success},
-        {"Content/Environment", tokens::NodeActPin},
-        {kTerrains, tokens::Success},
-        {"Content/Blueprints", tokens::NodeCustomPin},
-        {"Content/Checkpoints", tokens::Warning},
-    };
-    return kFolders;
-}
-
 bool Inside(const std::string& path, const std::string& folder) {
     return path == folder || (path.size() > folder.size() && path.starts_with(folder) && path[folder.size()] == '/');
 }
 
 // The paths stay the same in every language. Only the names of the fixed folders are texts; the others are the user's.
 std::string FolderText(const std::string& path) {
-    static const std::map<std::string, std::string_view> kNames = {
-        {kRoot, "content.folder.root"}, {kImported, "content.folder.imported"}, {"Content/Engines", "entity.engines"}, {"Content/Sensors", "entity.sensors"},
-        {"Content/Triggers", "entity.triggers"}, {"Content/Environment", "entity.environment"}, {kTerrains, "content.folder.terrains"}, {"Content/Blueprints", "content.folder.blueprints"},
-        {"Content/Checkpoints", "content.folder.checkpoints"}};
-    const auto it = kNames.find(path);
-    return it != kNames.end() ? Word(it->second) : path.substr(path.rfind('/') + 1);
+    for (const auto& fixed : FixedFolders()) if (path == fixed.path) return Word(fixed.text);
+    return path.substr(path.rfind('/') + 1);
 }
 
 std::string FolderPathText(const std::string& path) {
@@ -122,8 +100,8 @@ void FillFileInfo(ContentItem& item, const fs::path& path) {
 
 const char* EmptyText(const std::string& folder, bool searching) {
     if (searching) return Word("content.nothing_matches");
-    if (Inside(folder, kImported)) return Word("content.no_models");
-    if (Inside(folder, "Content/Checkpoints")) return Word("content.no_checkpoints");
+    if (Inside(folder, content_folder::kImported)) return Word("content.no_models");
+    if (Inside(folder, content_folder::kCheckpoints)) return Word("content.no_checkpoints");
     return Word("content.empty");
 }
 
@@ -243,7 +221,8 @@ void PlaceAsset(Editor& ed, const AssetDrop& asset, const AssetPlace& place) {
 ContentBrowser::ContentBrowser() { Refresh({}); }
 
 void ContentBrowser::Refresh(const core::ProjectData& p) {
-    folders_ = FixedFolders();
+    folders_.clear();
+    for (const auto& fixed : FixedFolders()) folders_.push_back({fixed.path, fixed.color});
     items_.clear();
     for (size_t i = 0; i < BuiltinAssets().size(); ++i) {
         const BuiltinAsset& a = BuiltinAssets()[i];
@@ -252,7 +231,7 @@ void ContentBrowser::Refresh(const core::ProjectData& p) {
         items_.push_back(std::move(item));
     }
     for (const auto* look : AllLandscapeLooks()) {
-        ContentItem item{.name = look->asset, .type = Word("entity.terrain"), .folder = kTerrains, .icon = AssetIcon::Terrain, .color = look->color, .opens = ContentItem::Opens::Landscape};
+        ContentItem item{.name = look->asset, .type = Word("entity.terrain"), .folder = content_folder::kTerrains, .icon = AssetIcon::Terrain, .color = look->color, .opens = ContentItem::Opens::Landscape};
         item.landscape = look->kind;
         item.about = Word(look->hint);
         items_.push_back(std::move(item));
@@ -268,7 +247,7 @@ void ContentBrowser::Refresh(const core::ProjectData& p) {
         };
         for (const std::string& rel : ListModels(p.project_dir)) {  // "assets/props/tree.glb"
             // Folders inside assets/ show up as folders under Imported.
-            std::string folder = kImported;
+            std::string folder = content_folder::kImported;
             for (const fs::path& part : fs::path(rel).parent_path().lexically_relative(core::file_names::kAssets)) {
                 if (part == ".") continue;
                 folder += "/" + part.string();
@@ -280,19 +259,19 @@ void ContentBrowser::Refresh(const core::ProjectData& p) {
         for (fs::recursive_directory_iterator it(root / core::file_names::kCheckpoints, ec), end; !ec && it != end; it.increment(ec)) {
             std::error_code fec;
             if (it->is_regular_file(fec) && it->path().extension() == core::file_names::kBrainEnd) {
-                add_file(it->path().lexically_relative(root).generic_string(), Word("entity.checkpoint"), "Content/Checkpoints",
+                add_file(it->path().lexically_relative(root).generic_string(), Word("entity.checkpoint"), content_folder::kCheckpoints,
                          AssetIcon::Checkpoint, tokens::Warning, ContentItem::Opens::Checkpoint);
                 items_.back().name = it->path().lexically_relative(root / core::file_names::kCheckpoints).generic_string();
             }
         }
-        add_file(core::file_names::kTerrain, Word("entity.environment"), "Content/Environment", AssetIcon::Terrain, tokens::Success, ContentItem::Opens::Terrain);
+        add_file(core::file_names::kTerrain, Word("entity.environment"), content_folder::kEnvironment, AssetIcon::Terrain, tokens::Success, ContentItem::Opens::Terrain);
         items_.back().name = "Terrain_Heightfield";
-        add_file(core::file_names::kProject, Word("entity.blueprint"), "Content/Blueprints", AssetIcon::Blueprint, tokens::NodeCustomPin, ContentItem::Opens::Blueprint);
+        add_file(core::file_names::kProject, Word("entity.blueprint"), content_folder::kBlueprints, AssetIcon::Blueprint, tokens::NodeCustomPin, ContentItem::Opens::Blueprint);
         items_.back().name = "Policy_Blueprint";
         items_.back().bytes = 0;
         items_.back().size_text = Say("count.nodes", {{"count", p.blueprint.nodes.size()}});
     }
-    if (!Find(folder_)) Show(kRoot);  // its folder was removed on disk
+    if (!Find(folder_)) Show(content_folder::kRoot);  // its folder was removed on disk
 }
 
 const ContentFolder* ContentBrowser::Find(const std::string& path) const {
@@ -482,7 +461,7 @@ void ContentBrowser::RenderToolbar() {
     };
     if (nav("<", history_at_ > 0, Word("content.back"))) Back();
     if (nav(">", history_at_ + 1 < history_.size(), Word("content.forward"))) Forward();
-    if (nav("^", folder_ != kRoot, Word("content.up"))) Up();
+    if (nav("^", folder_ != content_folder::kRoot, Word("content.up"))) Up();
 
     // On a narrow window the path keeps only its last part, then the search shrinks.
     std::vector<std::string> parts, paths;

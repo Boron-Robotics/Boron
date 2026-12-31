@@ -315,16 +315,16 @@ constexpr ToolInput kMirror[] = {kItem, {"across", "ai_tool.input.across", Input
 constexpr ToolInput kRename[] = {kItem, {"name", "ai_tool.input.new_name"}};
 
 constexpr Tool kTools[] = {
-    {"scene", "list", "ai_tool.about.scene_list", {}, false, List},
-    {"scene", "selected", "ai_tool.about.scene_selected", {}, false, Selected},
-    {"scene", "read", "ai_tool.about.scene_read", kOne, false, Read},
-    {"scene", "add", "ai_tool.about.scene_add", kAdd, true, Add},
-    {"scene", "remove", "ai_tool.about.scene_remove", kOne, true, Remove},
-    {"scene", "move", "ai_tool.about.scene_move", kMove, true, Move},
-    {"scene", "place", "ai_tool.about.scene_place", kPlace, true, Place},
-    {"scene", "mirror", "ai_tool.about.scene_mirror", kMirror, true, Mirror},
-    {"scene", "rename", "ai_tool.about.scene_rename", kRename, true, Rename},
-    {"scene", "duplicate", "ai_tool.about.scene_duplicate", kOne, true, Duplicate},
+    {ToolArea::Scene, "list", "ai_tool.about.scene_list", {}, false, List},
+    {ToolArea::Scene, "selected", "ai_tool.about.scene_selected", {}, false, Selected},
+    {ToolArea::Scene, "read", "ai_tool.about.scene_read", kOne, false, Read},
+    {ToolArea::Scene, "add", "ai_tool.about.scene_add", kAdd, true, Add},
+    {ToolArea::Scene, "remove", "ai_tool.about.scene_remove", kOne, true, Remove},
+    {ToolArea::Scene, "move", "ai_tool.about.scene_move", kMove, true, Move},
+    {ToolArea::Scene, "place", "ai_tool.about.scene_place", kPlace, true, Place},
+    {ToolArea::Scene, "mirror", "ai_tool.about.scene_mirror", kMirror, true, Mirror},
+    {ToolArea::Scene, "rename", "ai_tool.about.scene_rename", kRename, true, Rename},
+    {ToolArea::Scene, "duplicate", "ai_tool.about.scene_duplicate", kOne, true, Duplicate},
 };
 
 }  // namespace

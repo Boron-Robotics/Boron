@@ -8,7 +8,7 @@ namespace boron::agent {
 
 using nlohmann::json;
 
-std::string SentName(const Tool& tool) { return std::string(tool.area) + "_" + tool.name; }
+std::string SentName(const Tool& tool) { return std::string(core::NameOf(tool.area)) + "_" + tool.name; }
 
 std::string SentName(std::span<const Tool> tools, const std::string& full_name) {
     const auto it = std::find_if(tools.begin(), tools.end(), [&](const Tool& t) { return t.FullName() == full_name; });

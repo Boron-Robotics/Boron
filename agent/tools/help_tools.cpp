@@ -83,7 +83,7 @@ ToolResult Read(const Workplace& at, const Inputs& in) {
 constexpr ToolInput kRead[] = {{"about", "ai_tool.input.help_about", InputKind::Text, false}, {"option", "ai_tool.input.help_option", InputKind::Text, false}};
 
 constexpr Tool kTools[] = {
-    {"help", "read", "ai_tool.about.help_read", kRead, false, Read},
+    {ToolArea::Help, "read", "ai_tool.about.help_read", kRead, false, Read},
 };
 
 }  // namespace

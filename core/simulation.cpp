@@ -196,7 +196,7 @@ std::unique_ptr<Simulation> Simulation::Create(std::shared_ptr<const PreparedSce
     s.sensing.emplace(p, s.scene->compiled, [sim = sim.get()](size_t sensor, const Vec3& from) { return sim->TargetNow(sensor, from); });
     const mjModel* m = s.scene->compiled.model.get();
     const int robot = s.scene->compiled.robot;
-    s.terrain_geom = mj_name2id(m, mjOBJ_GEOM, "Terrain");
+    s.terrain_geom = mj_name2id(m, mjOBJ_GEOM, kTerrainGeom);
     for (int g = 0; g < m->ngeom; ++g) {
         if (robot >= 0 && m->body_rootid[m->geom_bodyid[g]] == robot) s.robot_geoms.push_back(g);
         else if (g != s.terrain_geom && (m->geom_contype[g] || m->geom_conaffinity[g])) s.object_geoms.push_back(g);

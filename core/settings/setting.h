@@ -50,7 +50,7 @@ struct Setting {
 };
 
 // Where the settings that belong to nothing in the scene are.
-inline constexpr std::string_view kEnvironmentSettings = "@environment", kProjectSettings = "@project";
+inline constexpr std::string_view kEnvironmentSettings = kEnvironmentId, kProjectSettings = kProjectId;
 
 // Those of an entity, or of one of the two above, that do something as it is now. They point into `p`, so they are only
 // good until the next change.

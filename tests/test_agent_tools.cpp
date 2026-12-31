@@ -256,7 +256,7 @@ TEST_CASE("The training can be read and checked, but not started") {
     CHECK(s.Read("training.check") == "Nothing speaks against a training.");
     s.notes = {{CheckLevel::Error, "No engine."}, {CheckLevel::Warning, "On battery."}};
     CHECK(s.Read("training.check") == "Before a training:\n- **Has to be fixed:** No engine.\n- On battery.");
-    for (const auto& tool : agent::AllTools()) CHECK((std::string(tool.area) != "training" || !tool.changes));
+    for (const auto& tool : agent::AllTools()) CHECK((tool.area != agent::ToolArea::Training || !tool.changes));
 }
 
 TEST_CASE("An AI can add every kind of sensor and change all that a person can") {

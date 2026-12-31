@@ -1,7 +1,9 @@
 #pragma once
 
+#include "core/saved_names.h"
 #include "agent/project_access.h"
 
+#include <cstdint>
 #include <nlohmann/json.hpp>
 
 #include <optional>
@@ -62,16 +64,23 @@ struct Workplace {
     ProjectAccess& around;
 };
 
+// What a tool is about. Its name is the first half of the names of its tools, so it never changes.
+enum class ToolArea : uint8_t { Scene, World, Settings, Network, Training, Help };
+inline constexpr core::SavedName<ToolArea> kToolAreaNames[] = {
+    {ToolArea::Scene, "scene"}, {ToolArea::World, "world"}, {ToolArea::Settings, "settings"},
+    {ToolArea::Network, "network"}, {ToolArea::Training, "training"}, {ToolArea::Help, "help"}};
+constexpr std::span<const core::SavedName<ToolArea>> NamesOf(ToolArea) { return kToolAreaNames; }
+
 struct Tool {
     // Two names, because not every AI allows the same character between them.
-    const char* area;
+    ToolArea area;
     const char* name;
     const char* about;  // the key of its text
     std::span<const ToolInput> inputs;
     bool changes;       // whether it changes the project
     ToolResult (*run)(const Workplace& at, const Inputs& in);
 
-    std::string FullName() const { return std::string(area) + "." + name; }
+    std::string FullName() const { return std::string(core::NameOf(area)) + "." + name; }
 };
 
 // Turns what was sent into what the tool expects: "3" into 3, "1, 2, 3" into a point, a choice into how it is written.
