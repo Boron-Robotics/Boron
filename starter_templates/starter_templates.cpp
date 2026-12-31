@@ -18,8 +18,7 @@ const Starter* FindIf(auto&& matches) {
 }
 
 // No robot: flat ground with a start and a goal.
-void MakeEmpty(core::ProjectData& p, const char* template_id) {
-    p.template_id = template_id;
+void MakeEmpty(core::ProjectData& p) {
     p.triggers = {
         MakeTrigger("spawn_a", "Spawn Point A", core::TriggerKind::SpawnPoint, {-20, 0, 1}, {1, 1, 0.1f}),
         MakeTrigger("goal_b", "Goal Zone B", core::TriggerKind::GoalZone, {20, 0, 1}, {2, 2, 2}),
@@ -31,7 +30,7 @@ void MakeEmpty(core::ProjectData& p, const char* template_id) {
 
 std::span<const Starter* const> AllStarters() { return kAll; }
 const Starter* Find(core::ProjectTemplateKind kind) { return FindIf([&](const Starter& s) { return s.kind == kind; }); }
-const Starter* Find(std::string_view saved) { return FindIf([&](const Starter& s) { return s.saved == saved; }); }
+const Starter* Find(const core::ProjectOrigin& origin) { return origin.unknown.empty() ? Find(origin.kind) : nullptr; }
 
 void Fill(core::ProjectTemplateKind kind, core::ProjectData& p) {
     p.terrain_width = 128;
@@ -39,15 +38,10 @@ void Fill(core::ProjectTemplateKind kind, core::ProjectData& p) {
     p.terrain_cell_size = 1.0f;
     p.terrain_heights.assign(static_cast<size_t>(p.terrain_width) * p.terrain_height, 0.0f);
 
-    if (const Starter* starter = Find(kind)) {
-        p.template_id = starter->saved;
-        starter->make(p);
-    } else if (kind == core::ProjectTemplateKind::BlankImportGlb) {
-        MakeEmpty(p, "blank_import_glb");
-        p.pending_glb_import = true;
-    } else {
-        MakeEmpty(p, "empty_arena");
-    }
+    p.made_from = {kind};
+    p.pending_glb_import = kind == core::ProjectTemplateKind::BlankImportGlb;
+    if (const Starter* starter = Find(kind)) starter->make(p);
+    else MakeEmpty(p);
     if (p.has_robot) p.robot_pose.pos = core::SpawnPose(p).pos;
 }
 
@@ -59,7 +53,7 @@ void ShowModel(core::ProjectData& p, const std::string& relpath) {
 }
 
 std::vector<std::string> ShownFirst(const core::ProjectData& p) {
-    const Starter* starter = Find(p.template_id);
+    const Starter* starter = Find(p.made_from);
     if (!starter || !starter->shown_first || !core::FindEntity(p, starter->shown_first)) return {};
     return {starter->shown_first};
 }

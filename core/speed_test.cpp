@@ -60,7 +60,7 @@ uint32_t SpeedResult::BestRobots() const {
 uint64_t SceneFingerprint(const ProjectData& p) {
     ProjectData plain = WithoutHidden(p);
     plain.name.clear();
-    plain.template_id.clear();
+    plain.made_from = {};
     plain.blueprint = {};
     plain.trainer = {};
     plain.rewards = {};

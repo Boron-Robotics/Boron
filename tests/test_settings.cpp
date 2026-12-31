@@ -81,7 +81,7 @@ TEST_CASE("A setting takes numbers with units, and nothing outside its limits") 
     const std::string project(kProjectSettings);
     CHECK(s.Set(project, "setting.epochs", 2.5) != "");
     CHECK(s.Set(project, "setting.algorithm", "sac") == "");
-    CHECK(s.p.trainer.algo == "SAC");
+    CHECK(s.p.trainer.algo == Algorithm::Sac);
     CHECK(s.Set(project, "setting.keep_smooth", "off") == "");
     CHECK_FALSE(s.p.sim.ui_friendly_priority);
     CHECK(s.Set(project, "setting.brain_rate", s.p.sim.physics_hz + 1) != "");  // never faster than the physics

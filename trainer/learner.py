@@ -107,7 +107,7 @@ class Learner:
         self.critic = Critic(self.policy.inputs + sum(self.policy.memory))
         self.log_std = nn.Parameter(torch.full((self.policy.outputs,), -0.5))  # how much it tries out
         self.weights = [*self.policy.parameters(), self.log_std, *self.critic.parameters()]
-        self.optimizer = (torch.optim.AdamW if s["optimizer"] == "AdamW" else torch.optim.Adam)(self.weights, lr=s["learning_rate"], eps=1e-5)
+        self.optimizer = {"Adam": torch.optim.Adam, "AdamW": torch.optim.AdamW}[s["optimizer"]](self.weights, lr=s["learning_rate"], eps=1e-5)
         self.returns = Spread(())
         self.norms = [m for m in self.policy.modules() if hasattr(m, "watching")]
 

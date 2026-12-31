@@ -24,7 +24,7 @@ struct TrainingPlan {
     bool has_engines = true;     // that the network controls
     std::string network_problem = {};  // why the blueprint is not a network yet
     bool has_dropout = false;
-    std::string algorithm = "PPO";
+    Algorithm algorithm = Algorithm::Ppo;
     bool has_goal = true;        // a Goal Zone, or points for staying alive
     std::string early_crash = {};  // CrashWithoutDriving()
     bool already_training = false;

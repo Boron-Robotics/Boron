@@ -26,7 +26,7 @@ std::string Utf8(const fs::path& path) {
 std::unique_ptr<Learner> Learner::Start(const fs::path& python, const fs::path& folder, const Setup& setup, size_t actions, std::string& out_error) {
     const TrainerSettings& t = setup.trainer;
     const json settings = {
-        {"optimizer", t.optimizer}, {"batch_size", std::max(1u, t.batch_size)}, {"mini_batch", std::max(1u, t.mini_batch)}, {"epochs", std::max(1u, t.epochs)},
+        {"optimizer", NameOf(t.optimizer)}, {"batch_size", std::max(1u, t.batch_size)}, {"mini_batch", std::max(1u, t.mini_batch)}, {"epochs", std::max(1u, t.epochs)},
         {"learning_rate", t.learning_rate}, {"gamma", t.gamma}, {"gae_lambda", t.gae_lambda}, {"clip_eps", t.clip_eps}, {"value_coef", t.value_coef},
         {"entropy_coef", t.entropy_coef}, {"checkpoint_every", t.checkpoint_every}, {"robots", setup.robots}, {"threads", setup.threads},
         {"rules", setup.rules}, {"seed", setup.seed}, {"run", Utf8(setup.run)}, {"resume", Utf8(setup.resume)}};

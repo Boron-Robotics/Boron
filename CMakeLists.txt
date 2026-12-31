@@ -886,6 +886,7 @@ if(BUILD_TESTING)
         tests/test_observation.cpp
         tests/test_view.cpp
         tests/test_toolbox.cpp
+        tests/test_saved_names.cpp
         tests/test_models.cpp
         tests/test_limits.cpp
         tests/test_play.cpp

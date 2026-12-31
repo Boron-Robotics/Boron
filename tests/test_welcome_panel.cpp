@@ -108,8 +108,9 @@ TEST_CASE("WelcomePanel renders Frame 1 Project Hub, opens projects, and switche
 
     studio::AppConfigManager config;
     config.SetDefaultProjectsDir(temp_root.string());
-    config.TouchRecentProject(p2.name, p2.project_dir, p2.RigSummaryLabel(), p2.template_id, 8u, true, "SAC");
-    config.TouchRecentProject(p1.name, p1.project_dir, p1.RigSummaryLabel(), p1.template_id, 10u, false, "PPO");
+    p2.trainer.algo = core::Algorithm::Sac;
+    config.TouchRecentProject(p2, true);
+    config.TouchRecentProject(p1);
     REQUIRE(config.RecentProjects().size() == 2);
 
     const auto build_info = core::GetBuildInfo();
@@ -228,7 +229,7 @@ TEST_CASE("A project can be renamed from its card without moving its folder") {
     std::string err;
     REQUIRE(studio::CreateNewProjectOnDisk(root / "rover", "Rover", core::ProjectTemplateKind::GroundRoverMaze, 2, made, err));
     studio::AppConfigManager config;
-    config.TouchRecentProject(made.name, made.project_dir, made.RigSummaryLabel(), made.template_id);
+    config.TouchRecentProject(made);
     studio::WelcomePanel hub(config, core::GetBuildInfo());
     const auto draw = [&] { CHECK(!hub.Render(nullptr, "headless").has_value()); };
     auto& io = ImGui::GetIO();

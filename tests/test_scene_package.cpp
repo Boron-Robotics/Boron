@@ -51,7 +51,7 @@ TEST_CASE("Every scene section survives save and load") {
     REQUIRE(core::Connect(g, core::AddSignal(p, "part_wing_l", "airflow"), in));
     g.groups = {{g.next_id++, "Core", {1, 2, 3, 4}, {0, 0, 1}, true}};
     p.rewards.custom_python = "def custom_reward(s, a, r): return r";
-    p.trainer.algo = "SAC";
+    p.trainer.algo = core::Algorithm::Sac;
     REQUIRE_MESSAGE(studio::SaveProjectToDisk(p, err), err);
 
     core::ProjectData q;

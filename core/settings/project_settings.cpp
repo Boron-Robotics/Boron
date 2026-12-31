@@ -8,6 +8,20 @@
 #include <thread>
 
 namespace boron::core {
+namespace {
+
+// Of an enum with a list of names, see core/saved_names.h.
+template <typename Kind>
+Choice NameChoice(Kind& value) {
+    Choice out{.set = [&value](int i) { value = NamesOf(value)[static_cast<size_t>(i)].kind; }};
+    for (const auto& n : NamesOf(value)) {
+        if (n.kind == value) out.now = static_cast<int>(out.names.size());
+        out.names.push_back(n.name);
+    }
+    return out;
+}
+
+}  // namespace
 
 std::vector<Setting> EnvironmentSettings(SimulationSettings& s) {
     constexpr double kNoEnd = std::numeric_limits<double>::infinity();
@@ -31,11 +45,8 @@ std::vector<Setting> ComputeSettings(SimulationSettings& s) {
 }
 
 std::vector<Setting> TrainerSettingsList(TrainerSettings& t) {
-    const auto either = [](std::string& value, const char* first, const char* second) {
-        return Choice{{first, second}, value == second, [&value, first, second](int i) { value = i ? second : first; }};
-    };
-    return {{.name = "setting.algorithm", .value = either(t.algo, "PPO", "SAC")},
-            {.name = "setting.optimizer", .value = either(t.optimizer, "Adam", "AdamW")},
+    return {{.name = "setting.algorithm", .value = NameChoice(t.algo)},
+            {.name = "setting.optimizer", .value = NameChoice(t.optimizer)},
             {.name = "setting.batch_size", .value = &t.batch_size, .limits = {.min = std::max(32.0, static_cast<double>(t.mini_batch)), .max = 1000000}},
             {.name = "setting.mini_batch", .value = &t.mini_batch, .limits = {.min = 16, .max = static_cast<double>(t.batch_size)}},
             {.name = "setting.epochs", .value = &t.epochs, .limits = {.min = 1, .max = 100, .slider_min = 1, .slider_max = 10}},

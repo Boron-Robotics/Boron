@@ -104,7 +104,6 @@ void Make(core::ProjectData& p) {
 
 const Starter kRoverMaze = {
     .kind = core::ProjectTemplateKind::GroundRoverMaze,
-    .saved = "ground_rover_maze",
     .title = "hub.template.rover",
     .about = "hub.template.rover_about",
     .chips = {"hub.template.two_wheels", "hub.template.lidar"},

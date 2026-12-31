@@ -107,17 +107,19 @@ TEST_CASE("Every starter describes itself") {
     const TempFolder dir;
     std::set<std::string_view> names;
     for (const auto* starter : starter_templates::AllStarters()) {
-        CAPTURE(starter->saved);
-        CHECK(names.insert(starter->saved).second);
+        const std::string_view saved = NameOf(starter->kind);
+        CAPTURE(saved);
+        CHECK(!saved.empty());
+        CHECK(names.insert(saved).second);
         CHECK(starter_templates::Find(starter->kind) == starter);
-        CHECK(starter_templates::Find(starter->saved) == starter);
+        CHECK(starter_templates::Find(ProjectOrigin::FromSaved(std::string(saved))) == starter);
         for (const char* key : {starter->title, starter->about, starter->chips[0], starter->chips[1]}) CHECK(!std::string_view(Word(key)).empty());
         const ProjectData p = Starter(dir, starter->kind);
-        CHECK(p.template_id == starter->saved);
+        CHECK(p.made_from.Is(starter->kind));
         CHECK(starter_templates::ShownFirst(p).size() == (starter->shown_first ? 1 : 0));
     }
     CHECK(starter_templates::Find(ProjectTemplateKind::EmptyArena) == nullptr);
-    CHECK(starter_templates::Find("empty_arena") == nullptr);
+    CHECK(starter_templates::Find(ProjectOrigin::FromSaved("empty_arena")) == nullptr);
 }
 
 TEST_CASE("What a starter shows first is in it") {

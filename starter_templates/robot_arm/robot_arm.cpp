@@ -147,7 +147,6 @@ void Make(core::ProjectData& p) {
 
 const Starter kRobotArm = {
     .kind = core::ProjectTemplateKind::RobotArm,
-    .saved = "robot_arm",
     .title = "hub.template.arm",
     .about = "hub.template.arm_about",
     .chips = {"hub.template.seven_joints", "hub.template.gripper"},

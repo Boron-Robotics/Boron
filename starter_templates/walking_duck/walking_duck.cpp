@@ -163,7 +163,6 @@ void Make(core::ProjectData& p) {
 
 const Starter kWalkingDuck = {
     .kind = core::ProjectTemplateKind::WalkingDuck,
-    .saved = "walking_duck",
     .title = "hub.template.duck",
     .about = "hub.template.duck_about",
     .chips = {"hub.template.ten_servos", "hub.template.camera"},

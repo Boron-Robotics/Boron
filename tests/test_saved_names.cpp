@@ -1,0 +1,90 @@
+#include "core/scene_data.h"
+#include "core/scene_json.h"
+#include "studio/app_config.h"
+#include "tests/config_folder.h"
+
+#include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
+
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <set>
+
+using namespace boron;
+using namespace boron::core;
+using nlohmann::json;
+
+namespace {
+
+template <typename Kind>
+void CheckNames(std::initializer_list<const char*> saved) {
+    std::set<std::string_view> names;
+    REQUIRE(NamesOf(Kind{}).size() == saved.size());
+    size_t i = 0;
+    for (const char* name : saved) {
+        CAPTURE(name);
+        const auto& n = NamesOf(Kind{})[i];
+        CHECK(static_cast<size_t>(n.kind) == i++);
+        CHECK(NameOf(n.kind) == std::string_view(name));
+        CHECK(KindNamed<Kind>(name) == n.kind);
+        CHECK(names.insert(n.name).second);
+    }
+    CHECK_FALSE(KindNamed<Kind>("something else").has_value());
+}
+
+std::string TextOf(const std::filesystem::path& file) {
+    std::ifstream in(file, std::ios::binary);
+    REQUIRE(in.good());
+    return {std::istreambuf_iterator<char>(in), {}};
+}
+
+}  // namespace
+
+TEST_CASE("Names in files never change") {
+    CheckNames<Algorithm>({"PPO", "SAC"});
+    CheckNames<Optimizer>({"Adam", "AdamW"});
+    CheckNames<ProjectTemplateKind>({"empty_arena", "blank_import_glb", "starter_rc_plane", "ground_rover_maze", "rocket_landing", "walking_duck", "robot_arm"});
+}
+
+TEST_CASE("The learner knows every optimizer") {
+    const std::string learner = TextOf(std::filesystem::path(BORON_SOURCE) / "trainer" / "learner.py");
+    for (const auto& n : NamesOf(Optimizer{})) CHECK(learner.find('"' + std::string(n.name) + "\": torch.optim." + n.name) != std::string::npos);
+}
+
+TEST_CASE("A template of a newer version keeps its name") {
+    ProjectData p, q;
+    std::string error;
+    json saved = ProjectToJson(p);
+    CHECK(saved["metadata"]["template_id"] == "empty_arena");
+    saved["metadata"]["template_id"] = "submarine";
+    REQUIRE(ProjectFromJson(saved, q, error));
+    CHECK_FALSE(q.made_from.Is(ProjectTemplateKind::EmptyArena));
+    CHECK(ProjectToJson(q)["metadata"]["template_id"] == "submarine");
+}
+
+TEST_CASE("A damaged recent project is left out, and the others stay") {
+    const auto folder = std::filesystem::temp_directory_path() / "boron_damaged_recent";
+    std::filesystem::remove_all(folder);
+    const tests::ConfigFolder config_folder(folder);
+    studio::AppConfigManager config;
+    ProjectData p;
+    p.name = "Good";
+    p.project_dir = (folder / "good").string();
+    p.trainer.algo = Algorithm::Sac;
+    p.made_from = ProjectOrigin::FromSaved("submarine");
+    config.TouchRecentProject(p);
+    json j = json::parse(TextOf(config.ConfigFilePath()));
+    json bad = j["recent_projects"][0];
+    bad["template_id"] = 5;
+    j["recent_projects"].insert(j["recent_projects"].begin(), bad);
+    std::ofstream(config.ConfigFilePath()) << j;
+
+    studio::AppConfigManager later;
+    REQUIRE(later.Load());
+    REQUIRE(later.RecentProjects().size() == 1);
+    CHECK(later.RecentProjects()[0].name == "Good");
+    CHECK(later.RecentProjects()[0].algorithm == Algorithm::Sac);
+    CHECK(later.RecentProjects()[0].made_from == p.made_from);
+    std::filesystem::remove_all(folder);
+}

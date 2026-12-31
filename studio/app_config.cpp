@@ -78,6 +78,26 @@ std::optional<ProjectView> ViewFromJson(const nlohmann::json& j) {
     }
 }
 
+// Nothing for one that is damaged: the others are still listed.
+std::optional<RecentProjectEntry> RecentFromJson(const nlohmann::json& j) {
+    try {
+        RecentProjectEntry entry;
+        entry.name = j.value("name", "Untitled Bot");
+        entry.project_dir = j.value("project_dir", "");
+        entry.bot_summary = j.value("bot_summary", "1 Scene • Motor-Agnostic Rig");
+        entry.made_from = core::ProjectOrigin::FromSaved(j.value("template_id", entry.made_from.Saved()));
+        entry.algorithm = core::KindNamed<core::Algorithm>(j.value("rl_algo", "")).value_or(entry.algorithm);
+        entry.parallel_forks = j.value("parallel_forks", 8u);
+        entry.is_imported = j.value("is_imported", false);
+        entry.last_opened_unix = j.value("last_opened_unix", int64_t{0});
+        if (const auto view = j.find("view"); view != j.end()) entry.view = ViewFromJson(*view);
+        if (entry.project_dir.empty()) return std::nullopt;
+        return entry;
+    } catch (const nlohmann::json::exception&) {
+        return std::nullopt;
+    }
+}
+
 nlohmann::json AccountsToJson(const agent::Accounts& a) {
     nlohmann::json connected = nlohmann::json::object();
     for (const auto& [id, account] : a.connected) {
@@ -256,22 +276,7 @@ bool AppConfigManager::Load() {
     recent_projects_.clear();
     if (j.contains("recent_projects") && j["recent_projects"].is_array()) {
         for (const auto& item : j["recent_projects"]) {
-            if (!item.is_object()) {
-                continue;
-            }
-            RecentProjectEntry entry;
-            entry.name = item.value("name", "Untitled Bot");
-            entry.project_dir = item.value("project_dir", "");
-            entry.bot_summary = item.value("bot_summary", "1 Scene • Motor-Agnostic Rig");
-            entry.template_id = item.value("template_id", "empty_arena");
-            entry.rl_algo = item.value("rl_algo", "PPO");
-            entry.parallel_forks = item.value("parallel_forks", 8u);
-            entry.is_imported = item.value("is_imported", false);
-            entry.last_opened_unix = item.value("last_opened_unix", int64_t{0});
-            if (const auto view = item.find("view"); view != item.end()) entry.view = ViewFromJson(*view);
-            if (!entry.project_dir.empty()) {
-                recent_projects_.push_back(std::move(entry));
-            }
+            if (auto entry = RecentFromJson(item)) recent_projects_.push_back(std::move(*entry));
         }
     }
 
@@ -305,8 +310,8 @@ bool AppConfigManager::Save() const {
             {"name", item.name},
             {"project_dir", item.project_dir},
             {"bot_summary", item.bot_summary},
-            {"template_id", item.template_id},
-            {"rl_algo", item.rl_algo},
+            {"template_id", item.made_from.Saved()},
+            {"rl_algo", core::NameOf(item.algorithm)},
             {"parallel_forks", item.parallel_forks},
             {"is_imported", item.is_imported},
             {"last_opened_unix", item.last_opened_unix},
@@ -333,18 +338,11 @@ void AppConfigManager::RefreshDiskStatus() {
     }
 }
 
-void AppConfigManager::TouchRecentProject(
-    const std::string& name,
-    const std::string& project_dir,
-    const std::string& bot_summary,
-    const std::string& template_id,
-    uint32_t parallel_forks,
-    bool is_imported,
-    const std::string& rl_algo) {
-    const std::string norm_dir = NormalizePathString(std::filesystem::path(project_dir));
+void AppConfigManager::TouchRecentProject(const core::ProjectData& p, bool is_imported) {
+    const std::string norm_dir = NormalizePathString(std::filesystem::path(p.project_dir));
 
     bool preserved_imported = is_imported;
-    std::optional<ProjectView> view = ViewOf(project_dir);
+    std::optional<ProjectView> view = ViewOf(p.project_dir);
     for (const auto& existing : recent_projects_) {
         if (NormalizePathString(std::filesystem::path(existing.project_dir)) == norm_dir) {
             preserved_imported = preserved_imported || existing.is_imported;
@@ -361,12 +359,12 @@ void AppConfigManager::TouchRecentProject(
         recent_projects_.end());
 
     RecentProjectEntry entry;
-    entry.name = name;
+    entry.name = p.name;
     entry.project_dir = norm_dir;
-    entry.bot_summary = bot_summary;
-    entry.template_id = template_id;
-    entry.rl_algo = rl_algo;
-    entry.parallel_forks = std::max(1u, parallel_forks);
+    entry.bot_summary = p.RigSummaryLabel();
+    entry.made_from = p.made_from;
+    entry.algorithm = p.trainer.algo;
+    entry.parallel_forks = std::max(1u, p.sim.parallel_instances);
     entry.is_imported = preserved_imported;
     entry.view = std::move(view);
     entry.last_opened_unix = CurrentUnixSeconds();

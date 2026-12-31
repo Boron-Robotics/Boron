@@ -28,6 +28,19 @@ BORON_SAVED_KIND(EngineKind, AllEngineSpecs, kind)
 BORON_SAVED_KIND(SensorKind, AllSensorSpecs, kind)
 #undef BORON_SAVED_KIND
 
+// Those that are only a name, see core/saved_names.h. An unknown one becomes the first, too.
+#define BORON_SAVED_NAME(Kind)                                                                  \
+    void to_json(json& j, const Kind& kind) { j = NameOf(kind); }                               \
+    void from_json(const json& j, Kind& kind) {                                                 \
+        kind = (j.is_string() ? KindNamed<Kind>(j.get_ref<const std::string&>()) : std::nullopt).value_or(NamesOf(kind).front().kind); \
+    }
+BORON_SAVED_NAME(Algorithm)
+BORON_SAVED_NAME(Optimizer)
+#undef BORON_SAVED_NAME
+
+void to_json(json& j, const ProjectOrigin& origin) { j = origin.Saved(); }
+void from_json(const json& j, ProjectOrigin& origin) { origin = ProjectOrigin::FromSaved(j.get<std::string>()); }
+
 NLOHMANN_JSON_SERIALIZE_ENUM(LandscapeKind, {
     {LandscapeKind::Flat, "Flat"}, {LandscapeKind::Meadow, "Meadow"}, {LandscapeKind::Desert, "Desert"},
     {LandscapeKind::Rocky, "Rocky"}, {LandscapeKind::Mountains, "Mountains"}, {LandscapeKind::Moon, "Moon"}})
@@ -92,7 +105,7 @@ json ProjectToJson(const ProjectData& p) {
     j["schema_version"] = kProjectSchemaVersion;
     j["metadata"] = {
         {"name", p.name},
-        {"template_id", p.template_id},
+        {"template_id", p.made_from},
         {"pending_glb_import", p.pending_glb_import},
     };
     j["simulation_settings"] = {
@@ -194,7 +207,7 @@ bool ProjectFromJson(const json& doc, ProjectData& out_project, std::string& out
         ProjectData p;
         const json& meta = Section(doc, "metadata");
         Read(meta, "name", p.name);
-        Read(meta, "template_id", p.template_id);
+        Read(meta, "template_id", p.made_from);
         Read(meta, "pending_glb_import", p.pending_glb_import);
 
         const json& s = Section(doc, "simulation_settings");

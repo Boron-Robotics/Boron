@@ -9,13 +9,12 @@
 #include <vector>
 
 // What a new project can start with. Every starter has its own folder here, with its code, its description and, when it
-// has one, its 3D model. A new one needs a folder, its kind in core/scene_data.h, its name in starters.h and in the list in
+// has one, its 3D model. A new one needs a folder, its kind and its saved name in core/scene_data.h, its name in starters.h and in the list in
 // starter_templates.cpp, its texts and its files in CMakeLists.txt.
 namespace boron::starter_templates {
 
 struct Starter {
     core::ProjectTemplateKind kind;
-    const char* saved;         // in project files, so it never changes
     // Its card in the Project Hub: the keys of its texts.
     const char* title;
     const char* about;
@@ -35,9 +34,9 @@ struct Starter {
 
 // In the order they are offered.
 std::span<const Starter* const> AllStarters();
-// Null for the kinds without a robot, and for a name that no starter has.
+// Null for the kinds without a robot, and for one that this version does not know.
 const Starter* Find(core::ProjectTemplateKind kind);
-const Starter* Find(std::string_view saved);
+const Starter* Find(const core::ProjectOrigin& origin);
 
 // Fills a new, empty project, also for the kinds without a starter.
 void Fill(core::ProjectTemplateKind kind, core::ProjectData& p);

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/saved_names.h"
+
 #include <array>
 #include <cstdint>
 #include <map>
@@ -26,6 +28,29 @@ enum class ProjectTemplateKind : uint8_t {
     RocketLanding = 4,
     WalkingDuck = 5,
     RobotArm = 6,
+};
+inline constexpr SavedName<ProjectTemplateKind> kProjectTemplateNames[] = {
+    {ProjectTemplateKind::EmptyArena, "empty_arena"},
+    {ProjectTemplateKind::BlankImportGlb, "blank_import_glb"},
+    {ProjectTemplateKind::StarterRcPlane, "starter_rc_plane"},
+    {ProjectTemplateKind::GroundRoverMaze, "ground_rover_maze"},
+    {ProjectTemplateKind::RocketLanding, "rocket_landing"},
+    {ProjectTemplateKind::WalkingDuck, "walking_duck"},
+    {ProjectTemplateKind::RobotArm, "robot_arm"}};
+constexpr std::span<const SavedName<ProjectTemplateKind>> NamesOf(ProjectTemplateKind) { return kProjectTemplateNames; }
+
+// What a project was made from. The name of a template that this version does not know is kept, so saving never loses it.
+struct ProjectOrigin {
+    ProjectTemplateKind kind = ProjectTemplateKind::EmptyArena;
+    std::string unknown = {};
+
+    bool Is(ProjectTemplateKind k) const { return unknown.empty() && kind == k; }
+    std::string Saved() const { return unknown.empty() ? NameOf(kind) : unknown; }
+    static ProjectOrigin FromSaved(const std::string& name) {
+        const auto known = KindNamed<ProjectTemplateKind>(name);
+        return known ? ProjectOrigin{*known} : ProjectOrigin{.unknown = name};
+    }
+    bool operator==(const ProjectOrigin&) const = default;
 };
 
 struct SimulationSettings {
@@ -334,9 +359,18 @@ struct RewardSettings {
     std::string custom_python;
 };
 
+enum class Algorithm : uint8_t { Ppo, Sac };
+inline constexpr SavedName<Algorithm> kAlgorithmNames[] = {{Algorithm::Ppo, "PPO"}, {Algorithm::Sac, "SAC"}};
+constexpr std::span<const SavedName<Algorithm>> NamesOf(Algorithm) { return kAlgorithmNames; }
+
+// trainer/learner.py knows them by the same names.
+enum class Optimizer : uint8_t { Adam, AdamW };
+inline constexpr SavedName<Optimizer> kOptimizerNames[] = {{Optimizer::Adam, "Adam"}, {Optimizer::AdamW, "AdamW"}};
+constexpr std::span<const SavedName<Optimizer>> NamesOf(Optimizer) { return kOptimizerNames; }
+
 struct TrainerSettings {
-    std::string algo = "PPO";        // "PPO" or "SAC"
-    std::string optimizer = "Adam";  // "Adam" or "AdamW"
+    Algorithm algo = Algorithm::Ppo;
+    Optimizer optimizer = Optimizer::Adam;
     uint32_t batch_size = 2048;
     uint32_t mini_batch = 64;
     uint32_t epochs = 4;
@@ -352,7 +386,7 @@ struct TrainerSettings {
 struct ProjectData {
     std::string name = "Untitled_Bot";
     std::string project_dir;
-    std::string template_id = "empty_arena";
+    ProjectOrigin made_from;
     bool pending_glb_import = false;
 
     uint32_t terrain_width = 128;

@@ -264,9 +264,7 @@ int main(int argc, char* argv[]) {
         workspace->RememberView();
         // Refresh the hub's summary, but only with what is actually on disk.
         if (const auto& ed = workspace->State(); !ed.Dirty()) {
-            const auto& p = ed.project;
-            app_config.TouchRecentProject(p.name, p.project_dir, p.RigSummaryLabel(), p.template_id, p.sim.parallel_instances,
-                                          false, p.trainer.algo);
+            app_config.TouchRecentProject(ed.project);
         }
         workspace.reset();
         app_config.RefreshDiskStatus();
@@ -279,12 +277,7 @@ int main(int argc, char* argv[]) {
         boron::core::ProjectData loaded;
         std::string err;
         if (boron::studio::LoadProjectFromDisk(cli_project_path, loaded, err)) {
-            app_config.TouchRecentProject(
-                loaded.name,
-                loaded.project_dir,
-                loaded.RigSummaryLabel(),
-                loaded.template_id,
-                loaded.sim.parallel_instances);
+            app_config.TouchRecentProject(loaded);
             open_workspace(std::move(loaded));
         } else {
             std::cerr << "Warning: Could not open CLI project path '" << cli_project_path << "': " << err << "\n";
@@ -441,12 +434,7 @@ int main(int argc, char* argv[]) {
                     std::cerr << "Smoke-test project creation failed: " << err << "\n";
                     return 2;
                 }
-                app_config.TouchRecentProject(
-                    created.name,
-                    created.project_dir,
-                    created.RigSummaryLabel(),
-                    created.template_id,
-                    created.sim.parallel_instances);
+                app_config.TouchRecentProject(created);
                 open_workspace(std::move(created));
             } else if (rendered_frames == 3 && workspace) {
                 close_workspace();

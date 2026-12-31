@@ -88,7 +88,6 @@ void Make(core::ProjectData& p) {
 
 const Starter kRocketLanding = {
     .kind = core::ProjectTemplateKind::RocketLanding,
-    .saved = "rocket_landing",
     .title = "hub.template.rocket",
     .about = "hub.template.rocket_about",
     .chips = {"hub.template.five_thrusters", "hub.template.two_hinges"},

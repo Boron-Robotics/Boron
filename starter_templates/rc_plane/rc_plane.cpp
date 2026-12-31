@@ -145,7 +145,6 @@ void Make(core::ProjectData& p) {
 
 const Starter kRcPlane = {
     .kind = core::ProjectTemplateKind::StarterRcPlane,
-    .saved = "starter_rc_plane",
     .title = "hub.template.plane",
     .about = "hub.template.plane_about",
     .chips = {"hub.template.one_thruster", "hub.template.three_hinges"},

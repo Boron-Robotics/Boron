@@ -662,10 +662,10 @@ TEST_CASE("A learner that ends takes the training with it and says why") {
     TrainingOptions options{.project_dir = p.project_dir, .python = (dir.path / "no python").string(), .robots = 2};
     const fs::path folder = TrainingFolder(dir.Trainings(), p.project_dir);
     std::string err;
-    p.trainer.algo = "SAC";
+    p.trainer.algo = Algorithm::Sac;
     CHECK_FALSE(StartTraining(dir.Trainings(), BORON_TRAINER, p, options, err));
     CHECK(err.find("SAC does not work yet") == 0);
-    p.trainer.algo = "PPO";
+    p.trainer.algo = Algorithm::Ppo;
     REQUIRE_MESSAGE(StartTraining(dir.Trainings(), BORON_TRAINER, p, options, err), err);
     REQUIRE(WaitFor([&] { return State(folder) == TrainingState::Failed; }));
     CHECK(ReadTraining(folder)->status.error.find("no python") != std::string::npos);

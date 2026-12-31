@@ -506,7 +506,7 @@ TEST_CASE("Create, import a model, save, export, re-import: nothing is lost") {
         core::MirrorEntity(p, p.parts[1].id, 1);
         core::AddTrigger(p, core::TriggerKind::KillZone, {1, 2, 3});
         p.rewards.crash_penalty = 12;
-        p.trainer.algo = "SAC";
+        p.trainer.algo = core::Algorithm::Sac;
         core::AddNode(p.blueprint, core::NodeType::CustomCode, {5, 6});
         p.blueprint.nodes.back().code_body = "return x * 2  # \u00e9";
         ed.Changed();

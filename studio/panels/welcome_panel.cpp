@@ -217,14 +217,7 @@ bool WelcomePanel::TryOpenProjectDirectory(
     }
 
     banner_error_.clear();
-    config_.TouchRecentProject(
-        loaded.name,
-        loaded.project_dir,
-        loaded.RigSummaryLabel(),
-        loaded.template_id,
-        loaded.sim.parallel_instances,
-        mark_imported,
-        loaded.trainer.algo);
+    config_.TouchRecentProject(loaded, mark_imported);
     out_opened = std::move(loaded);
     return true;
 }
@@ -481,10 +474,10 @@ void WelcomePanel::RenderRecentProjectsMain(
         if (!entry.exists_on_disk) {
             status_txt = Word("hub.status.missing");
             status_tone = ui::ChipTone::Red;
-        } else if (entry.template_id == "empty_arena" || entry.template_id == "blank_import_glb") {
+        } else if (entry.made_from.Is(core::ProjectTemplateKind::EmptyArena) || entry.made_from.Is(core::ProjectTemplateKind::BlankImportGlb)) {
             status_txt = Word("hub.status.draft");
             status_tone = ui::ChipTone::Neutral;
-        } else if (const auto* starter = starter_templates::Find(entry.template_id); starter && starter->status) {
+        } else if (const auto* starter = starter_templates::Find(entry.made_from); starter && starter->status) {
             status_txt = Word(starter->status);
             status_tone = ui::ChipTone::Teal;
         } else if (entry.is_imported) {
@@ -497,7 +490,7 @@ void WelcomePanel::RenderRecentProjectsMain(
             chips.push_back({".brn", ui::ChipTone::Neutral});
         }
         chips.push_back({Say("hub.forks", {{"count", entry.parallel_forks}}), ui::ChipTone::Blue});
-        chips.push_back({entry.rl_algo, ui::ChipTone::Neutral});
+        chips.push_back({core::NameOf(entry.algorithm), ui::ChipTone::Neutral});
         chips.push_back({entry.RelativeTimeLabel(), ui::ChipTone::Neutral});
 
         const std::string card_id = "recent_card_" + std::to_string(i);
@@ -742,14 +735,7 @@ void WelcomePanel::RenderNewProjectModal(
                             created,
                             err)) {
                         config_.SetDefaultProjectsDir(new_project_parent_.data());
-                        config_.TouchRecentProject(
-                            created.name,
-                            created.project_dir,
-                            created.RigSummaryLabel(),
-                            created.template_id,
-                            created.sim.parallel_instances,
-                            false,
-                            "PPO");
+                        config_.TouchRecentProject(created);
                         out_opened = std::move(created);
                         new_modal_open_ = false;
                         modal_error_.clear();

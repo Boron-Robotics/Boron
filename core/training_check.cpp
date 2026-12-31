@@ -40,8 +40,8 @@ Note NeedsNetwork(const TrainingPlan& p) {
 }
 
 Note KnownAlgorithm(const TrainingPlan& p) {
-    if (p.algorithm == "PPO") return {};
-    return Error(Say("training.check.algorithm", {{"algorithm", p.algorithm}}));
+    if (p.algorithm == Algorithm::Ppo) return {};
+    return Error(Say("training.check.algorithm", {{"algorithm", NameOf(p.algorithm)}}));
 }
 
 Note Dropout(const TrainingPlan& p) {

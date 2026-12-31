@@ -1,6 +1,7 @@
 #pragma once
 
 #include "agent/connector/connector.h"
+#include "core/scene_data.h"
 #include "mcp/door.h"
 #include "studio/dock/panel_place.h"
 #include "studio/python_setup.h"
@@ -37,8 +38,8 @@ struct RecentProjectEntry {
     std::string name;
     std::string project_dir;
     std::string bot_summary;
-    std::string template_id = "empty_arena";
-    std::string rl_algo = "PPO";
+    core::ProjectOrigin made_from;
+    core::Algorithm algorithm = core::Algorithm::Ppo;
     uint32_t parallel_forks = 8;
     bool is_imported = false;
     int64_t last_opened_unix = 0;
@@ -59,14 +60,8 @@ public:
 
     void RefreshDiskStatus();
 
-    void TouchRecentProject(
-        const std::string& name,
-        const std::string& project_dir,
-        const std::string& bot_summary,
-        const std::string& template_id = "empty_arena",
-        uint32_t parallel_forks = 8,
-        bool is_imported = false,
-        const std::string& rl_algo = "PPO");
+    // Puts the project at the top of the list, as it is now. One that came from a package stays marked as such.
+    void TouchRecentProject(const core::ProjectData& p, bool is_imported = false);
 
     void RenameRecentProject(const std::string& project_dir, const std::string& name);
     // Only for projects in the recent list.

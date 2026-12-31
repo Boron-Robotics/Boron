@@ -905,7 +905,7 @@ TEST_CASE("A project reopens the way it was left, without counting as changed") 
     studio::AppConfigManager config;
     const core::ProjectData p = MakeProject(dir);
     const std::string part = p.parts.back().id;
-    config.TouchRecentProject(p.name, p.project_dir, "");
+    config.TouchRecentProject(p);
     {
         studio::StudioWorkspace ws(p, config, core::GetBuildInfo());
         const auto draw = [&] { ws.Render(nullptr, "headless"); };
@@ -927,7 +927,7 @@ TEST_CASE("A project reopens the way it was left, without counting as changed") 
         CHECK(!ed.Dirty());
         ws.RememberView();
     }
-    config.TouchRecentProject(p.name, p.project_dir, "");  // as opening it does
+    config.TouchRecentProject(p);  // as opening it does
     studio::AppConfigManager later;
     REQUIRE(later.Load());
     {
