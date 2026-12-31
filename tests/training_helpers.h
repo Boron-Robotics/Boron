@@ -105,7 +105,7 @@ inline ProjectData Puck(const fs::path& dir) {
     int from = AllSignalsPin(g);
     const auto add = [&](NodeType type, float size) {
         const int id = AddNode(g, type, {0, 0});
-        for (auto& n : g.nodes) if (n.id == id && size > 0) n.params["out_features"] = size;
+        for (auto& n : g.nodes) if (n.id == id && size > 0) n.params[node_value::kOutputs] = size;
         REQUIRE(Connect(g, from, PinIn(p, id)) != 0);
         for (const auto& pin : g.pins) if (pin.node_id == id && pin.kind == PinKind::Output) from = pin.id;
     };

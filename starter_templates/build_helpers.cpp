@@ -134,7 +134,7 @@ void WireBrain(core::ProjectData& p, const Signals& signals) {
     int from = core::AllSignalsPin(g);
     const auto add = [&](core::NodeType type, float size = 0) {
         const int id = core::AddNode(g, type, {0, 0});
-        if (size > 0) core::FindNode(g, id)->params["out_features"] = size;
+        if (size > 0) core::FindNode(g, id)->params[core::node_value::kOutputs] = size;
         core::Connect(g, from, pin_of(id, core::PinKind::Input));
         from = pin_of(id, core::PinKind::Output);
     };

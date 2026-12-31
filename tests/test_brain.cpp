@@ -158,9 +158,9 @@ TEST_CASE("The manifest names every input and engine with its unit and limits") 
     p.engines[1].max_speed = 200;
     SetUpRobotNodes(p);
     const int layer = tests::Add(p, NodeType::Linear);
-    FindNode(p.blueprint, layer)->params["out_features"] = static_cast<float>(NetworkEngines(p).size());
+    FindNode(p.blueprint, layer)->params[node_value::kOutputs] = static_cast<float>(NetworkEngines(p).size());
     tests::Wire(p, AllSignalsPin(p.blueprint), layer);
-    tests::Wire(p, tests::PinOf(p, layer, "out"), tests::Outputs(p));
+    tests::Wire(p, tests::PinOf(p, layer, pin_name::kOut), tests::Outputs(p));
     const auto text = WriteManifest(p, err);
     REQUIRE_MESSAGE(text, err);
     const auto j = nlohmann::json::parse(*text);
@@ -307,7 +307,7 @@ TEST_CASE("A brain that does not fit or is damaged says so, and code in its file
     REQUIRE(net);
     CHECK_FALSE(net->known);
     CHECK(why(alone.file, *net).empty());
-    for (auto& n : other.blueprint.nodes) if (n.type == NodeType::Activation) n.op = "ReLU";  // no other sizes, but another brain
+    for (auto& n : other.blueprint.nodes) if (n.type == NodeType::Activation) n.op = NodeOp::ReLU;  // no other sizes, but another brain
     net = NetOfBrain(alone, other, dir.path, err);
     CHECK(why(alone.file, *net) == "This brain was trained with another robot or network.");
     CHECK(why(dir.path / "none.pt", *net) == "The file of this brain is damaged or missing.");

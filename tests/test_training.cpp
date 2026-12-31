@@ -496,7 +496,7 @@ TEST_CASE("Changes since a training are found and named") {
     CHECK_FALSE(NetworkMisfit(old, old).empty());  // it has no layers yet
     auto& g = old.blueprint;
     const int layer = AddNode(g, NodeType::Linear, {0, 0});
-    for (auto& n : g.nodes) if (n.id == layer) n.params["out_features"] = static_cast<float>(old.engines.size());
+    for (auto& n : g.nodes) if (n.id == layer) n.params[node_value::kOutputs] = static_cast<float>(old.engines.size());
     REQUIRE(Connect(g, AllSignalsPin(g), PinIn(old, layer)) != 0);
     for (const auto& n : g.nodes) {
         if (n.type != NodeType::EngineOutput) continue;
@@ -539,7 +539,7 @@ TEST_CASE("Changes since a training are found and named") {
     ProjectData q = old;
     for (auto& n : q.blueprint.nodes) if (n.id == layer) n.title = "Last Layer";
     CHECK(NetworkMisfit(old, q).empty());
-    for (auto& n : q.blueprint.nodes) if (n.id == layer) n.params["bias"] = 0;
+    for (auto& n : q.blueprint.nodes) if (n.id == layer) n.params[node_value::kBias] = 0;
     CHECK(NetworkMisfit(old, q).find("the layers") != std::string::npos);
     q = old;
     for (auto& s : q.sensors) if (s.kind == SensorKind::RayFan) s.num_rays = 32;

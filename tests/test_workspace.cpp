@@ -693,7 +693,7 @@ TEST_CASE("The blueprint editor adds nodes, draws wires and shows problems") {
     pick("relu");
     REQUIRE(g.nodes.size() == 3);
     const int relu = g.nodes[2].id;
-    CHECK(g.nodes[2].op == "ReLU");
+    CHECK(g.nodes[2].op == core::NodeOp::ReLU);
     CHECK(ed.graph_focus);
     CHECK(ed.graph_nodes == std::vector<int>{relu});
     CHECK(std::abs(ws.Blueprint().HeaderOf(relu).x - 30 - spot.x) <= 16);
@@ -754,7 +754,7 @@ TEST_CASE("The blueprint editor adds nodes, draws wires and shows problems") {
     frames(3);
     CHECK(ed.graph_nodes == std::vector<int>{outputs});
     CHECK(ed.toast.CurrentMessage().find("one value per engine") != std::string::npos);
-    core::FindNode(g, linear)->params["out_features"] = 4;
+    core::FindNode(g, linear)->params[core::node_value::kOutputs] = 4;
     ed.Changed();
     frames(2);
     ui.ClickAtRoot(validate, draw);

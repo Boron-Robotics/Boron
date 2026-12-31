@@ -258,10 +258,10 @@ TEST_CASE("The code runs, learns and keeps its memory apart per robot") {
     ProjectData small = Robot();
     const int norm = Add(small, NodeType::RunningNorm), history = Add(small, NodeType::HistoryStack), split = Add(small, NodeType::Split);
     Wire(small, AllSignalsPin(small.blueprint), norm);
-    Wire(small, PinOf(small, norm, "out"), history);
-    FindNode(small.blueprint, history)->params["k"] = 3;
-    Wire(small, PinOf(small, history, "out"), split);  // 15 values, the first is from two steps ago
-    Wire(small, PinOf(small, split, "first"), Outputs(small));
+    Wire(small, PinOf(small, norm, pin_name::kOut), history);
+    FindNode(small.blueprint, history)->params[node_value::kSteps] = 3;
+    Wire(small, PinOf(small, history, pin_name::kOut), split);  // 15 values, the first is from two steps ago
+    Wire(small, PinOf(small, split, pin_name::kFirst), Outputs(small));
     const auto memory = WriteTorchCode(small, err);
     REQUIRE_MESSAGE(memory, err);
     std::ofstream(t.path / "memory.py") << memory->code << R"(

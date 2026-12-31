@@ -197,8 +197,8 @@ TEST_CASE("A whole network can be built with tools") {
     CHECK(s.Refuse("network.set_node", {{"node", "Linear"}, {"name", "outputs"}, {"value", 0}}) != "");
     CHECK(s.Has(s.Refuse("network.set_node", {{"node", "Linear"}, {"name", "Size"}, {"value", 3}}), "It has: Name, Starting Weights, Outputs, Bias."));
     const auto& linear = *FindNode(s.p.blueprint, NodeOf(s.p, NodeType::Linear));
-    CHECK(ParamOf(linear, "out_features") == 32);
-    CHECK(ParamOf(linear, "bias") == 0);
+    CHECK(ParamOf(linear, node_value::kOutputs) == 32);
+    CHECK(ParamOf(linear, node_value::kBias) == 0);
 
     const std::string read = s.Read("network.read");
     CHECK(s.Has(read, "**Middle** #"));

@@ -45,7 +45,7 @@ int AllSignalsPin(const BlueprintGraph& g);
 // ---- Node types ----
 
 struct NodeParam {
-    const char* key;
+    const char* key;         // see node_value
     const char* label;       // the key of its text
     float initial, min, max;
     bool toggle = false;     // otherwise a whole number, except Dropout's probability
@@ -54,10 +54,12 @@ struct NodeParam {
 struct NodeSpec {
     const char* name;        // also in the PyTorch code, so it is never translated
     std::span<const NodeParam> params;
-    std::span<const char* const> ops;  // choices for GraphNode::op, the first is the default
+    std::span<const NodeOp> ops;       // choices for GraphNode::op, the first is the default
     const char* op_label;              // the key of its text
 };
 const NodeSpec& SpecOf(NodeType type);
+// The names of its choices, in their order.
+std::vector<const char*> OpNames(const NodeSpec& spec);
 float ParamOf(const GraphNode& node, std::string_view key);
 // The most it can be set to. `inputs` is how many values reach the node, 0 = not known.
 float MostOf(const GraphNode& node, const NodeParam& param, int inputs);

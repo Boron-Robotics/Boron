@@ -36,28 +36,17 @@ BORON_SAVED_KIND(SensorKind, AllSensorSpecs, kind)
     }
 BORON_SAVED_NAME(Algorithm)
 BORON_SAVED_NAME(Optimizer)
+BORON_SAVED_NAME(LandscapeKind)
+BORON_SAVED_NAME(Finish)
+BORON_SAVED_NAME(RollKind)
+BORON_SAVED_NAME(TouchRule)
+BORON_SAVED_NAME(NodeType)
+BORON_SAVED_NAME(NodeOp)
+BORON_SAVED_NAME(PinKind)
 #undef BORON_SAVED_NAME
 
 void to_json(json& j, const ProjectOrigin& origin) { j = origin.Saved(); }
 void from_json(const json& j, ProjectOrigin& origin) { origin = ProjectOrigin::FromSaved(j.get<std::string>()); }
-
-NLOHMANN_JSON_SERIALIZE_ENUM(LandscapeKind, {
-    {LandscapeKind::Flat, "Flat"}, {LandscapeKind::Meadow, "Meadow"}, {LandscapeKind::Desert, "Desert"},
-    {LandscapeKind::Rocky, "Rocky"}, {LandscapeKind::Mountains, "Mountains"}, {LandscapeKind::Moon, "Moon"}})
-NLOHMANN_JSON_SERIALIZE_ENUM(Finish, {
-    {Finish::Normal, "Normal"}, {Finish::Dark, "Dark"}, {Finish::Shiny, "Shiny"}, {Finish::Glass, "Glass"}, {Finish::Soft, "Soft"}})
-NLOHMANN_JSON_SERIALIZE_ENUM(RollKind, {
-    {RollKind::None, "None"}, {RollKind::X, "X"}, {RollKind::Y, "Y"}, {RollKind::Z, "Z"}, {RollKind::Free, "Free"}})
-NLOHMANN_JSON_SERIALIZE_ENUM(TouchRule, {
-    {TouchRule::Automatic, "Automatic"}, {TouchRule::Allowed, "Allowed"}, {TouchRule::LosePoints, "LosePoints"}, {TouchRule::Crash, "Crash"}})
-NLOHMANN_JSON_SERIALIZE_ENUM(NodeType, {
-    {NodeType::RobotInput, "RobotInput"}, {NodeType::RunningNorm, "RunningNorm"},
-    {NodeType::HistoryStack, "HistoryStack"}, {NodeType::Linear, "Linear"},
-    {NodeType::LayerNorm, "LayerNorm"}, {NodeType::Dropout, "Dropout"},
-    {NodeType::GRU, "GRU"}, {NodeType::LSTM, "LSTM"}, {NodeType::Activation, "Activation"},
-    {NodeType::MathOp, "MathOp"}, {NodeType::Concat, "Concat"}, {NodeType::Split, "Split"},
-    {NodeType::CustomCode, "CustomCode"}, {NodeType::EngineOutput, "EngineOutput"}})
-NLOHMANN_JSON_SERIALIZE_ENUM(PinKind, {{PinKind::Input, "Input"}, {PinKind::Output, "Output"}})
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(Transform, pos, rot_deg, scale)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(

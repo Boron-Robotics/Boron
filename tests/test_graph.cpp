@@ -19,8 +19,8 @@ int Pin(const BlueprintGraph& g, int node, std::string_view name) {
     for (const auto& pin : g.pins) if (pin.node_id == node && pin.name == name) return pin.id;
     return 0;
 }
-int In(const BlueprintGraph& g, int node) { return Pin(g, node, "in"); }
-int Out(const BlueprintGraph& g, int node) { return Pin(g, node, "out"); }
+int In(const BlueprintGraph& g, int node) { return Pin(g, node, pin_name::kIn); }
+int Out(const BlueprintGraph& g, int node) { return Pin(g, node, pin_name::kOut); }
 
 int NodeId(const BlueprintGraph& g, NodeType type) {
     for (const auto& n : g.nodes) if (n.type == type) return n.id;
@@ -129,8 +129,8 @@ TEST_CASE("Sizes are worked out through the whole network") {
     Connect(g, Out(g, norm), In(g, history));
     Connect(g, Out(g, history), In(g, linear));
     Connect(g, Out(g, linear), In(g, split));
-    Connect(g, Pin(g, split, "first"), In(g, engines));
-    FindNode(g, split)->params["first"] = 2;
+    Connect(g, Pin(g, split, pin_name::kFirst), In(g, engines));
+    FindNode(g, split)->params[node_value::kFirstPart] = 2;
 
     auto r = CheckGraph(b.p);
     CHECK(r.issues.empty());
@@ -138,7 +138,7 @@ TEST_CASE("Sizes are worked out through the whole network") {
     CHECK(r.SizeOf(Out(g, concat)) == 32);
     CHECK(r.SizeOf(Out(g, history)) == 128);
     CHECK(r.SizeOf(Out(g, linear)) == 64);
-    CHECK(r.SizeOf(Pin(g, split, "rest")) == 62);
+    CHECK(r.SizeOf(Pin(g, split, pin_name::kRest)) == 62);
 
     // The robot changes: sizes follow, and the outputs must match the engines.
     b.p.sensors[0].num_rays = 20;
@@ -251,16 +251,16 @@ TEST_CASE("Older and damaged graphs are repaired when a project is opened") {
     CHECK(std::count_if(g.nodes.begin(), g.nodes.end(), [&](const auto& n) { return n.id == fresh; }) == 1);
 
     auto* n = FindNode(g, a);
-    n->params["out_features"] = std::numeric_limits<float>::quiet_NaN();
-    n->op = "magic";
+    n->params[node_value::kOutputs] = std::numeric_limits<float>::quiet_NaN();
+    n->op = NodeOp::Add;  // not a way for weights to start
     n->editor_pos = {INFINITY, 3};
-    FindNode(g, c)->params["out_features"] = 1e9f;
-    std::erase_if(g.pins, [&](const auto& pin) { return pin.node_id == c && pin.name == "out"; });
+    FindNode(g, c)->params[node_value::kOutputs] = 1e9f;
+    std::erase_if(g.pins, [&](const auto& pin) { return pin.node_id == c && pin.name == pin_name::kOut; });
     RepairGraph(b.p);
-    CHECK(ParamOf(*FindNode(g, a), "out_features") == 64);
-    CHECK(FindNode(g, a)->op == "xavier_uniform");
+    CHECK(ParamOf(*FindNode(g, a), node_value::kOutputs) == 64);
+    CHECK(FindNode(g, a)->op == NodeOp::XavierUniform);
     CHECK(FindNode(g, a)->editor_pos == std::array<float, 2>{0, 3});
-    CHECK(ParamOf(*FindNode(g, c), "out_features") == 4096);
+    CHECK(ParamOf(*FindNode(g, c), node_value::kOutputs) == 4096);
     CHECK(Out(g, c));
 
     // The robot nodes come and go with the robot in files too.
@@ -350,7 +350,7 @@ TEST_CASE("One wire can carry everything the robot offers") {
 TEST_CASE("Engines can be taken out of the network and stay on the robot") {
     Bot b;
     const int linear = AddNode(b.g, NodeType::Linear, {0, 0}), outputs = NodeId(b.g, NodeType::EngineOutput);
-    FindNode(b.g, linear)->params["out_features"] = 2;
+    FindNode(b.g, linear)->params[node_value::kOutputs] = 2;
     REQUIRE(Connect(b.g, AllSignalsPin(b.g), In(b.g, linear)));
     REQUIRE(Connect(b.g, Out(b.g, linear), In(b.g, outputs)));
     CHECK(Issues(b.p).empty());
@@ -361,7 +361,7 @@ TEST_CASE("Engines can be taken out of the network and stay on the robot") {
     REQUIRE(NetworkEngines(b.p).size() == 1);
     CHECK(NetworkEngines(b.p)[0] == &b.p.engines[1]);
     CHECK(Issues(b.p).find("one value per engine: 1, not 2") != std::string::npos);
-    FindNode(b.g, linear)->params["out_features"] = 1;
+    FindNode(b.g, linear)->params[node_value::kOutputs] = 1;
     CHECK(Issues(b.p).empty());
     CHECK(AddSignal(b.p, b.hinge, SignalKind::EnginePosition));  // it can still be read
     b.p.engines[1].in_network = false;

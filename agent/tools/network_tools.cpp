@@ -17,6 +17,7 @@ namespace {
 
 using core::GraphNode;
 using core::GraphPin;
+using core::NodeOp;
 using core::NodeType;
 using core::PinKind;
 using core::Say;
@@ -27,7 +28,7 @@ using core::Word;
 struct NewNode {
     std::string name;
     NodeType type;
-    const char* op;  // of one that is called after what it does, such as Tanh
+    NodeOp op;  // of one that is called after what it does, such as Tanh
 };
 const std::vector<NewNode>& NewNodes() {
     static const auto all = [] {
@@ -36,8 +37,8 @@ const std::vector<NewNode>& NewNodes() {
             const auto type = static_cast<NodeType>(i);
             const auto& spec = core::SpecOf(type);
             if (core::IsRobotNode(type) || type == NodeType::CustomCode) continue;
-            if (type != NodeType::Activation && type != NodeType::MathOp) out.push_back({spec.name, type, nullptr});
-            else for (const char* op : spec.ops) out.push_back({op, type, op});
+            if (type != NodeType::Activation && type != NodeType::MathOp) out.push_back({spec.name, type, NodeOp::None});
+            else for (const auto op : spec.ops) out.push_back({core::NameOf(op), type, op});
         }
         return out;
     }();
@@ -101,7 +102,7 @@ std::string SettingsText(const GraphNode& node) {
     const auto& spec = core::SpecOf(node.type);
     std::string out;
     const auto add = [&](const std::string& name, const std::string& value) { out += (out.empty() ? " (" : ", ") + name + " " + value; };
-    if (!spec.ops.empty()) add(Word(spec.op_label), node.op);
+    if (!spec.ops.empty()) add(Word(spec.op_label), core::NameOf(node.op));
     for (const auto& param : spec.params) {
         const float value = core::ParamOf(node, param.key);
         add(Word(param.label), param.toggle ? Word(value != 0 ? "common.on_title" : "common.off_title") : core::FormatNumber(value));
@@ -187,7 +188,7 @@ ToolResult AddNode(const Workplace& at, const Inputs& in) {
     }
     const auto& kind = *std::find_if(NewNodes().begin(), NewNodes().end(), [&](const auto& n) { return n.name == in.Text("kind"); });
     const int id = core::AddNode(g, kind.type, FreePlace(g, core::FindNode(g, after.id)));
-    if (kind.op) core::FindNode(g, id)->op = kind.op;
+    if (kind.op != NodeOp::None) core::FindNode(g, id)->op = kind.op;
     std::string change = Say("ai_tool.network.added", {{"node", Label(*core::FindNode(g, id))}});
     if (after.id) {
         const auto from = PinsOf(g, after.id, PinKind::Output);
@@ -268,8 +269,9 @@ ToolResult SetNode(const Workplace& at, const Inputs& in) {
     if (!spec.ops.empty()) {
         names.emplace_back(Word(spec.op_label));
         const auto now = std::find(spec.ops.begin(), spec.ops.end(), node.op);
+        const auto choices = core::OpNames(spec);
         if (core::SameName(names.back(), wanted)) {
-            setting = core::Setting{.name = spec.op_label, .value = core::Choice{{spec.ops.begin(), spec.ops.end()}, static_cast<int>(now == spec.ops.end() ? 0 : now - spec.ops.begin()),
+            setting = core::Setting{.name = spec.op_label, .value = core::Choice{{choices.begin(), choices.end()}, static_cast<int>(now == spec.ops.end() ? 0 : now - spec.ops.begin()),
                                                                                 [&](int i) { node.op = spec.ops[static_cast<size_t>(i)]; }}};
         }
     }
@@ -305,7 +307,7 @@ FoundPin FindOutput(core::ProjectData& p, int node_id, const std::string& name, 
     const std::string label = Label(*core::FindNode(g, node_id));
     if (pins.empty()) return {0, Say("ai_tool.network.no_output", {{"node", label}})};
     if (core::FindNode(g, node_id)->type == NodeType::RobotInput) {
-        if (name.empty() || core::SameName(name, "all")) return {core::AllSignalsPin(g), {}};
+        if (name.empty() || core::SameName(name, core::pin_name::kAll)) return {core::AllSignalsPin(g), {}};
         const auto signal = FindSignalCalled(p, name);
         if (!signal) return {0, Say("ai_tool.network.no_signal", {{"name", name}, {"signals", Join(SignalNames(p, core::RobotSignals(p)))}})};
         const int pin = core::FindSignalPin(p, signal->source_id, signal->kind);

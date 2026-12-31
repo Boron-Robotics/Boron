@@ -14,15 +14,15 @@ namespace {
 
 constexpr int kMaxId = 1'000'000'000;
 
-constexpr NodeParam kLinearParams[] = {{"out_features", "node.outputs_count", 64, 1, 4096}, {"bias", "node.bias", 1, 0, 1, true}};
-constexpr NodeParam kHistoryParams[] = {{"k", "node.steps", 4, 1, 64}};
-constexpr NodeParam kDropoutParams[] = {{"p", "node.probability", 0.1f, 0, 0.9f, false, true}};
-constexpr NodeParam kRecurrentParams[] = {{"hidden", "node.memory_size", 64, 1, 4096}};
-constexpr NodeParam kSplitParams[] = {{"first", "node.first_part", 1, 1, kMaxSignalValues}};
-constexpr NodeParam kCustomParams[] = {{"out_features", "node.outputs_count", 64, 1, 4096}};
-constexpr const char* kInits[] = {"xavier_uniform", "kaiming_normal"};
-constexpr const char* kActivations[] = {"Tanh", "SiLU", "ReLU", "GELU", "Sigmoid"};
-constexpr const char* kMathOps[] = {"Add", "Multiply"};
+constexpr NodeParam kLinearParams[] = {{node_value::kOutputs, "node.outputs_count", 64, 1, 4096}, {node_value::kBias, "node.bias", 1, 0, 1, true}};
+constexpr NodeParam kHistoryParams[] = {{node_value::kSteps, "node.steps", 4, 1, 64}};
+constexpr NodeParam kDropoutParams[] = {{node_value::kProbability, "node.probability", 0.1f, 0, 0.9f, false, true}};
+constexpr NodeParam kRecurrentParams[] = {{node_value::kMemory, "node.memory_size", 64, 1, 4096}};
+constexpr NodeParam kSplitParams[] = {{node_value::kFirstPart, "node.first_part", 1, 1, kMaxSignalValues}};
+constexpr NodeParam kCustomParams[] = {{node_value::kOutputs, "node.outputs_count", 64, 1, 4096}};
+constexpr NodeOp kInits[] = {NodeOp::XavierUniform, NodeOp::KaimingNormal};
+constexpr NodeOp kActivations[] = {NodeOp::Tanh, NodeOp::SiLU, NodeOp::ReLU, NodeOp::GELU, NodeOp::Sigmoid};
+constexpr NodeOp kMathOps[] = {NodeOp::Add, NodeOp::Multiply};
 
 // In the order of NodeType.
 constexpr NodeSpec kSpecs[] = {
@@ -52,10 +52,10 @@ auto* ById(T& items, int id) {
 // The pins every node of a type has. The robot's input node also has one per chosen signal.
 std::vector<std::pair<const char*, PinKind>> FixedPins(NodeType type) {
     switch (type) {
-        case NodeType::RobotInput: return {{"all", PinKind::Output}};
-        case NodeType::EngineOutput: return {{"in", PinKind::Input}};
-        case NodeType::Split: return {{"in", PinKind::Input}, {"first", PinKind::Output}, {"rest", PinKind::Output}};
-        default: return {{"in", PinKind::Input}, {"out", PinKind::Output}};
+        case NodeType::RobotInput: return {{pin_name::kAll, PinKind::Output}};
+        case NodeType::EngineOutput: return {{pin_name::kIn, PinKind::Input}};
+        case NodeType::Split: return {{pin_name::kIn, PinKind::Input}, {pin_name::kFirst, PinKind::Output}, {pin_name::kRest, PinKind::Output}};
+        default: return {{pin_name::kIn, PinKind::Input}, {pin_name::kOut, PinKind::Output}};
     }
 }
 
@@ -220,6 +220,12 @@ bool RemoveSignal(ProjectData& p, std::string_view source_id, SignalKind kind) {
 
 // ---- Nodes ----
 
+std::vector<const char*> OpNames(const NodeSpec& spec) {
+    std::vector<const char*> out;
+    for (const auto op : spec.ops) out.push_back(NameOf(op));
+    return out;
+}
+
 const NodeSpec& SpecOf(NodeType type) { return kSpecs[static_cast<size_t>(type)]; }
 
 float ParamOf(const GraphNode& node, std::string_view key) {
@@ -240,7 +246,7 @@ const GraphLink* FindLink(const BlueprintGraph& g, int id) { return ById(g.links
 
 std::string NodeTitle(const GraphNode& node) {
     if (!node.title.empty()) return node.title;
-    if (node.type == NodeType::Activation || node.type == NodeType::MathOp) return node.op;
+    if (node.type == NodeType::Activation || node.type == NodeType::MathOp) return NameOf(node.op);
     if (node.type == NodeType::RobotInput) return Word("node.inputs");
     if (node.type == NodeType::EngineOutput) return Word("node.outputs");
     return SpecOf(node.type).name;
@@ -548,7 +554,7 @@ GraphReport CheckGraph(const ProjectData& all) {
             for (const auto* pin : pins) if (pin->name == name) return pin->id;
             return 0;
         };
-        const int in = pin_named("in");
+        const int in = pin_named(pin_name::kIn);
         std::vector<int> sizes;
         bool known = true;
         for (const int from : sources[in]) {
@@ -573,10 +579,10 @@ GraphReport CheckGraph(const ProjectData& all) {
             else report.shapes[pin_named(name)] = {static_cast<int>(size)};
         };
         if (n > kMaxSignalValues) {
-            set("in", n);
+            set(pin_name::kIn, n);
             return;
         }
-        set("in", n);
+        set(pin_name::kIn, n);
         switch (node.type) {
             case NodeType::EngineOutput: {
                 const auto engines = static_cast<int64_t>(NetworkEngines(p).size());
@@ -586,21 +592,21 @@ GraphReport CheckGraph(const ProjectData& all) {
                 break;
             }
             case NodeType::Linear:
-            case NodeType::CustomCode: set("out", static_cast<int64_t>(ParamOf(node, "out_features"))); break;
+            case NodeType::CustomCode: set(pin_name::kOut, static_cast<int64_t>(ParamOf(node, node_value::kOutputs))); break;
             case NodeType::GRU:
-            case NodeType::LSTM: set("out", static_cast<int64_t>(ParamOf(node, "hidden"))); break;
-            case NodeType::HistoryStack: set("out", n * static_cast<int64_t>(ParamOf(node, "k"))); break;
+            case NodeType::LSTM: set(pin_name::kOut, static_cast<int64_t>(ParamOf(node, node_value::kMemory))); break;
+            case NodeType::HistoryStack: set(pin_name::kOut, n * static_cast<int64_t>(ParamOf(node, node_value::kSteps))); break;
             case NodeType::Split: {
-                const auto first = static_cast<int64_t>(ParamOf(node, "first"));
+                const auto first = static_cast<int64_t>(ParamOf(node, node_value::kFirstPart));
                 if (first >= n) {
                     issue(Say("blueprint.problem.split", {{"first", first}, {"values", n}}));
                     break;
                 }
-                set("first", first);
-                set("rest", n - first);
+                set(pin_name::kFirst, first);
+                set(pin_name::kRest, n - first);
                 break;
             }
-            default: set("out", n); break;
+            default: set(pin_name::kOut, n); break;
         }
     };
 

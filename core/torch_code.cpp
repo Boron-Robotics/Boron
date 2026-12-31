@@ -19,6 +19,23 @@ namespace boron::core {
 
 namespace {
 
+// What a choice is called in PyTorch.
+const char* TorchOf(NodeOp op) {
+    switch (op) {
+        case NodeOp::None: break;
+        case NodeOp::XavierUniform: return "nn.init.xavier_uniform_";
+        case NodeOp::KaimingNormal: return "nn.init.kaiming_normal_";
+        case NodeOp::Tanh: return "torch.tanh";
+        case NodeOp::SiLU: return "nn.functional.silu";
+        case NodeOp::ReLU: return "torch.relu";
+        case NodeOp::GELU: return "nn.functional.gelu";
+        case NodeOp::Sigmoid: return "torch.sigmoid";
+        case NodeOp::Add: return " + ";
+        case NodeOp::Multiply: return " * ";
+    }
+    return "";  // never: RepairGraph gives every node one of its own choices
+}
+
 // Names come from the user or from someone else's project, so they must not be able to end the string.
 std::string Quoted(const std::string& text) {
     return nlohmann::json(text).dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
@@ -209,13 +226,13 @@ std::optional<TorchCode> WriteTorchCode(const ProjectData& all_things, std::stri
         std::map<std::string, int> pins;
         for (const auto& pin : g.pins) if (pin.node_id == id) pins[pin.name] = pin.id;
         std::vector<std::string> in;
-        for (const int from : sources[pins["in"]]) in.push_back(value[from]);
+        for (const int from : sources[pins[pin_name::kIn]]) in.push_back(value[from]);
         const std::string& x = in.front();
         if (node.type == NodeType::EngineOutput) {
             result = x;
             continue;
         }
-        const int64_t n = report.SizeOf(pins["in"]), size = report.SizeOf(pins["out"]);
+        const int64_t n = report.SizeOf(pins[pin_name::kIn]), size = report.SizeOf(pins[pin_name::kOut]);
         std::string kind = SpecOf(node.type).name;
         for (char& c : kind) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
         const std::string y = "x" + Num(id), layer = "self." + kind + "_" + Num(id);
@@ -233,12 +250,12 @@ std::optional<TorchCode> WriteTorchCode(const ProjectData& all_things, std::stri
             for (const auto& i : in) list += (list.empty() ? "" : between) + i;
             return list;
         };
-        value[pins["out"]] = y;
+        value[pins[pin_name::kOut]] = y;
         switch (node.type) {
             case NodeType::Linear: {
-                const bool bias = ParamOf(node, "bias") > 0.5f;
+                const bool bias = ParamOf(node, node_value::kBias) > 0.5f;
                 add_layer("nn.Linear(" + Num(n) + ", " + Num(size) + (bias ? ")" : ", bias=False)"));
-                layers += "        nn.init." + std::string(node.op == "kaiming_normal" ? "kaiming_normal_" : "xavier_uniform_") + "(" + layer + ".weight)\n";
+                layers += "        " + std::string(TorchOf(node.op)) + "(" + layer + ".weight)\n";
                 if (bias) layers += "        nn.init.zeros_(" + layer + ".bias)\n";
                 out.weights += n * size + (bias ? size : 0);
                 step(y, layer + "(" + x + ")");
@@ -256,27 +273,19 @@ std::optional<TorchCode> WriteTorchCode(const ProjectData& all_things, std::stri
                 break;
             case NodeType::Dropout: {
                 char p_text[32];
-                std::snprintf(p_text, sizeof(p_text), "%d", static_cast<int>(ParamOf(node, "p") * 10000 + 0.5f));
+                std::snprintf(p_text, sizeof(p_text), "%d", static_cast<int>(ParamOf(node, node_value::kProbability) * 10000 + 0.5f));
                 add_layer("nn.Dropout(" + std::string(p_text) + " / 10000)");  // no decimal point: some languages print a comma
                 step(y, layer + "(" + x + ")");
                 break;
             }
-            case NodeType::Activation: {
-                const std::string f = node.op == "SiLU"      ? "nn.functional.silu"
-                                      : node.op == "ReLU"    ? "torch.relu"
-                                      : node.op == "GELU"    ? "nn.functional.gelu"
-                                      : node.op == "Sigmoid" ? "torch.sigmoid"
-                                                             : "torch.tanh";
-                step(y, f + "(" + x + ")");
-                break;
-            }
-            case NodeType::MathOp: step(y, joined(node.op == "Multiply" ? " * " : " + ")); break;
+            case NodeType::Activation: step(y, std::string(TorchOf(node.op)) + "(" + x + ")"); break;
+            case NodeType::MathOp: step(y, joined(TorchOf(node.op))); break;
             case NodeType::Concat: step(y, "torch.cat([" + joined(", ") + "], 1)"); break;
             case NodeType::Split: {
-                const std::string first = Num(report.SizeOf(pins["first"]));
+                const std::string first = Num(report.SizeOf(pins[pin_name::kFirst]));
                 step(y + "a, " + y + "b", x + "[:, :" + first + "], " + x + "[:, " + first + ":]");
-                value[pins["first"]] = y + "a";
-                value[pins["rest"]] = y + "b";
+                value[pins[pin_name::kFirst]] = y + "a";
+                value[pins[pin_name::kRest]] = y + "b";
                 break;
             }
             case NodeType::HistoryStack: {

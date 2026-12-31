@@ -46,7 +46,7 @@ TEST_CASE("Every scene section survives save and load") {
     auto& g = p.blueprint;
     const int custom = core::AddNode(g, core::NodeType::CustomCode, {12, 34});
     core::FindNode(g, custom)->code_body = "return x\n";
-    core::FindNode(g, custom)->params["out_features"] = 32;
+    core::FindNode(g, custom)->params[core::node_value::kOutputs] = 32;
     const int in = g.pins.end()[-2].id;
     REQUIRE(core::Connect(g, core::AddSignal(p, "part_wing_l", core::SignalKind::Airflow), in));
     g.groups = {{g.next_id++, "Core", {1, 2, 3, 4}, {0, 0, 1}, true}};

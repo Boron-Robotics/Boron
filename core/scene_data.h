@@ -81,6 +81,10 @@ struct Transform {
 enum class ProxyShape : uint8_t { Box, Sphere, Capsule, Cylinder };
 // The ready-made terrain the ground was made from. It gives the ground its colors. See core/terrain/landscape.h.
 enum class LandscapeKind : uint8_t { Flat, Meadow, Desert, Rocky, Mountains, Moon };
+inline constexpr SavedName<LandscapeKind> kLandscapeKindNames[] = {
+    {LandscapeKind::Flat, "Flat"}, {LandscapeKind::Meadow, "Meadow"}, {LandscapeKind::Desert, "Desert"}, {LandscapeKind::Rocky, "Rocky"},
+    {LandscapeKind::Mountains, "Mountains"}, {LandscapeKind::Moon, "Moon"}};
+constexpr std::span<const SavedName<LandscapeKind>> NamesOf(LandscapeKind) { return kLandscapeKindNames; }
 enum class TriggerKind : uint8_t { SpawnPoint, GoalZone, KillZone };
 enum class EngineKind : uint8_t { Thruster, Hinge, Piston };
 // New kinds only go to the end. DepthGrid: like a small depth camera, a distance for every cell of a grid. ObjectTracker: where one chosen thing is.
@@ -138,6 +142,9 @@ inline constexpr float kRubberGrip = 1.0f, kIceGrip = 0.05f;
 
 // How sensors see a surface. Not how it looks in the 3D view. See core/finish.h.
 enum class Finish : uint8_t { Normal, Dark, Shiny, Glass, Soft };
+inline constexpr SavedName<Finish> kFinishNames[] = {
+    {Finish::Normal, "Normal"}, {Finish::Dark, "Dark"}, {Finish::Shiny, "Shiny"}, {Finish::Glass, "Glass"}, {Finish::Soft, "Soft"}};
+constexpr std::span<const SavedName<Finish>> NamesOf(Finish) { return kFinishNames; }
 
 // A 3D object outside the robot. Moving it into the robot turns it into a RobotPart and back.
 struct Obstacle {
@@ -177,9 +184,15 @@ struct AeroSurface {
 // How a part turns freely, without an engine: not at all, around one of its own axes through the middle of
 // its shape like a wheel, or in every direction like a ball caster.
 enum class RollKind : uint8_t { None, X, Y, Z, Free };
+inline constexpr SavedName<RollKind> kRollKindNames[] = {
+    {RollKind::None, "None"}, {RollKind::X, "X"}, {RollKind::Y, "Y"}, {RollKind::Z, "Z"}, {RollKind::Free, "Free"}};
+constexpr std::span<const SavedName<RollKind>> NamesOf(RollKind) { return kRollKindNames; }
 
 // What happens when a part touches something. Lose Points: the touch penalty for as long as it touches.
 enum class TouchRule : uint8_t { Automatic, Allowed, LosePoints, Crash };
+inline constexpr SavedName<TouchRule> kTouchRuleNames[] = {
+    {TouchRule::Automatic, "Automatic"}, {TouchRule::Allowed, "Allowed"}, {TouchRule::LosePoints, "LosePoints"}, {TouchRule::Crash, "Crash"}};
+constexpr std::span<const SavedName<TouchRule>> NamesOf(TouchRule) { return kTouchRuleNames; }
 
 struct RobotPart {
     std::string id;
@@ -291,14 +304,48 @@ enum class NodeType : uint8_t {
     RobotInput, RunningNorm, HistoryStack, Linear, LayerNorm, Dropout, GRU, LSTM,
     Activation, MathOp, Concat, Split, CustomCode, EngineOutput,
 };
+inline constexpr SavedName<NodeType> kNodeTypeNames[] = {
+    {NodeType::RobotInput, "RobotInput"}, {NodeType::RunningNorm, "RunningNorm"}, {NodeType::HistoryStack, "HistoryStack"},
+    {NodeType::Linear, "Linear"}, {NodeType::LayerNorm, "LayerNorm"}, {NodeType::Dropout, "Dropout"}, {NodeType::GRU, "GRU"},
+    {NodeType::LSTM, "LSTM"}, {NodeType::Activation, "Activation"}, {NodeType::MathOp, "MathOp"}, {NodeType::Concat, "Concat"},
+    {NodeType::Split, "Split"}, {NodeType::CustomCode, "CustomCode"}, {NodeType::EngineOutput, "EngineOutput"}};
+constexpr std::span<const SavedName<NodeType>> NamesOf(NodeType) { return kNodeTypeNames; }
 enum class PinKind : uint8_t { Input, Output };
+inline constexpr SavedName<PinKind> kPinKindNames[] = {
+    {PinKind::Input, "Input"}, {PinKind::Output, "Output"}};
+constexpr std::span<const SavedName<PinKind>> NamesOf(PinKind) { return kPinKindNames; }
+
+// What a node does, for those with a choice: the function of an activation, the operation, or how a layer's weights start.
+enum class NodeOp : uint8_t { None, XavierUniform, KaimingNormal, Tanh, SiLU, ReLU, GELU, Sigmoid, Add, Multiply };
+inline constexpr SavedName<NodeOp> kNodeOpNames[] = {
+    {NodeOp::None, ""}, {NodeOp::XavierUniform, "xavier_uniform"}, {NodeOp::KaimingNormal, "kaiming_normal"},
+    {NodeOp::Tanh, "Tanh"}, {NodeOp::SiLU, "SiLU"}, {NodeOp::ReLU, "ReLU"}, {NodeOp::GELU, "GELU"}, {NodeOp::Sigmoid, "Sigmoid"},
+    {NodeOp::Add, "Add"}, {NodeOp::Multiply, "Multiply"}};
+constexpr std::span<const SavedName<NodeOp>> NamesOf(NodeOp) { return kNodeOpNames; }
+
+// The names of a node's values in GraphNode::params, and of the pins that every node of a type has.
+namespace node_value {
+inline constexpr const char* kOutputs = "out_features";
+inline constexpr const char* kBias = "bias";
+inline constexpr const char* kSteps = "k";
+inline constexpr const char* kProbability = "p";
+inline constexpr const char* kMemory = "hidden";
+inline constexpr const char* kFirstPart = "first";
+}  // namespace node_value
+namespace pin_name {
+inline constexpr const char* kIn = "in";
+inline constexpr const char* kOut = "out";
+inline constexpr const char* kFirst = "first";  // of a split
+inline constexpr const char* kRest = "rest";
+inline constexpr const char* kAll = "all";      // every signal of the robot
+}  // namespace pin_name
 
 struct GraphNode {
     int id = 0;
     NodeType type = NodeType::Linear;
     std::string title;                           // empty = the name of its type
-    std::map<std::string, float> params;         // e.g. out_features, bias, k, p
-    std::string op;                              // Activation / MathOp variant, or init scheme
+    std::map<std::string, float> params;         // see node_value
+    NodeOp op = NodeOp::None;                    // one of NodeSpec::ops
     std::array<float, 2> editor_pos = {0.0f, 0.0f};
     std::string code_body;
     bool is_custom_override = false;

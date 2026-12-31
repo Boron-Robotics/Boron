@@ -47,6 +47,14 @@ std::string TextOf(const std::filesystem::path& file) {
 TEST_CASE("Names in files never change") {
     CheckNames<Algorithm>({"PPO", "SAC"});
     CheckNames<Optimizer>({"Adam", "AdamW"});
+    CheckNames<LandscapeKind>({"Flat", "Meadow", "Desert", "Rocky", "Mountains", "Moon"});
+    CheckNames<Finish>({"Normal", "Dark", "Shiny", "Glass", "Soft"});
+    CheckNames<RollKind>({"None", "X", "Y", "Z", "Free"});
+    CheckNames<TouchRule>({"Automatic", "Allowed", "LosePoints", "Crash"});
+    CheckNames<NodeType>({"RobotInput", "RunningNorm", "HistoryStack", "Linear", "LayerNorm", "Dropout", "GRU", "LSTM", "Activation", "MathOp", "Concat", "Split",
+                          "CustomCode", "EngineOutput"});
+    CheckNames<NodeOp>({"", "xavier_uniform", "kaiming_normal", "Tanh", "SiLU", "ReLU", "GELU", "Sigmoid", "Add", "Multiply"});
+    CheckNames<PinKind>({"Input", "Output"});
     CheckNames<ProjectTemplateKind>({"empty_arena", "blank_import_glb", "starter_rc_plane", "ground_rover_maze", "rocket_landing", "walking_duck", "robot_arm"});
 }
 

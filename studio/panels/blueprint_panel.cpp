@@ -19,6 +19,7 @@ using namespace ui;
 using core::Say;
 using core::Word;
 using core::EntityKind;
+using core::NodeOp;
 using core::NodeType;
 using core::PinKind;
 
@@ -96,32 +97,37 @@ NodeView Describe(const core::ProjectData& p, const core::GraphNode& node, const
     return v;
 }
 
-// What "+ Add Node" offers: its name in the code, and the keys of its group and its hint. Custom code nodes come later.
+// What "+ Add Node" offers, with the keys of its group and its hint. Custom code nodes come later.
 struct NodeChoice {
     NodeType type;
-    SearchMenuItem item;
+    const char* group;
+    const char* hint;
+    NodeOp op = NodeOp::None;  // of one that is called after what it does, such as Tanh
 };
 constexpr NodeChoice kChoices[] = {
-    {NodeType::Linear, {"Linear", "node_group.layers", "node_hint.linear"}},
-    {NodeType::LayerNorm, {"LayerNorm", "node_group.layers", "node_hint.layernorm"}},
-    {NodeType::RunningNorm, {"RunningNorm", "node_group.layers", "node_hint.runningnorm"}},
-    {NodeType::Dropout, {"Dropout", "node_group.layers", "node_hint.dropout"}},
-    {NodeType::HistoryStack, {"HistoryStack", "node_group.memory", "node_hint.historystack"}},
-    {NodeType::GRU, {"GRU", "node_group.memory", "node_hint.gru"}},
-    {NodeType::LSTM, {"LSTM", "node_group.memory", "node_hint.lstm"}},
-    {NodeType::Activation, {"Tanh", "node_group.activations", "node_hint.tanh"}},
-    {NodeType::Activation, {"SiLU", "node_group.activations", "node_hint.silu"}},
-    {NodeType::Activation, {"ReLU", "node_group.activations", "node_hint.relu"}},
-    {NodeType::Activation, {"GELU", "node_group.activations", "node_hint.gelu"}},
-    {NodeType::Activation, {"Sigmoid", "node_group.activations", "node_hint.sigmoid"}},
-    {NodeType::Concat, {"Concat", "node_group.combine", "node_hint.concat"}},
-    {NodeType::Split, {"Split", "node_group.combine", "node_hint.split"}},
-    {NodeType::MathOp, {"Add", "node_group.combine", "node_hint.add"}},
-    {NodeType::MathOp, {"Multiply", "node_group.combine", "node_hint.multiply"}},
+    {NodeType::Linear, "node_group.layers", "node_hint.linear"},
+    {NodeType::LayerNorm, "node_group.layers", "node_hint.layernorm"},
+    {NodeType::RunningNorm, "node_group.layers", "node_hint.runningnorm"},
+    {NodeType::Dropout, "node_group.layers", "node_hint.dropout"},
+    {NodeType::HistoryStack, "node_group.memory", "node_hint.historystack"},
+    {NodeType::GRU, "node_group.memory", "node_hint.gru"},
+    {NodeType::LSTM, "node_group.memory", "node_hint.lstm"},
+    {NodeType::Activation, "node_group.activations", "node_hint.tanh", NodeOp::Tanh},
+    {NodeType::Activation, "node_group.activations", "node_hint.silu", NodeOp::SiLU},
+    {NodeType::Activation, "node_group.activations", "node_hint.relu", NodeOp::ReLU},
+    {NodeType::Activation, "node_group.activations", "node_hint.gelu", NodeOp::GELU},
+    {NodeType::Activation, "node_group.activations", "node_hint.sigmoid", NodeOp::Sigmoid},
+    {NodeType::Concat, "node_group.combine", "node_hint.concat"},
+    {NodeType::Split, "node_group.combine", "node_hint.split"},
+    {NodeType::MathOp, "node_group.combine", "node_hint.add", NodeOp::Add},
+    {NodeType::MathOp, "node_group.combine", "node_hint.multiply", NodeOp::Multiply},
 };
 std::array<SearchMenuItem, std::size(kChoices)> ChoiceItems() {
     std::array<SearchMenuItem, std::size(kChoices)> items;
-    for (size_t i = 0; i < items.size(); ++i) items[i] = {kChoices[i].item.label, Word(kChoices[i].item.group), Word(kChoices[i].item.hint)};
+    for (size_t i = 0; i < items.size(); ++i) {
+        const NodeChoice& c = kChoices[i];
+        items[i] = {c.op == NodeOp::None ? core::SpecOf(c.type).name : core::NameOf(c.op), Word(c.group), Word(c.hint)};
+    }
     return items;
 }
 
@@ -310,7 +316,7 @@ void BlueprintPanel::AddMenu(Editor& ed) {
         auto& g = ed.project.blueprint;
         const auto snap = [](float v) { return std::floor(v / core::kNodeSnap) * core::kNodeSnap; };
         const int id = core::AddNode(g, choice.type, {snap(menu_.canvas.x), snap(menu_.canvas.y)});
-        if (choice.type == NodeType::Activation || choice.type == NodeType::MathOp) core::FindNode(g, id)->op = choice.item.label;
+        if (choice.op != NodeOp::None) core::FindNode(g, id)->op = choice.op;
         if (const auto* from = core::FindPin(g, menu_.from_pin)) {
             core::Connect(g, from->id, FirstPin(g, id, from->kind == PinKind::Input ? PinKind::Output : PinKind::Input));
         }
@@ -550,7 +556,7 @@ bool LayerDetails(core::GraphNode& node, int inputs) {
         if (!spec.ops.empty()) {
             const auto it = std::find(spec.ops.begin(), spec.ops.end(), node.op);
             int index = it == spec.ops.end() ? 0 : static_cast<int>(it - spec.ops.begin());
-            if (PropertySelect("op", Word(spec.op_label), &index, spec.ops, 130)) {
+            if (PropertySelect("op", Word(spec.op_label), &index, core::OpNames(spec), 130)) {
                 node.op = spec.ops[static_cast<size_t>(index)];
                 changed = true;
             }
