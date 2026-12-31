@@ -1,0 +1,96 @@
+[
+  {
+    "section": "help.overview",
+    "items": [
+      {
+        "title": "help.does",
+        "text": "Looks ahead like a small depth camera. Its view is divided into rows and columns, and each cell measures how far away things are. It sees no colors."
+      },
+      {
+        "title": "help.gives",
+        "text": "One number per cell: distance divided by Max Range. It starts with the top row and goes from right to left in every row. With a Max Range of 10 m, 0.2 is something 2 m away and 1 is nothing in range. 8 rows and 8 columns give 64 numbers."
+      },
+      {
+        "title": "help.when",
+        "text": "When height matters: steps, holes, things on a table, or flying between branches. A Ray Fan only sees one height, this sees above and below too."
+      },
+      {
+        "title": "help.limits",
+        "text": "Many cells make the network large and training slow, so start with 8 x 8. A brain cannot read what is written or what color something is. Where something near ends in front of something far, a cell can be empty."
+      },
+      {
+        "title": "help.real",
+        "text": "Depth cameras, once their picture is reduced to these cells, and small time-of-flight chips that measure 8 x 8 cells by themselves. A normal camera does not measure distance."
+      }
+    ]
+  },
+  {
+    "section": "help.options",
+    "items": [
+      "field.kind",
+      "field.mounted_on",
+      "field.works_like",
+      "field.max_range",
+      "field.blind_zone",
+      "field.update_rate",
+      {
+        "title": "field.columns",
+        "text": "How many cells are side by side.",
+        "higher": "More detail from left to right, but slower training.",
+        "lower": "Faster, but narrow things can be missed."
+      },
+      {
+        "title": "field.rows",
+        "text": "How many cells are on top of each other.",
+        "higher": "More detail from top to bottom, but slower training.",
+        "lower": "Faster, but low or flat things can be missed."
+      },
+      {
+        "title": "field.field_of_view",
+        "text": "How far it sees from its left to its right edge.",
+        "higher": "Sees more to the sides, but each cell covers more.",
+        "lower": "More detail ahead, but it is blind to the sides."
+      },
+      {
+        "title": "field.field_of_view_up",
+        "text": "How far it sees from its lowest to its highest row.",
+        "higher": "Sees more above and below, but each cell covers more.",
+        "lower": "More detail ahead, but it misses the floor and the ceiling."
+      },
+      {
+        "title": "field.straight_ahead",
+        "text": "On: how far ahead something is, so a flat wall 2 m away is 2 m in every cell. Depth cameras report it this way. Off: how long the slanted ray of the cell is, which is more towards the edges. A trained brain needs it as it was in training."
+      },
+      {
+        "title": "field.lost_edges",
+        "text": "How often a cell is empty when something near and something far are both in it, from 0 to 1. Real ones often cannot tell which one to measure.",
+        "higher": "The brain learns that outlines of things are unreliable.",
+        "lower": "Outlines are sharp, which real ones do not manage."
+      },
+      "field.group_mask"
+    ]
+  },
+  {
+    "section": "inspector.sensor_errors",
+    "items": [
+      "field.noise_std",
+      "field.noise_growth",
+      "field.fixed_error",
+      "field.step",
+      "field.dropout",
+      "field.delay",
+      "field.beam",
+      "field.sun_limit"
+    ]
+  },
+  {
+    "section": "help.place",
+    "items": [
+      "field.mount_position_m",
+      "field.point_along",
+      "field.turn",
+      "field.tilt",
+      "field.rotation_deg"
+    ]
+  }
+]

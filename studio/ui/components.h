@@ -306,6 +306,8 @@ struct RowHelp {
     std::string_view lit = {};
 };
 std::string WithRowHelp(const RowHelp& help, const std::function<void()>& rows);
+// A name above its control, with its question mark inside WithRowHelp().
+void LabelAbove(std::string_view label);
 
 // Three drag fields under the label; double-click a field to type an exact value.
 bool PropertyVec3(const char* id, std::string_view label, float* xyz, float speed = 0.01f, const char* fmt = "%.3f");

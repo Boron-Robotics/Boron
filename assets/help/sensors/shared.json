@@ -1,0 +1,114 @@
+[
+  {
+    "title": "field.kind",
+    "text": "Which sensor it is. Another kind reads other numbers, so a trained brain has to learn again."
+  },
+  {
+    "title": "field.mounted_on",
+    "text": "The object that carries the sensor. The sensor moves and turns with it, and never sees that object itself."
+  },
+  {
+    "title": "field.works_like",
+    "text": "Sets range, rate, view and errors at once, like a real sensor of that type. Custom means that you changed one of them. Perfect (Not Real) turns all errors off."
+  },
+  {
+    "title": "field.max_range",
+    "text": "How far it can see. The brain gets every distance divided by this number, so 1 means nothing in range.",
+    "higher": "Sees further, but near things differ less in the numbers.",
+    "lower": "Finer numbers for near things, but it notices obstacles later."
+  },
+  {
+    "title": "field.blind_zone",
+    "text": "Things closer than this are not seen, as with most real sensors. The brain then reads 1, the same as for nothing there.",
+    "higher": "Misses more of what is right in front of it.",
+    "lower": "Also sees things that almost touch it."
+  },
+  {
+    "title": "field.update_rate",
+    "text": "How many readings it takes per second. In between, the brain keeps the last one.",
+    "higher": "Newer readings, but training is slower.",
+    "lower": "Older readings, but training is faster."
+  },
+  {
+    "title": "field.noise_std",
+    "text": "How much readings jump around the true distance, new in every reading. About two thirds of them are off by less than this.",
+    "higher": "The brain learns to live with rough readings, but learns slower.",
+    "lower": "Cleaner readings, but the brain may be surprised by a real sensor."
+  },
+  {
+    "title": "field.noise_growth",
+    "text": "Extra noise for far things, in percent of the distance. 1 % adds 2 cm at 2 m.",
+    "higher": "Far things are measured much worse than near ones.",
+    "lower": "Far things are measured almost as well as near ones."
+  },
+  {
+    "title": "field.fixed_error",
+    "text": "How far all readings may be off in the same direction. The amount is picked for each episode and stays until the next one, like a sensor that is not calibrated.",
+    "higher": "The brain learns not to trust exact distances.",
+    "lower": "The brain may rely on exact distances."
+  },
+  {
+    "title": "field.step",
+    "text": "The smallest difference it can report. With 0.01 m, it says 1.23 or 1.24 m and nothing in between. 0 = no steps.",
+    "higher": "Coarser readings.",
+    "lower": "Finer readings."
+  },
+  {
+    "title": "field.dropout",
+    "text": "How often a reading is lost, from 0 to 1. 0.01 is one in a hundred. A lost one looks as if nothing were there.",
+    "higher": "The brain learns not to panic when a reading is missing.",
+    "lower": "The brain may react badly when a real sensor misses something."
+  },
+  {
+    "title": "field.delay",
+    "text": "How long a reading takes to reach the brain. It differs by up to 30 % between episodes.",
+    "higher": "The brain decides with older readings, which is harder at high speed.",
+    "lower": "The brain sees what is there right now."
+  },
+  {
+    "title": "field.beam",
+    "text": "How wide each ray is. A wide one reports the nearest thing inside it. 0 = as thin as a line.",
+    "higher": "Notices thin things more easily, but edges get blurry.",
+    "lower": "Sharper, but thin poles can slip between two rays."
+  },
+  {
+    "title": "field.sun_limit",
+    "text": "How much sunlight it can stand, in klux. In more light it sees less far: at twice the limit, half as far. A bright day is about 100 klux. 0 = sunlight does nothing.",
+    "higher": "Works better outdoors.",
+    "lower": "Loses range sooner in the sun."
+  },
+  {
+    "title": "field.rays",
+    "text": "How many directions it measures, spread evenly over its Field of View.",
+    "higher": "Misses less, but the network and training get slower.",
+    "lower": "Faster, but small things can slip through between the rays."
+  },
+  {
+    "title": "field.group_mask",
+    "text": "What it can see. 0 is the terrain, 1 are the objects, 2 is the robot itself. What is switched off is invisible to it, and hides nothing."
+  },
+  {
+    "title": "field.mount_position_m",
+    "text": "Where the sensor sits, in metres from the middle of the object it is on: ahead, left, up. You can also drag its icon in the 3D view."
+  },
+  {
+    "title": "field.point_along",
+    "text": "Which way the sensor looks, seen from the robot. Pick a usual direction here, or set any other one with Turn and Tilt."
+  },
+  {
+    "title": "field.turn",
+    "text": "How far it looks to the side, in degrees. Seen from the robot.",
+    "higher": "More to the left.",
+    "lower": "More to the right."
+  },
+  {
+    "title": "field.tilt",
+    "text": "How far it looks up or down, in degrees. Seen from the robot.",
+    "higher": "More up.",
+    "lower": "More down."
+  },
+  {
+    "title": "field.rotation_deg",
+    "text": "The same direction as stored in the project: angles around the three axes of the object it is on."
+  }
+]

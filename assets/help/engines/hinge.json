@@ -1,0 +1,90 @@
+[
+  {
+    "section": "help.overview",
+    "items": [
+      {
+        "title": "help.does",
+        "text": "Turns the object it is on around its axis. With limits it is a joint or a flap, without limits a wheel."
+      },
+      {
+        "title": "help.sends",
+        "text": "One number from -1 to 1. With Brain Sets on Power, 1 is its full torque and -1 the full torque the other way. With Angle, it is a place between its limits, and 0 is as built."
+      },
+      {
+        "title": "help.gives",
+        "text": "Three numbers, if you connect them in the NN Blueprint: its angle in rad (0 = as built), its speed in rad/s, and the torque it gives now, from -1 to 1. A wheel's angle starts over after each turn."
+      },
+      {
+        "title": "help.when",
+        "text": "For legs, arms, steering, flaps and wheels. Set both angles to the same value to make it a wheel."
+      },
+      {
+        "title": "help.limits",
+        "text": "It needs an object to turn and another one to hold on to. A joint that is too weak hangs down, one that is too strong shakes. Heavy or long arms need much more torque."
+      },
+      {
+        "title": "help.real",
+        "text": "Servos in legs and arms, and geared motors in wheels."
+      }
+    ]
+  },
+  {
+    "section": "help.options",
+    "items": [
+      "field.kind",
+      {
+        "title": "field.moves",
+        "text": "The object that turns, with everything below it in the Hierarchy. The hinge connects it to the object above."
+      },
+      {
+        "title": "field.max_torque",
+        "text": "How strongly it can turn, in Nm. 1 Nm holds about 100 g at the end of a 1 m arm.",
+        "higher": "Lifts more and moves faster, but can shake or tip the robot over.",
+        "lower": "Gentler, but it may not lift its own arm."
+      },
+      "field.follows",
+      "field.follow_share",
+      {
+        "title": "field.brain_sets",
+        "text": "Power: the brain decides how strongly it turns. Angle: the brain decides where it goes, and the motor holds it there, like a servo. Angle is often easier to learn for legs and arms."
+      },
+      "field.min_power",
+      "field.max_power",
+      {
+        "title": "field.max_speed",
+        "text": "How fast a wheel can turn by its motor, in rpm. 0 = no limit. Only for wheels.",
+        "higher": "The robot can drive faster.",
+        "lower": "Slower and easier to control."
+      },
+      "field.response_lag",
+      {
+        "title": "field.lowest_angle",
+        "text": "How far it can turn one way, in degrees from how it was built. The same as Highest Angle = no limits, a wheel.",
+        "higher": "Less room to move this way.",
+        "lower": "More room to move this way."
+      },
+      {
+        "title": "field.highest_angle",
+        "text": "How far it can turn the other way, in degrees from how it was built.",
+        "higher": "More room to move this way.",
+        "lower": "Less room to move this way."
+      },
+      "field.damping",
+      "field.friction",
+      {
+        "title": "field.try_it",
+        "text": "Turns it in the 3D view, to see which way it goes and whether anything is in the way. The project does not change."
+      }
+    ]
+  },
+  {
+    "section": "help.place",
+    "items": [
+      "field.mount_position_m",
+      "field.point_along",
+      "field.turn",
+      "field.tilt",
+      "field.axis"
+    ]
+  }
+]

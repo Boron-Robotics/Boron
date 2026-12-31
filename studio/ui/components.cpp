@@ -1496,7 +1496,7 @@ void PropertyValue(
 
 bool PropertyVec3(const char* id, std::string_view label, float* xyz, float speed, const char* fmt) {
     ImGui::PushID(id);
-    Text(TextVariant::Label, TextTone::Secondary, label);
+    LabelAbove(label);
     ImFont* mono = ResolveFont(TextVariant::MonoValue);
     if (mono) ImGui::PushFont(mono);
     ImGui::SetNextItemWidth(-1.0f);

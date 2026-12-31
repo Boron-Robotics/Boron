@@ -1,0 +1,73 @@
+[
+  {
+    "section": "help.overview",
+    "items": [
+      {
+        "title": "help.does",
+        "text": "Sends out thin rays side by side in one flat plane and measures how far each one gets. Like looking around at one height."
+      },
+      {
+        "title": "help.gives",
+        "text": "One number per ray, from right to left: distance divided by Max Range. With a Max Range of 12 m, 0.25 is a wall 3 m away and 1 is nothing in range. 16 rays give 16 numbers."
+      },
+      {
+        "title": "help.when",
+        "text": "To avoid walls, trees and poles, on robots that drive or fly at one height. The best first choice for most robots."
+      },
+      {
+        "title": "help.limits",
+        "text": "It only sees what is exactly at its height. Low steps, holes and hanging things stay invisible unless you tilt it or add a second one. It cannot see through glass reliably."
+      },
+      {
+        "title": "help.real",
+        "text": "Flat 2D LiDARs, the small round ones that spin on robot vacuum cleaners."
+      }
+    ]
+  },
+  {
+    "section": "help.options",
+    "items": [
+      "field.kind",
+      "field.mounted_on",
+      "field.works_like",
+      "field.max_range",
+      "field.blind_zone",
+      "field.update_rate",
+      "field.rays",
+      {
+        "title": "field.field_of_view",
+        "text": "The angle that all rays cover together. 360 looks all around, 120 mostly ahead.",
+        "higher": "Sees more to the sides, but the rays are further apart.",
+        "lower": "Rays are closer together, but it is blind to the sides."
+      },
+      {
+        "title": "field.spins",
+        "text": "Measures its rays one after another while it turns, as real ones do. While the robot moves, a scan is then a bit skewed. Off = all rays at the same moment."
+      },
+      "field.group_mask"
+    ]
+  },
+  {
+    "section": "inspector.sensor_errors",
+    "items": [
+      "field.noise_std",
+      "field.noise_growth",
+      "field.fixed_error",
+      "field.step",
+      "field.dropout",
+      "field.delay",
+      "field.beam",
+      "field.sun_limit"
+    ]
+  },
+  {
+    "section": "help.place",
+    "items": [
+      "field.mount_position_m",
+      "field.point_along",
+      "field.turn",
+      "field.tilt",
+      "field.rotation_deg"
+    ]
+  }
+]

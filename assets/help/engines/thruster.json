@@ -1,0 +1,67 @@
+[
+  {
+    "section": "help.overview",
+    "items": [
+      {
+        "title": "help.does",
+        "text": "Pushes the object it is on along its axis. The air you see goes the other way."
+      },
+      {
+        "title": "help.sends",
+        "text": "One number from -1 to 1, which stays between Min Power and Max Power. 0.5 is half of its Max Force, and 0 is off."
+      },
+      {
+        "title": "help.gives",
+        "text": "One number, if you connect it in the NN Blueprint: the force it gives now, from -1 to 1. It has no position or speed."
+      },
+      {
+        "title": "help.when",
+        "text": "For anything that flies, hovers or swims: drones, planes, rockets and boats."
+      },
+      {
+        "title": "help.limits",
+        "text": "Placed off the middle, it also turns the robot. That is useful for steering, but makes it hard to balance. To hover, all thrusters together have to push about 10 N per kg."
+      },
+      {
+        "title": "help.real",
+        "text": "Propellers with a motor, ducted fans and rocket engines."
+      }
+    ]
+  },
+  {
+    "section": "help.options",
+    "items": [
+      "field.kind",
+      {
+        "title": "field.pushes",
+        "text": "The object it pushes. The rest of the robot is moved along with it."
+      },
+      {
+        "title": "field.max_force",
+        "text": "How strongly it can push, in N. About 10 N lift 1 kg.",
+        "higher": "Climbs and speeds up faster, but is harder to control.",
+        "lower": "Gentler, but the robot may be too heavy to take off."
+      },
+      "field.follows",
+      "field.follow_share",
+      {
+        "title": "field.min_power",
+        "text": "The lowest power the brain may give, in percent of its Max Force. New ones start at 0, because most propellers cannot push backward.",
+        "higher": "Always pushes at least a little.",
+        "lower": "Below 0 it can also push backward."
+      },
+      "field.max_power",
+      "field.response_lag"
+    ]
+  },
+  {
+    "section": "help.place",
+    "items": [
+      "field.mount_position_m",
+      "field.point_along",
+      "field.turn",
+      "field.tilt",
+      "field.axis"
+    ]
+  }
+]

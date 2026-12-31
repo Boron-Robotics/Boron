@@ -1,0 +1,79 @@
+[
+  {
+    "section": "help.overview",
+    "items": [
+      {
+        "title": "help.does",
+        "text": "Follows one thing that you choose and tells in which direction and how far away it is. It ignores everything else."
+      },
+      {
+        "title": "help.gives",
+        "text": "Four numbers. The first three are the direction: ahead, left and up, each from -1 to 1. The fourth is the distance divided by Max Range. 1, 0, 0, 0.5 is straight ahead at half of Max Range. 0, 0, 0, 1 means that it is not seen."
+      },
+      {
+        "title": "help.when",
+        "text": "When the robot has to reach, catch, carry or follow something: a ball, a box or a zone."
+      },
+      {
+        "title": "help.limits",
+        "text": "It does not avoid anything, so add a Ray Fan or Depth Grid for obstacles. On a real robot something has to recognize the target, for example a camera and a printed marker on it."
+      },
+      {
+        "title": "help.real",
+        "text": "A camera that finds printed markers, or a motion capture system with cameras around the room."
+      }
+    ]
+  },
+  {
+    "section": "help.options",
+    "items": [
+      "field.kind",
+      {
+        "title": "field.follows",
+        "text": "The object or zone it looks for. Next Object is always the nearest one that is not at its goal yet, for robots that sort or collect several."
+      },
+      "field.mounted_on",
+      "field.works_like",
+      "field.max_range",
+      "field.blind_zone",
+      "field.update_rate",
+      {
+        "title": "field.field_of_view",
+        "text": "The target is only seen inside this angle. 360 sees it all around.",
+        "higher": "Finds the target more easily.",
+        "lower": "The robot has to look towards the target."
+      },
+      {
+        "title": "field.can_be_blocked",
+        "text": "On: something in between hides the target, as for a real camera. Off: it always knows where the target is, even behind a wall."
+      },
+      {
+        "title": "field.direction_noise",
+        "text": "How much the direction jumps around the true one, in degrees.",
+        "higher": "The brain learns to live with a rough direction.",
+        "lower": "The brain may rely on an exact direction."
+      }
+    ]
+  },
+  {
+    "section": "inspector.sensor_errors",
+    "items": [
+      "field.noise_std",
+      "field.noise_growth",
+      "field.fixed_error",
+      "field.step",
+      "field.dropout",
+      "field.delay"
+    ]
+  },
+  {
+    "section": "help.place",
+    "items": [
+      "field.mount_position_m",
+      "field.point_along",
+      "field.turn",
+      "field.tilt",
+      "field.rotation_deg"
+    ]
+  }
+]

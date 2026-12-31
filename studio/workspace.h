@@ -18,6 +18,7 @@
 #include "studio/panels/content_browser.h"
 #include "studio/panels/device_panel.h"
 #include "studio/panels/model_panel.h"
+#include "studio/panels/component_help.h"
 #include "studio/panels/settings_help.h"
 #include "studio/panels/watch_view.h"
 #include "studio/preview.h"
@@ -76,6 +77,7 @@ public:
     DevicePanel& Device() noexcept { return device_; }
     void ShowSettings() noexcept { right_tab_ = 1; }
     SettingsHelp& Help() noexcept { return help_; }
+    ComponentHelp& HelpOfComponents() noexcept { return component_help_; }
 
     // Keeps the camera, selection, collapsed rows and tabs for the next time this project is opened. Also
     // happens on every save.
@@ -151,6 +153,7 @@ private:
     WatchView watch_;
     DevicePanel device_;
     SettingsHelp help_;
+    ComponentHelp component_help_;
     float hud_width_ = 400;
     float readout_width_ = 200;
     float hierarchy_width_;

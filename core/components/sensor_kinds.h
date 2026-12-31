@@ -16,7 +16,7 @@
 // instead of checking for a kind by name. How a sensor looks and what its Inspector shows is in studio/components/sensors/.
 //
 // To add one: its kind at the end of SensorKind, a file here and one there, and a line in each of the two lists
-// (sensor_kinds.cpp and sensor_looks.cpp). A test tells what is missing.
+// (sensor_kinds.cpp and sensor_looks.cpp), and what the help says about it in assets/help/sensors/. A test tells what is missing.
 namespace boron::core {
 
 struct SensorReading {

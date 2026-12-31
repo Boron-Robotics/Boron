@@ -1,0 +1,85 @@
+[
+  {
+    "section": "help.overview",
+    "items": [
+      {
+        "title": "help.does",
+        "text": "Feels how its own movement changes, together with gravity. Like the feeling in your stomach in an elevator. It sees nothing around it."
+      },
+      {
+        "title": "help.gives",
+        "text": "Three numbers in m/s2: ahead, left and up, seen from the sensor. Standing level gives 0, 0, 9.81. Falling freely gives 0, 0, 0. Speeding up ahead makes the first number grow."
+      },
+      {
+        "title": "help.when",
+        "text": "To notice bumps, hits, landings and leaning, and to keep balance. Almost every real robot has one."
+      },
+      {
+        "title": "help.limits",
+        "text": "It does not know where the robot is or how fast it moves. While the robot moves, it cannot tell leaning from speeding up."
+      },
+      {
+        "title": "help.real",
+        "text": "The chip that turns the picture on your phone. On robots it is part of an IMU."
+      }
+    ]
+  },
+  {
+    "section": "help.options",
+    "items": [
+      {
+        "title": "field.kind",
+        "text": "Which sensor it is. Another kind reads other numbers, so a trained brain has to learn again."
+      },
+      "field.mounted_on",
+      "field.works_like",
+      {
+        "title": "field.measures_up_to",
+        "text": "The strongest push it can report, in g. 1 g is the pull of the Earth. Anything stronger is reported as this much.",
+        "higher": "Hard hits are still told apart.",
+        "lower": "Hard hits all look the same."
+      },
+      "field.update_rate"
+    ]
+  },
+  {
+    "section": "inspector.sensor_errors",
+    "items": [
+      {
+        "title": "field.noise_std",
+        "text": "How much readings jump around the true value, new in every reading. In m/s2.",
+        "higher": "The brain learns to live with rough readings, but learns slower.",
+        "lower": "Cleaner readings, but the brain may be surprised by a real sensor."
+      },
+      {
+        "title": "field.fixed_error",
+        "text": "How far all readings of an axis may be off in the same direction, in m/s2. Picked for each episode, like a sensor that is not calibrated.",
+        "higher": "The brain learns not to trust exact values.",
+        "lower": "The brain may rely on exact values."
+      },
+      {
+        "title": "field.step",
+        "text": "The smallest difference it can report, in m/s2. 0 = no steps.",
+        "higher": "Coarser readings.",
+        "lower": "Finer readings."
+      },
+      {
+        "title": "field.dropout",
+        "text": "How often a reading is lost, from 0 to 1. The brain then keeps the last one.",
+        "higher": "The brain learns to live with old readings.",
+        "lower": "The brain may react badly when a real sensor misses something."
+      },
+      "field.delay"
+    ]
+  },
+  {
+    "section": "help.place",
+    "items": [
+      "field.mount_position_m",
+      "field.point_along",
+      "field.turn",
+      "field.tilt",
+      "field.rotation_deg"
+    ]
+  }
+]

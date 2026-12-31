@@ -230,7 +230,8 @@ No source gave a number for these. If you find or measure one, use it and move i
 4. **Put the values** into `kPresets` of the sensor's file, with the real sensor in a comment. Names in the app stay general, never a brand.
 5. **Errors stay off by default** in `SensorErrors`, so that old projects read exactly as before.
 6. **Add a line to the data sheet test** in [`tests/test_sensing.cpp`](../tests/test_sensing.cpp). It measures a wall 300 times and checks that the error is neither larger than promised nor much smaller.
-7. **Update this file** in the same commit.
+7. **Explain it** in its file in [`assets/help/sensors/`](../assets/help/sensors/), which the question marks in the Inspector show.
+8. **Update this file** in the same commit.
 
 What all sensors share is in [`core/sensing.cpp`](../core/sensing.cpp). How to add a new kind is in [`ai/ARCHITECTURE.md`](../ai/ARCHITECTURE.md).
 

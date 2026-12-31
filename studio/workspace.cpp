@@ -189,6 +189,7 @@ void StudioWorkspace::Render(SDL_Window* window, std::string_view gpu_driver) {
     editor_.toast.Render(ImGui::GetIO().DeltaTime);
     ImGui::End();
     if (help_.IsOpen()) help_.Render(editor_.project, device_.Rows(editor_));
+    component_help_.Render(editor_.project, editor_.selected);
 
     if (was_dirty_ && !editor_.Dirty()) RememberView();
     was_dirty_ = editor_.Dirty();
@@ -286,6 +287,7 @@ void StudioWorkspace::RenderMenus(SDL_Window* window) {
     });
     menu(Word("menu.help"), [&] {
         if (MenuItem(Word("view.settings_help"))) help_.Open();
+        if (MenuItem(Word("view.component_help"))) component_help_.Open(editor_.project, editor_.selected);
         if (MenuItem(Word("about.title"))) about_open_ = true;
     });
     ImGui::Dummy(ImVec2(1, 1));
@@ -507,7 +509,7 @@ void StudioWorkspace::RenderInspector() {
         FilterPills("##tabs", std::array<std::string_view, 2>{details, Word("inspector.project_settings")}, &right_tab_, {.max_length = 26, .keep_end = end});
         if (right_tab_ != 0) help_.Marks([&] { RenderSettingsPanel(editor_, device_); });
         else if (editor_.graph_focus) RenderNodeDetails(editor_);
-        else RenderDetailsPanel(editor_, &viewport_.Models());
+        else component_help_.Marks(editor_.project, editor_.Selection().size() > 1 ? "" : editor_.selected, [&] { RenderDetailsPanel(editor_, &viewport_.Models()); });
     });
 }
 

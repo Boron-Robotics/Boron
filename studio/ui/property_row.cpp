@@ -65,6 +65,16 @@ float PropertyRow(std::string_view label, const RowNeeds& needs) {
     return beside ? total - start : total;
 }
 
+void LabelAbove(std::string_view label) {
+    const float mark = HelpMarkWidth(label);
+    ShortText(TextVariant::Label, TextTone::Secondary, label, std::max(1.0f, ImGui::GetContentRegionAvail().x - mark));
+    if (mark == 0) return;
+    const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax(), next = ImGui::GetCursorScreenPos();
+    ImGui::SameLine(0, 0);
+    HelpMark(label, ImVec2(b.x, a.y), b.y - a.y);
+    ImGui::SetCursorScreenPos(next);
+}
+
 std::string WithRowHelp(const RowHelp& help, const std::function<void()>& rows) {
     g_row_help = &help;
     g_row_help_clicked.clear();

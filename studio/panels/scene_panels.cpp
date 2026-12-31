@@ -178,7 +178,7 @@ bool PointingRows(Editor& ed, const std::string& id, const std::function<bool()>
     bool c = false;
     Gap(4);
     Text(TextVariant::Control, TextTone::Primary, Word("mount.from_robot"));
-    Text(TextVariant::Label, TextTone::Secondary, Word("field.point_along"));
+    LabelAbove(Word("field.point_along"));
     const std::array kNames = {Word("mount.forward"), Word("mount.left"), Word("mount.up"), Word("mount.back"), Word("mount.right"), Word("mount.down")};
     const auto now = core::DirectionOf(p, id);
     if (const int to = ButtonGrid("along", kNames, 3, now ? static_cast<int>(*now) : -1); to >= 0) {
@@ -294,7 +294,7 @@ bool SensorDetails(Editor& ed, core::SensorMount& s, std::string* new_parent, Mo
         }
         if (!core::SpecOf(s.kind).follows && !core::SpecOf(s.kind).feels) {
             Gap(2);
-            Text(TextVariant::Label, TextTone::Secondary, Word("field.group_mask"));
+            LabelAbove(Word("field.group_mask"));
             c |= GeomGroupMaskRow("mask", &s.geomgroup_mask);
             Text(TextVariant::Label, TextTone::Disabled, Word("inspector.group_mask"));
         }

@@ -1,0 +1,86 @@
+[
+  {
+    "section": "help.overview",
+    "items": [
+      {
+        "title": "help.does",
+        "text": "Sends out radio waves side by side in one flat plane. For each direction it measures the distance and how fast the thing there comes closer."
+      },
+      {
+        "title": "help.gives",
+        "text": "Two numbers per ray, from right to left: distance divided by Max Range, then the closing speed in m/s. 0.5 and 2 mean half of Max Range away and coming closer at 2 m/s. Below 0 it moves away. 8 rays give 16 numbers."
+      },
+      {
+        "title": "help.when",
+        "text": "When speed matters: moving obstacles, fast flight, or braking in time. It does not mind sunlight or darkness."
+      },
+      {
+        "title": "help.limits",
+        "text": "Coarse: it sees that something is there, but not its exact shape. It sometimes reports things that are not there. Movement across its view does not show as speed, only movement towards or away."
+      },
+      {
+        "title": "help.real",
+        "text": "Small millimetre-wave radar boards, and the radar in cars that keeps a distance."
+      }
+    ]
+  },
+  {
+    "section": "help.options",
+    "items": [
+      "field.kind",
+      "field.mounted_on",
+      "field.works_like",
+      "field.max_range",
+      "field.blind_zone",
+      "field.update_rate",
+      "field.rays",
+      {
+        "title": "field.field_of_view",
+        "text": "The angle that all rays cover together.",
+        "higher": "Sees more to the sides, but the rays are further apart.",
+        "lower": "Rays are closer together, but it is blind to the sides."
+      },
+      {
+        "title": "field.speed_limit",
+        "text": "The fastest speed it can tell. Anything faster starts over at the other end: with a limit of 5, 6 m/s closer reads as 4 m/s away. 0 = no limit.",
+        "higher": "Fast things are read correctly.",
+        "lower": "Fast things are more often read wrong."
+      },
+      {
+        "title": "field.speed_noise",
+        "text": "How much the speed jumps around the true one, new in every reading.",
+        "higher": "The brain learns not to trust small speeds.",
+        "lower": "Cleaner speeds, but a real radar may surprise the brain."
+      },
+      {
+        "title": "field.ghosts",
+        "text": "How often a ray reports something that is not there, from 0 to 1. Real radars do this when their waves bounce around.",
+        "higher": "The brain learns to wait for a second look.",
+        "lower": "The brain believes every reading."
+      },
+      "field.group_mask"
+    ]
+  },
+  {
+    "section": "inspector.sensor_errors",
+    "items": [
+      "field.noise_std",
+      "field.noise_growth",
+      "field.fixed_error",
+      "field.step",
+      "field.dropout",
+      "field.delay",
+      "field.beam"
+    ]
+  },
+  {
+    "section": "help.place",
+    "items": [
+      "field.mount_position_m",
+      "field.point_along",
+      "field.turn",
+      "field.tilt",
+      "field.rotation_deg"
+    ]
+  }
+]

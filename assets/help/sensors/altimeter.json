@@ -1,0 +1,62 @@
+[
+  {
+    "section": "help.overview",
+    "items": [
+      {
+        "title": "help.does",
+        "text": "Measures one distance with a single ray. A new one looks straight down, so it tells how high the robot is above whatever is below it."
+      },
+      {
+        "title": "help.gives",
+        "text": "One number: distance divided by Max Range. With a Max Range of 12 m, 0.5 is 6 m above the ground and 1 is nothing in range."
+      },
+      {
+        "title": "help.when",
+        "text": "To hold a height, to land softly, or to notice an edge. Pointed ahead, it is a simple distance sensor."
+      },
+      {
+        "title": "help.limits",
+        "text": "It measures along its ray. When the robot leans, the ray is slanted and the number gets larger, although the height is the same. A table below counts as ground."
+      },
+      {
+        "title": "help.real",
+        "text": "Small laser distance sensors, as used on drones for landing."
+      }
+    ]
+  },
+  {
+    "section": "help.options",
+    "items": [
+      "field.kind",
+      "field.mounted_on",
+      "field.works_like",
+      "field.max_range",
+      "field.blind_zone",
+      "field.update_rate",
+      "field.group_mask"
+    ]
+  },
+  {
+    "section": "inspector.sensor_errors",
+    "items": [
+      "field.noise_std",
+      "field.noise_growth",
+      "field.fixed_error",
+      "field.step",
+      "field.dropout",
+      "field.delay",
+      "field.beam",
+      "field.sun_limit"
+    ]
+  },
+  {
+    "section": "help.place",
+    "items": [
+      "field.mount_position_m",
+      "field.point_along",
+      "field.turn",
+      "field.tilt",
+      "field.rotation_deg"
+    ]
+  }
+]

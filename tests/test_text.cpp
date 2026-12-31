@@ -69,6 +69,18 @@ TEST_CASE("Every text is used, and every use has a text and its values") {
     for (const auto& [key, text] : AllTexts()) groups.insert(key.substr(0, key.find('.')));
     size_t calls = 0;
     static const std::regex kKey(R"re("([a-z0-9_]+(?:\.[a-z0-9_]+)+)")re"), kValue(R"re(\{\s*"([a-z_]+)"\s*,)re");
+    // The titles in the help are keys too.
+    for (const auto& entry : fs::recursive_directory_iterator(fs::path(BORON_SOURCE) / "assets/help")) {
+        if (entry.path().extension() != ".json") continue;
+        std::string help, err;
+        REQUIRE(ReadFile(entry.path(), help, err));
+        static const std::regex kTitle(R"re("([a-z_]+\.[a-z0-9_]+)")re");
+        for (std::sregex_iterator it(help.begin(), help.end(), kTitle), end; it != end; ++it) {
+            CAPTURE((*it)[1].str());
+            CHECK(AllTexts().contains((*it)[1]));
+            used.insert((*it)[1]);
+        }
+    }
     for (const char* folder : {"agent", "core", "mcp", "starter_templates", "studio"}) {
         for (const auto& entry : fs::recursive_directory_iterator(fs::path(BORON_SOURCE) / folder)) {
             const auto name = entry.path().filename().string();

@@ -216,7 +216,7 @@ A kind of sensor, engine, trigger or shape is described once in `core/components
 To add a sensor or an engine:
 1. Add its kind at the **end** of `SensorKind` or `EngineKind` in `core/scene_data.h`.
 2. Add a file in `core/components/sensors/` (or `engines/`) and one in `studio/components/sensors/` (or `engines/`).
-3. Add a line for each to the lists in `sensor_kinds.cpp` and `sensor_looks.cpp` (or `engine_...`), and to `CMakeLists.txt`.
+3. Add a line for each to the lists in `sensor_kinds.cpp` and `sensor_looks.cpp` (or `engine_...`), and to `CMakeLists.txt`. Explain it in `assets/help/sensors/` (or `engines/`), in a file named like its text in `kind.` of `en.json`.
 4. Add its texts to `assets/text/en.json` and its icon to `assets/icons/`.
 
 `tests/test_component_kinds.cpp` says what is missing. The Content Browser, the menus, saving, the blueprint, training and export then know it. A sensor that measures in a new way may also need code in `core/sensing.cpp`, and an engine with a new kind of joint in `core/scene_compiler.cpp`. Never change `saved`, or what `shape` and `write` give the network: old projects and trained brains depend on them.

@@ -9,7 +9,7 @@
 // instead of checking for a kind by name. How an engine looks and what its Inspector says is in studio/components/engines/.
 //
 // To add one: its kind at the end of EngineKind, a file here and one there, and a line in each of the two lists
-// (engine_kinds.cpp and engine_looks.cpp). A test tells what is missing.
+// (engine_kinds.cpp and engine_looks.cpp), and what the help says about it in assets/help/engines/. A test tells what is missing.
 namespace boron::core {
 
 struct EngineSpec {

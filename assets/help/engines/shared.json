@@ -1,0 +1,70 @@
+[
+  {
+    "title": "field.kind",
+    "text": "Which engine it is. Another kind moves the robot in another way, so a trained brain has to learn again."
+  },
+  {
+    "title": "field.follows",
+    "text": "Another engine that this one copies, for example the wheel on the other side. The brain then controls both with one number."
+  },
+  {
+    "title": "field.follow_share",
+    "text": "How much of the other engine's command it takes. 100 % does the same, -100 % the opposite, 50 % half of it.",
+    "higher": "Follows more strongly.",
+    "lower": "Follows less, and below 0 the other way."
+  },
+  {
+    "title": "field.min_power",
+    "text": "The lowest power the brain may give, in percent of its strongest. Below 0 it works the other way.",
+    "higher": "Always gives at least some power.",
+    "lower": "Can go further the other way."
+  },
+  {
+    "title": "field.max_power",
+    "text": "The highest power the brain may give, in percent of its strongest.",
+    "higher": "Stronger and faster, but harder to control.",
+    "lower": "Gentler, and safer for a first test on a real robot."
+  },
+  {
+    "title": "field.response_lag",
+    "text": "How long it takes to react, in seconds. After this time it has made about two thirds of the change.",
+    "higher": "Slow like a large propeller or a cheap motor. The brain has to plan ahead.",
+    "lower": "Reacts almost at once, which real motors do not manage."
+  },
+  {
+    "title": "field.damping",
+    "text": "Resistance that grows with speed, like moving through oil.",
+    "higher": "Calmer movement and less swinging, but slower.",
+    "lower": "Faster, but it can swing and shake."
+  },
+  {
+    "title": "field.friction",
+    "text": "Force that always has to be overcome before it moves, as in gears. More than its strongest force and it never moves.",
+    "higher": "Stays where it is without power, but moves less easily.",
+    "lower": "Moves easily, also by itself when it is off."
+  },
+  {
+    "title": "field.mount_position_m",
+    "text": "Where the engine sits, in metres from the middle of the object it is on: ahead, left, up. You can also drag its icon in the 3D view."
+  },
+  {
+    "title": "field.point_along",
+    "text": "Which way its axis points, seen from the robot. Pick a usual direction here, or set any other one with Turn and Tilt."
+  },
+  {
+    "title": "field.turn",
+    "text": "How far its axis points to the side, in degrees. Seen from the robot.",
+    "higher": "More to the left.",
+    "lower": "More to the right."
+  },
+  {
+    "title": "field.tilt",
+    "text": "How far its axis points up or down, in degrees. Seen from the robot.",
+    "higher": "More up.",
+    "lower": "More down."
+  },
+  {
+    "title": "field.axis",
+    "text": "The same direction as stored in the project: ahead, left and up, seen from the object it is on."
+  }
+]

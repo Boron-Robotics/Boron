@@ -92,6 +92,7 @@
   },
   "view": {
     "settings_help": "Settings Help",
+    "component_help": "Sensors and Engines Help",
     "content": "Content Browser",
     "scene": "3D Viewport",
     "blueprint": "NN Blueprint"
@@ -1082,7 +1083,17 @@
     "higher": "Higher:",
     "lower": "Lower:",
     "search": "Search settings...",
-    "nothing": "Nothing matches."
+    "nothing": "Nothing matches.",
+    "about": "About",
+    "overview": "Overview",
+    "options": "Options",
+    "place": "Place and Direction",
+    "does": "What It Does",
+    "sends": "What the Brain Sends It",
+    "gives": "What the Brain Gets",
+    "when": "When to Use It",
+    "limits": "Good to Know",
+    "real": "Real Ones"
   },
   "device": {
     "cores_threads": "{cores} cores, {threads} threads",

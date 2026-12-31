@@ -1,0 +1,84 @@
+[
+  {
+    "section": "help.overview",
+    "items": [
+      {
+        "title": "help.does",
+        "text": "Slides the object it is on along its axis, out and back."
+      },
+      {
+        "title": "help.sends",
+        "text": "One number from -1 to 1. With Brain Sets on Power, 1 is its full force and -1 the full force the other way. With Position, it is a place between its limits, and 0 is as built."
+      },
+      {
+        "title": "help.gives",
+        "text": "Three numbers, if you connect them in the NN Blueprint: its position in m (0 = as built), its speed in m/s, and the force it gives now, from -1 to 1."
+      },
+      {
+        "title": "help.when",
+        "text": "For lifts, grippers, legs that get longer and anything that slides on a rail."
+      },
+      {
+        "title": "help.limits",
+        "text": "It needs an object to slide and another one to hold on to. It has to carry the weight of what it lifts: about 10 N per kg."
+      },
+      {
+        "title": "help.real",
+        "text": "Linear actuators, hydraulic cylinders and sliding rails with a motor."
+      }
+    ]
+  },
+  {
+    "section": "help.options",
+    "items": [
+      "field.kind",
+      {
+        "title": "field.moves",
+        "text": "The object that slides, with everything below it in the Hierarchy. The piston connects it to the object above."
+      },
+      {
+        "title": "field.max_force",
+        "text": "How strongly it can push, in N. About 10 N hold up 1 kg.",
+        "higher": "Lifts more and moves faster, but can throw things around.",
+        "lower": "Gentler, but it may not lift its load."
+      },
+      "field.follows",
+      "field.follow_share",
+      {
+        "title": "field.brain_sets",
+        "text": "Power: the brain decides how strongly it pushes. Position: the brain decides where it goes, and the motor holds it there. Position is often easier to learn."
+      },
+      "field.min_power",
+      "field.max_power",
+      "field.response_lag",
+      {
+        "title": "field.shortest",
+        "text": "How far it can slide in, in metres from how it was built. The same as Longest = no limits.",
+        "higher": "Less room to move this way.",
+        "lower": "More room to move this way."
+      },
+      {
+        "title": "field.longest",
+        "text": "How far it can slide out, in metres from how it was built.",
+        "higher": "More room to move this way.",
+        "lower": "Less room to move this way."
+      },
+      "field.damping",
+      "field.friction",
+      {
+        "title": "field.try_it",
+        "text": "Slides it in the 3D view, to see which way it goes and whether anything is in the way. The project does not change."
+      }
+    ]
+  },
+  {
+    "section": "help.place",
+    "items": [
+      "field.mount_position_m",
+      "field.point_along",
+      "field.turn",
+      "field.tilt",
+      "field.axis"
+    ]
+  }
+]

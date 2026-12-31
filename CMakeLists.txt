@@ -182,30 +182,42 @@ endforeach()
 string(APPEND icon_data "};\n")
 file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/icon_data.h CONTENT "${icon_data}" @ONLY)
 
-# The texts of the Settings Help window, built in the same way.
-set(BORON_HELP ${CMAKE_CURRENT_SOURCE_DIR}/assets/help/settings.json)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${BORON_HELP})
-file(READ ${BORON_HELP} help_json)
-file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/settings_help_data.h
-    CONTENT "#pragma once\ninline constexpr char kSettingsHelpJson[] = R\"json(${help_json})json\";\n" @ONLY)
-
-# Files that belong to boron_core, built in the same way. In pieces, because some compilers limit how long one text may be.
-function(boron_embed header name file)
+# A file as C++ text. In pieces, because some compilers limit how long one text may be.
+function(boron_text out_text file)
     set(text "")
     if(file)
         set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${file})
         file(READ ${file} text)
     endif()
     string(LENGTH "${text}" left)
-    set(out "#pragma once\ninline constexpr char ${name}[] = \"\"")
+    set(out "\"\"")
     set(at 0)
     while(at LESS left)
         string(SUBSTRING "${text}" ${at} 8000 piece)
         string(APPEND out "\nR\"text(${piece})text\"")
         math(EXPR at "${at} + 8000")
     endwhile()
-    file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/${header} CONTENT "${out};\n" @ONLY)
+    set(${out_text} "${out}" PARENT_SCOPE)
 endfunction()
+
+# Files that are built in in the same way.
+function(boron_embed header name file)
+    boron_text(text "${file}")
+    file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/${header} CONTENT "#pragma once\ninline constexpr char ${name}[] = ${text};\n" @ONLY)
+endfunction()
+
+# What the help windows say: about settings, and about each kind of engine and sensor.
+boron_embed(settings_help_data.h kSettingsHelp ${CMAKE_CURRENT_SOURCE_DIR}/assets/help/settings.json)
+set(help_data "#pragma once\n#include <string_view>\nstruct ComponentHelpFile { std::string_view folder, name, text; };\ninline constexpr ComponentHelpFile kComponentHelp[] = {\n")
+foreach(folder engines sensors)
+    file(GLOB help_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/assets/help/${folder}/*.json)
+    foreach(help_file ${help_files})
+        get_filename_component(help_name ${help_file} NAME_WE)
+        boron_text(help_text ${help_file})
+        string(APPEND help_data "{\"${folder}\", \"${help_name}\", ${help_text}},\n")
+    endforeach()
+endforeach()
+file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/component_help_data.h CONTENT "${help_data}};\n" @ONLY)
 
 # What the app says (core/text.h).
 boron_embed(text_data.h kTexts ${CMAKE_CURRENT_SOURCE_DIR}/assets/text/en.json)
@@ -713,6 +725,8 @@ add_executable(boron_studio
     studio/panels/blueprint_panel.cpp
     studio/panels/content_browser.cpp
     studio/panels/device_panel.cpp
+    studio/panels/help_window.cpp
+    studio/panels/component_help.cpp
     studio/panels/settings_help.cpp
     studio/panels/about_panel.cpp
     studio/panels/python_panel.cpp
@@ -895,6 +909,7 @@ if(BUILD_TESTING)
         tests/test_way_map.cpp
         tests/test_settings.cpp
         tests/test_settings_help.cpp
+        tests/test_component_help.cpp
         studio/app_config.cpp
         studio/serializer.cpp
         ${BORON_STARTERS}
@@ -913,7 +928,9 @@ if(BUILD_TESTING)
         studio/panels/blueprint_panel.cpp
         studio/panels/content_browser.cpp
         studio/panels/device_panel.cpp
-        studio/panels/settings_help.cpp
+        studio/panels/help_window.cpp
+    studio/panels/component_help.cpp
+    studio/panels/settings_help.cpp
         studio/panels/about_panel.cpp
         studio/panels/python_panel.cpp
         studio/panels/compile_panel.cpp
