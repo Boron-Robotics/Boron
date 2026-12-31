@@ -287,7 +287,8 @@ void StudioWorkspace::RenderMenus(SDL_Window* window) {
     });
     menu(Word("menu.help"), [&] {
         if (MenuItem(Word("view.settings_help"))) help_.Open();
-        if (MenuItem(Word("view.component_help"))) component_help_.Open(editor_.project, editor_.selected);
+        if (MenuItem(Word("view.sensors_help"))) component_help_.Open(editor_.project, editor_.selected, false);
+        if (MenuItem(Word("view.engines_help"))) component_help_.Open(editor_.project, editor_.selected, true);
         if (MenuItem(Word("about.title"))) about_open_ = true;
     });
     ImGui::Dummy(ImVec2(1, 1));

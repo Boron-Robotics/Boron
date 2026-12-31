@@ -1357,6 +1357,20 @@ bool PropertyInputText(
     return changed;
 }
 
+namespace {
+// A list to choose from, with the same space around and between its entries in every window: some windows have none.
+void DropList(const char* id, const char* shown, ImGuiComboFlags flags, const std::function<void()>& entries) {
+    const ImVec2 outer = ImGui::GetStyle().ItemSpacing;
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, tokens::SpaceMd));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(outer.x, tokens::SpaceSm));
+    if (ImGui::BeginCombo(id, shown, flags)) {
+        entries();
+        ImGui::EndCombo();
+    }
+    ImGui::PopStyleVar(2);
+}
+}  // namespace
+
 bool PropertySelect(
     const char* id,
     std::string_view label,
@@ -1375,7 +1389,7 @@ bool PropertySelect(
     ImFont* mono = ResolveFont(TextVariant::MonoValue);
     if (mono) ImGui::PushFont(mono);
     ImGui::SetNextItemWidth(select_width);
-    if (ImGui::BeginCombo("##prop_sel", options[static_cast<size_t>(safe_idx)])) {
+    DropList("##prop_sel", options[static_cast<size_t>(safe_idx)], ImGuiComboFlags_None, [&] {
         for (int i = 0; i < static_cast<int>(options.size()); ++i) {
             const bool is_sel = (i == safe_idx);
             if (ImGui::Selectable(options[static_cast<size_t>(i)], is_sel)) {
@@ -1384,10 +1398,11 @@ bool PropertySelect(
             }
             if (is_sel) {
                 ImGui::SetItemDefaultFocus();
+                // In a long list, not right at the edge.
+                if (ImGui::IsWindowAppearing()) ImGui::SetScrollHereY(0.5f);
             }
         }
-        ImGui::EndCombo();
-    }
+    });
     if (mono) ImGui::PopFont();
 
     ImGui::PopID();
@@ -1406,10 +1421,7 @@ bool ColorSelect(const char* id, int* current_index, std::span<const ColorOption
     ImGui::SetNextItemWidth(width);
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(tokens::SpaceSm, ImGui::GetStyle().FramePadding.y));
     ImGui::PushStyleColor(ImGuiCol_Text, color);
-    const bool open = ImGui::BeginCombo(id, shown.c_str(), ImGuiComboFlags_NoArrowButton | ImGuiComboFlags_HeightLargest);
-    ImGui::PopStyleColor();
-    ImGui::PopStyleVar();
-    if (open) {
+    DropList(id, shown.c_str(), ImGuiComboFlags_NoArrowButton | ImGuiComboFlags_HeightLargest, [&] {
         for (int i = 0; i < static_cast<int>(options.size()); ++i) {
             const ColorOption& o = options[static_cast<size_t>(i)];
             ImGui::PushStyleColor(ImGuiCol_Text, o.color);
@@ -1421,8 +1433,9 @@ bool ColorSelect(const char* id, int* current_index, std::span<const ColorOption
             ImGui::PopID();
             ImGui::PopStyleColor();
         }
-        ImGui::EndCombo();
-    }
+    });
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar();
     if (font) ImGui::PopFont();
     return changed;
 }

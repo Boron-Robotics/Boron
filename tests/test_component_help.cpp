@@ -127,6 +127,19 @@ TEST_CASE("The question marks of a sensor open its page, with its own values") {
     for (int f = 0; f < 3; ++f) ui.RunRootFrame([&] { help.Render(p, grid); });
     CHECK(help.IsOpen());
     // Without a selection it stays at the last page.
-    help.Open(p, "");
+    help.Open(p, "", true);
     CHECK(&help.Page() == studio::PageOf(p, thruster));
+    // Sensors and engines are apart: each has its own last page, and what is selected only counts for its own.
+    help.Open(p, thruster, false);
+    CHECK(&help.Page() == page);
+    help.Open(p, p.sensors[0].id, false);
+    CHECK(&help.Page() == studio::PageOf(p, p.sensors[0].id));
+    help.Open(p, p.sensors[0].id, true);
+    CHECK(&help.Page() == studio::PageOf(p, thruster));
+    // Before anything was shown, each starts with one of its own.
+    studio::ComponentHelp fresh;
+    fresh.Open(p, "", false);
+    CHECK(!fresh.Page().engine);
+    fresh.Open(p, "", true);
+    CHECK(fresh.Page().engine);
 }

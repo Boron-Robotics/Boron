@@ -1084,6 +1084,35 @@ TEST_CASE("SecretField shows dots, and its hint while it is empty") {
     CHECK(std::string(text) == "abcdef");
 }
 
+TEST_CASE("A dropdown list keeps space at its top and bottom, also in a window without any") {
+    HeadlessUiHarness ui(ImVec2(400, 700));
+    const std::vector<const char*> options(20, "Entry");
+    for (const int count : {7, 20}) {
+        CAPTURE(count);
+        int choice = count - 1;
+        ImVec2 at{};
+        const auto render = [&] {
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+            ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
+            PropertySelect("s", "Kind", &choice, std::span(options).first(static_cast<size_t>(count)), 150);
+            at = ImVec2(ImGui::GetItemRectMin().x + 20, ImGui::GetItemRectMin().y + 8);
+            ImGui::PopStyleVar(2);
+        };
+        ui.RunFrame(render);
+        ui.ClickAt(at, render);
+        for (int f = 0; f < 3; ++f) ui.RunFrame(render);
+        const ImGuiWindow* list = ImGui::FindWindowByName("##Combo_00");
+        REQUIRE(list);
+        REQUIRE(list->Active);
+        CHECK(list->WindowPadding.y >= 6);
+        CHECK((list->ScrollMax.y > 0) == (count == 20));
+        // Opened at the last entry, it is scrolled to the end, below which the space is.
+        CHECK(list->Scroll.y == list->ScrollMax.y);
+        ui.ClickAt(ImVec2(390, 690), render);
+        for (int f = 0; f < 3; ++f) ui.RunFrame(render);
+    }
+}
+
 TEST_CASE("No row draws its control over a long name") {
     HeadlessUiHarness ui(ImVec2(300, 600));
     float number = 5;

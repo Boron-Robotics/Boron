@@ -75,8 +75,16 @@ const HelpValues& NewComponentValues(const ComponentPage& page) {
     return all[static_cast<size_t>(&page - ComponentPages().data())];
 }
 
+ComponentHelp::ComponentHelp() {
+    const auto& pages = ComponentPages();
+    for (const bool engine : {false, true}) {
+        last_[engine] = static_cast<size_t>(std::find_if(pages.begin(), pages.end(), [&](const auto& page) { return page.engine == engine; }) - pages.begin());
+    }
+}
+
 void ComponentHelp::Show(const ComponentPage& page, std::string_view title) {
-    page_ = static_cast<size_t>(&page - ComponentPages().data());
+    engines_ = page.engine;
+    last_[engines_] = static_cast<size_t>(&page - ComponentPages().data());
     window_.Open(title);
 }
 
@@ -88,21 +96,28 @@ void ComponentHelp::Marks(const core::ProjectData& p, std::string_view selected,
     if (!clicked.empty()) Show(*page, clicked == Word("field.kind") ? "" : std::string_view(clicked));
 }
 
-void ComponentHelp::Open(const core::ProjectData& p, std::string_view selected) {
+void ComponentHelp::Open(const core::ProjectData& p, std::string_view selected, bool engines) {
     const ComponentPage* page = PageOf(p, selected);
-    Show(page ? *page : Page(), {});
+    Show(page && page->engine == engines ? *page : ComponentPages()[last_[engines]], {});
 }
 
 void ComponentHelp::Render(core::ProjectData& p, std::string_view selected) {
     if (!IsOpen()) return;
     const auto choose = [&](float width) {
+        // Only the sensors, or only the engines.
         std::vector<const char*> names;
-        for (const auto& page : ComponentPages()) names.push_back(Word(page.name));
-        int at = static_cast<int>(page_);
-        if (ui::PropertySelect("kind", Word("help.about"), &at, names, width * 0.6f)) Show(ComponentPages()[static_cast<size_t>(at)], {});
+        std::vector<const ComponentPage*> pages;
+        int at = 0;
+        for (const auto& page : ComponentPages()) {
+            if (page.engine != engines_) continue;
+            if (&page == &Page()) at = static_cast<int>(pages.size());
+            pages.push_back(&page);
+            names.push_back(Word(page.name));
+        }
+        if (ui::PropertySelect("kind", Word("help.about"), &at, names, width * 0.6f)) Show(*pages[static_cast<size_t>(at)], {});
     };
     const bool same = PageOf(p, selected) == &Page();
-    window_.Render(Word("view.component_help"), Page().sections, same ? ComponentValuesOf(p, selected) : HelpValues{}, NewComponentValues(Page()), choose, 24);
+    window_.Render(engines_ ? Word("view.engines_help") : Word("view.sensors_help"), Page().sections, same ? ComponentValuesOf(p, selected) : HelpValues{}, NewComponentValues(Page()), choose, 24);
 }
 
 }  // namespace boron::studio

@@ -3,6 +3,7 @@
 #include "core/scene_data.h"
 #include "studio/panels/help_window.h"
 
+#include <array>
 #include <functional>
 #include <span>
 #include <string>
@@ -31,21 +32,23 @@ const HelpValues& NewComponentValues(const ComponentPage& page);
 
 class ComponentHelp {
 public:
+    ComponentHelp();
     // Adds the question marks to the rows of the selected engine or sensor. The one of its kind opens the page at the top.
     void Marks(const core::ProjectData& p, std::string_view selected, const std::function<void()>& rows);
-    // At the page of what is selected, or at the last one.
-    void Open(const core::ProjectData& p, std::string_view selected);
+    // The help of engines or of sensors, at the page of what is selected if it is one, or at the last one.
+    void Open(const core::ProjectData& p, std::string_view selected, bool engines);
     void Render(core::ProjectData& p, std::string_view selected);
 
     bool IsOpen() const noexcept { return window_.IsOpen(); }
     const std::string& Shown() const noexcept { return window_.Shown(); }
-    const ComponentPage& Page() const { return ComponentPages()[page_]; }
+    const ComponentPage& Page() const { return ComponentPages()[last_[engines_]]; }
 
 private:
     void Show(const ComponentPage& page, std::string_view title);
 
     HelpWindow window_{"##component_help"};
-    size_t page_ = 0;
+    bool engines_ = false;
+    std::array<size_t, 2> last_;  // the page shown last, of sensors and of engines
 };
 
 }  // namespace boron::studio

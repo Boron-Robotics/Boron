@@ -830,7 +830,8 @@
       <button class="menu-trigger" data-menu="help">Help</button>
       <div class="menu-dropdown">
         <div class="menu-item" onclick="openHelp()"><span>Settings Help</span></div>
-        <div class="menu-item" onclick="openKindHelp()"><span>Sensors and Engines Help</span></div>
+        <div class="menu-item" onclick="openKindHelp('Ray Fan')"><span>Sensors Help</span></div>
+        <div class="menu-item" onclick="openKindHelp('Hinge')"><span>Engines Help</span></div>
         <div class="menu-item" onclick="toast('Right-drag orbit · Middle-drag pan · Scroll zoom · F focus')"><span>Viewport Controls</span></div>
         <div class="menu-item" onclick="toast('W Move · E Rotate · R Scale · F Focus · Esc Close modal')"><span>Keyboard Shortcuts</span></div>
         <div class="menu-sep"></div>
@@ -1460,8 +1461,8 @@
 </div>
 
 <!-- MODAL: PACKAGE, EXPORT & REUSE -->
-<div class="help-win" id="kind-win" role="dialog" aria-label="Sensors and Engines Help">
-  <div class="help-hdr"><span>Sensors and Engines Help</span><button class="btn btn-sm" onclick="closeKindHelp()" aria-label="Close">&times;</button></div>
+<div class="help-win" id="kind-win" role="dialog" aria-label="Sensors Help">
+  <div class="help-hdr"><span id="kind-title">Sensors Help</span><button class="btn btn-sm" onclick="closeKindHelp()" aria-label="Close">&times;</button></div>
   <div class="help-find">
     <div class="row" style="margin-bottom:8px;"><span class="lbl">About</span><select id="kind-pick" style="width:60%;" onchange="openKindHelp(this.value)"></select></div>
     <input class="input" placeholder="Search settings..." oninput="filterKindHelp(this.value)">
@@ -2138,8 +2139,12 @@ function withKindHelp(html, kind) {
 function openKindHelp(kind, title) {
   closeMenus();
   const win = document.getElementById('kind-win'), body = win.querySelector('.help-body'), pick = document.getElementById('kind-pick');
-  if (!pick.options.length) pick.innerHTML = Object.keys(KIND_HELP).map(k => '<option>' + k + '</option>').join('');
-  if (kind) pick.value = kind;
+  // Only the sensors, or only the engines.
+  const engines = ['Hinge', 'Piston', 'Thruster'], isEngine = engines.includes(kind), name = isEngine ? 'Engines Help' : 'Sensors Help';
+  pick.innerHTML = Object.keys(KIND_HELP).filter(k => engines.includes(k) === isEngine).map(k => '<option>' + k + '</option>').join('');
+  pick.value = kind;
+  document.getElementById('kind-title').textContent = name;
+  win.setAttribute('aria-label', name);
   body.innerHTML = KIND_HELP[pick.value].map(s => '<section><div class="help-sec">' + s.section + '</div>' + s.items.map(kindItem).join('') + '</section>').join('') + '<div class="help-end"></div>';
   win.classList.add('open');
   win.querySelector('input').value = '';

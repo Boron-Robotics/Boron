@@ -92,7 +92,8 @@
   },
   "view": {
     "settings_help": "Settings Help",
-    "component_help": "Sensors and Engines Help",
+    "sensors_help": "Sensors Help",
+    "engines_help": "Engines Help",
     "content": "Content Browser",
     "scene": "3D Viewport",
     "blueprint": "NN Blueprint"
