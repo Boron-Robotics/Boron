@@ -85,6 +85,7 @@ private:
     std::vector<double> dirs_, distances_, normals_;
     std::vector<int> geoms_;
     std::vector<Echo> echoes_;
+    std::vector<float> stretches_;
 };
 
 }  // namespace boron::core

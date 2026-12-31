@@ -51,4 +51,16 @@ std::string FormatNumber(double value) {
     return out == "-0" ? "0" : out;
 }
 
+std::string ShortNumber(float v) {
+    char text[32];
+    std::snprintf(text, sizeof(text), std::abs(v) < 10 ? "%.2f" : "%.1f", static_cast<double>(v));
+    std::string out = text;
+    if (const auto comma = out.find(','); comma != std::string::npos) out[comma] = '.';  // some languages print one
+    while (out.back() == '0') out.pop_back();
+    if (out.back() == '.') out.pop_back();
+    return out == "-0" ? "0" : out;
+}
+
+bool NotTheSame(float a, float b) { return std::abs(a - b) > std::max(1e-4f, 0.01f * std::max(std::abs(a), std::abs(b))); }
+
 }  // namespace boron::core

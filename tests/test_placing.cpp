@@ -211,6 +211,22 @@ TEST_CASE("In Edit Mode a sensor sees the same as in the simulation") {
         hits += seen.rays[i].hit;
     }
     CHECK(hits > 5);
+    // A depth grid measures straight ahead in both.
+    s.kind = core::SensorKind::DepthGrid;
+    s.num_rays = s.rows = 6;
+    s.fov_deg = 80;
+    s.fov_up_deg = 40;
+    s.straight_ahead = true;
+    const auto grid_sim = core::Simulation::Create(r.p, core::Driver::Hand, err);
+    REQUIRE_MESSAGE(grid_sim, err);
+    const auto grid = LookAround(r.p, poses.parts, poses.obstacles, poses.triggers, *at);
+    REQUIRE(grid.rays.size() == 36);
+    for (size_t i = 0; i < grid.rays.size(); ++i) {
+        CAPTURE(i);
+        CHECK(grid.rays[i].distance == doctest::Approx(grid_sim->Sensor(0).rays[i].distance).epsilon(0.02));
+        CHECK(grid.rays[i].stretch == doctest::Approx(grid_sim->Sensor(0).rays[i].stretch).epsilon(0.001));
+    }
+    s.kind = core::SensorKind::RayFan;
     // Never more than can be drawn quickly.
     s.num_rays = 1000;
     CHECK(LookAround(r.p, poses.parts, poses.obstacles, poses.triggers, *at).rays.size() == kEditRays);

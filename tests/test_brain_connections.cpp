@@ -10,6 +10,7 @@
 #include <doctest/doctest.h>
 
 #include <fstream>
+#include <functional>
 
 using namespace boron;
 using namespace boron::core;
@@ -321,4 +322,30 @@ TEST_CASE("A notice with a way out can be clicked anywhere, and a match row choo
     };
     CHECK_FALSE(tip_at(row_b.x - 40));
     CHECK(tip_at(row_b.x + tokens::SpaceLg + 10));
+}
+
+TEST_CASE("A depth grid says itself what a brain would read differently") {
+    const TempFolder dir;
+    ProjectData trained = Robot(dir);
+    const std::string id = AddSensor(trained, SensorKind::DepthGrid, trained.parts[0].id);
+    AddSignal(trained, id, "reading");
+    const auto text = [&](const std::function<void(SensorMount&)>& change) {
+        ProjectData now = trained;
+        change(now.sensors.back());
+        const auto wires = SuggestWires(trained, now);
+        const auto checks = CheckWires(trained, now, wires);
+        const size_t at = SlotAt(SlotsOf(trained), trained.sensors.back().name);
+        return checks[at].text;
+    };
+    CHECK(text([](SensorMount&) {}).empty());
+    CHECK(text([](SensorMount& s) { s.straight_ahead = false; }) == "Measures along each ray, trained with distances straight ahead");
+    CHECK(text([](SensorMount& s) { s.fov_up_deg = 30; }) == "Sees 30 degrees from bottom to top, trained with 58");
+    CHECK(text([](SensorMount& s) { s.num_rays = 16; s.rows = 4; }) == "Its rows and columns are not the same");
+    ProjectData off = trained;
+    off.sensors.back().straight_ahead = false;
+    const auto changes = ChangesSince(trained, off);
+    REQUIRE(changes.size() == 1);
+    CHECK(changes[0].text.find("Measure Straight Ahead from on to off") != std::string::npos);
+    std::swap(trained, off);
+    CHECK(text([](SensorMount& s) { s.straight_ahead = true; }) == "Measures straight ahead, trained with distances along each ray");
 }

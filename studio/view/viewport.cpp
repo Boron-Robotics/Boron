@@ -428,7 +428,7 @@ void Viewport::DrawRays(const core::SensorReading& reading, float strength) {
     const glm::vec4 seen = Rgba(tk::NodeInputsPin, 0.8f * strength), nothing = Rgba(tk::NodeInputsPin, 0.18f * strength);
     const glm::vec4 end = Rgba(tk::Warning, strength);
     for (const auto& ray : reading.rays) {
-        const glm::vec3 dir = ToGlm(ray.dir), to = from + dir * ray.distance;
+        const glm::vec3 dir = ToGlm(ray.dir), to = from + dir * (ray.distance * ray.stretch);
         if (!ray.hit) {
             renderer_.Line(from, to, nothing, glm::vec4(glm::vec3(nothing), 0), false);
             continue;

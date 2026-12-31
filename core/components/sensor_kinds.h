@@ -25,6 +25,7 @@ struct SensorReading {
         float distance = 0;   // what the sensor reports, with noise; max range when it sees nothing
         float closing = 0;    // of one that measures speed: speed towards the sensor, m/s
         bool hit = false;
+        float stretch = 1;    // the ray is this many times as long as `distance`, see StretchOf()
     };
     Vec3 origin;
     std::vector<Ray> rays;    // in the order of SensorRays(); one, to its target, of a sensor that follows something
@@ -47,6 +48,7 @@ struct SensorPreset {
     float fov_deg = 0, fov_up_deg = 0;
     float noise_std = 0, dropout = 0;
     SensorErrors errors = {};
+    bool straight_ahead = false;  // false leaves it as it is
 };
 
 struct SensorSpec {
@@ -86,6 +88,9 @@ struct SensorSpec {
     std::vector<int> (*shape)(const SensorMount&);
     void (*write)(const SensorMount&, const SensorReading&, std::span<float> out);
     std::string (*meaning)(const ProjectData&, const SensorMount&);
+    // What a brain that learned with `trained` would read differently from `now`, of its own settings. In the words of
+    // Connect Brain, which looks at range, rate, view and place itself. May be null.
+    std::vector<std::string> (*differs)(const SensorMount& trained, const SensorMount& now) = nullptr;
 };
 
 const SensorSpec& SpecOf(SensorKind kind);
@@ -114,6 +119,9 @@ void MakeRealistic(SensorMount& s);
 // Its columns and rows, within what it can have.
 inline constexpr uint32_t kMaxGridSide = 32;
 std::array<uint32_t, 2> GridOf(const SensorMount& s);
+// How many metres along a ray are one metre of what the sensor reports: 1, unless it measures straight ahead.
+// `ahead` is how far the ray gets ahead per metre. 0 = it looks too far to the side to ever get there.
+float StretchOf(const SensorMount& s, float ahead);
 
 // ---- Of one that follows something ----
 // The object or trigger it follows, if that is there. Nothing while none is chosen.

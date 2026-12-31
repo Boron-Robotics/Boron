@@ -106,6 +106,7 @@ quit
 | 3.39 | C | A wall in front of a `Sonar`: turn it by 45 degrees; then `Finish` `Glass` in front of an `Altimeter` that looks ahead | The sonar loses it; the laser looks through |
 | 3.40 | C | Select a `Spawn Point`, `E`, drag the blue ring, then Preview. Type a `Rotation (deg)` for a `Goal Zone`, then `Ctrl+Z` | The box and its white arrow turn, and the robot starts in the direction of the arrow. The goal turns and goes back |
 | 3.41 Q | C | Toolbox of the 3D view: point at every button, pick each tool, magnet on, another step, drag an object with and without `Ctrl`, `Terrain`, then fold it, open another project | Names and keys stand beside the buttons. The object moves in the chosen steps, with `Ctrl` freely. `Terrain` has no magnet. Folded, only the picked tool is left, also in the other project. The view behind it is blurred and all icons can be read, also over sand and snow |
+| 3.42 | C | A new `Depth_Grid` in front of a flat wall, Preview. Then `Measure Straight Ahead` off | On: all cells that see the wall are equally bright. Off: the corners are darker |
 
 ### Every setting of motors and sensors
 Do these with **every** starter: `Aerial RC Flight`, `Ground Rover Maze`, `Rocket Landing`, `Walking Duck` and `Robot Arm`. Click each motor and sensor in the Hierarchy and read its card in the Inspector. Write down every value that looks wrong, also when nothing is broken yet.

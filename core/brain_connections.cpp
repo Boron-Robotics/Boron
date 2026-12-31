@@ -2,6 +2,7 @@
 
 #include "core/file_io.h"
 #include "core/graph.h"
+#include "core/numbers.h"
 #include "core/scene_ops.h"
 #include "core/scoring.h"
 #include "core/text.h"
@@ -22,16 +23,6 @@ using State = WireCheck::State;
 
 namespace {
 
-std::string Num(float v) {
-    char text[32];
-    std::snprintf(text, sizeof(text), std::abs(v) < 10 ? "%.2f" : "%.1f", static_cast<double>(v));
-    std::string out = text;
-    if (const auto comma = out.find(','); comma != std::string::npos) out[comma] = '.';  // some languages print one
-    while (out.back() == '0') out.pop_back();
-    if (out.back() == '.') out.pop_back();
-    return out == "-0" ? "0" : out;
-}
-
 size_t ValuesOf(const Signal& s) {
     size_t n = 1;
     for (const int d : s.shape) n *= static_cast<size_t>(std::max(0, d));
@@ -39,9 +30,6 @@ size_t ValuesOf(const Signal& s) {
 }
 
 std::string Values(size_t n) { return Say("connect_brain.detail.values", {{"count", n}}); }
-
-// More than rounding: 1 % of the larger one.
-bool Differs(float a, float b) { return std::abs(a - b) > std::max(1e-4f, 0.01f * std::max(std::abs(a), std::abs(b))); }
 
 template <typename T>
 const T* ById(const std::vector<T>& all, std::string_view id) {
@@ -90,7 +78,7 @@ void ComparePlaces(const ProjectData& trained, const ProjectData& now, std::stri
     for (size_t i = 0; i < (only_ahead ? 1u : 3u); ++i) least = std::min(least, Dot(ta[i], tb[i]));
     if (least < 0.9986f) out.big.push_back(Say("connect_brain.different.direction"));  // 3 degrees
     if (const float away = Length(a->pos - b->pos); position && away > 0.02f) {
-        (away > 0.1f * RobotSize(trained) ? out.big : out.small).push_back(Say("connect_brain.different.position", {{"distance", Num(away)}}));
+        (away > 0.1f * RobotSize(trained) ? out.big : out.small).push_back(Say("connect_brain.different.position", {{"distance", ShortNumber(away)}}));
     }
 }
 
@@ -115,18 +103,18 @@ WireCheck Compare(const ProjectData& trained, const ProjectData& now, const Brai
         if (!a || !b) return {State::Blocked, Say("connect_brain.blocked.gone")};
         if (a->kind != b->kind) return OtherKind(b->kind, a->kind);  // their forces and ranges cannot be compared
         const char* unit = SpecOf(a->kind).ForceUnit();
-        if (Differs(a->max_force, b->max_force)) other.big.push_back(Say("connect_brain.different.max_force", {{"now", Num(b->max_force)}, {"trained", Num(a->max_force)}, {"unit", unit}}));
-        if (Moves(*a) && (Differs(a->range_min, b->range_min) || Differs(a->range_max, b->range_max))) {
-            const auto range = [&](const EngineMount& e) { return e.range_min < e.range_max ? Say("common.from_to", {{"from", Num(e.range_min)}, {"to", Num(e.range_max)}}) : Say("connect_brain.different.range_unlimited"); };
+        if (NotTheSame(a->max_force, b->max_force)) other.big.push_back(Say("connect_brain.different.max_force", {{"now", ShortNumber(b->max_force)}, {"trained", ShortNumber(a->max_force)}, {"unit", unit}}));
+        if (Moves(*a) && (NotTheSame(a->range_min, b->range_min) || NotTheSame(a->range_max, b->range_max))) {
+            const auto range = [&](const EngineMount& e) { return e.range_min < e.range_max ? Say("common.from_to", {{"from", ShortNumber(e.range_min)}, {"to", ShortNumber(e.range_max)}}) : Say("connect_brain.different.range_unlimited"); };
             other.big.push_back(Say("connect_brain.different.range", {{"now", range(*b)}, {"trained", range(*a)}}));
         }
-        if (Differs(TopSpeed(*a), TopSpeed(*b))) {
-            const auto speed = [](const EngineMount& e) { return TopSpeed(e) > 0 ? Num(TopSpeed(e)) + " rpm" : Say("connect_brain.different.range_unlimited"); };
+        if (NotTheSame(TopSpeed(*a), TopSpeed(*b))) {
+            const auto speed = [](const EngineMount& e) { return TopSpeed(e) > 0 ? ShortNumber(TopSpeed(e)) + " rpm" : Say("connect_brain.different.range_unlimited"); };
             other.big.push_back(Say("connect_brain.different.top_speed", {{"now", speed(*b)}, {"trained", speed(*a)}}));
         }
         if (GoesToPosition(*a) != GoesToPosition(*b)) other.big.push_back(Say(GoesToPosition(*b) ? "connect_brain.different.now_position" : "connect_brain.different.now_power"));
-        else if (const auto was = PowerLimits(*a), is = PowerLimits(*b); !GoesToPosition(*a) && (Differs(was[0], is[0]) || Differs(was[1], is[1]))) {
-            other.big.push_back(Say("connect_brain.different.power", {{"now_from", Num(is[0])}, {"now_to", Num(is[1])}, {"from", Num(was[0])}, {"to", Num(was[1])}}));
+        else if (const auto was = PowerLimits(*a), is = PowerLimits(*b); !GoesToPosition(*a) && (NotTheSame(was[0], is[0]) || NotTheSame(was[1], is[1]))) {
+            other.big.push_back(Say("connect_brain.different.power", {{"now_from", ShortNumber(is[0])}, {"now_to", ShortNumber(is[1])}, {"from", ShortNumber(was[0])}, {"to", ShortNumber(was[1])}}));
         }
         ComparePlaces(trained, now, slot.source_id, to, true, true, other);
         return Sentence(other);
@@ -136,10 +124,9 @@ WireCheck Compare(const ProjectData& trained, const ProjectData& now, const Brai
     if (ValuesOf(*a) != ValuesOf(*b)) return {State::Blocked, Say("connect_brain.blocked.wrong_size", {{"now", Values(ValuesOf(*b))}, {"trained", ValuesOf(*a)}})};
     if (const SensorMount *s = ById(trained.sensors, slot.source_id), *t = ById(now.sensors, to); s && t) {
         if (s->kind != t->kind) return OtherKind(t->kind, s->kind);
-        if (Differs(s->max_range, t->max_range)) other.big.push_back(Say(SpecOf(s->kind).feels ? "connect_brain.different.sensor_strength" : "connect_brain.different.sensor_range", {{"now", Num(t->max_range)}, {"trained", Num(s->max_range)}}));
-        if (SpecOf(s->kind).has_view && Differs(s->fov_deg, t->fov_deg)) other.big.push_back(Say("connect_brain.different.sensor_angle", {{"now", Num(t->fov_deg)}, {"trained", Num(s->fov_deg)}}));
-        if (SpecOf(s->kind).is_grid && Differs(s->fov_up_deg, t->fov_up_deg)) other.big.push_back(Say("connect_brain.different.sensor_angle_up", {{"now", Num(t->fov_up_deg)}, {"trained", Num(s->fov_up_deg)}}));
-        if (SpecOf(s->kind).is_grid && GridOf(*s) != GridOf(*t)) other.big.push_back(Say("connect_brain.different.sensor_grid"));
+        if (NotTheSame(s->max_range, t->max_range)) other.big.push_back(Say(SpecOf(s->kind).feels ? "connect_brain.different.sensor_strength" : "connect_brain.different.sensor_range", {{"now", ShortNumber(t->max_range)}, {"trained", ShortNumber(s->max_range)}}));
+        if (SpecOf(s->kind).has_view && NotTheSame(s->fov_deg, t->fov_deg)) other.big.push_back(Say("connect_brain.different.sensor_angle", {{"now", ShortNumber(t->fov_deg)}, {"trained", ShortNumber(s->fov_deg)}}));
+        if (const auto own = SpecOf(s->kind).differs) for (auto& text : own(*s, *t)) other.big.push_back(std::move(text));
         if (s->update_hz != t->update_hz) other.small.push_back(Say("connect_brain.different.sensor_rate", {{"now", t->update_hz}, {"trained", s->update_hz}}));
         ComparePlaces(trained, now, slot.source_id, to, false, true, other);
     }
@@ -167,7 +154,7 @@ float DecisionsPerSecond(const ProjectData& p) { return static_cast<float>(p.sim
 std::vector<BrainSlot> Slots(const ProjectData& trained) {
     std::vector<BrainSlot> out;
     for (const auto* e : NetworkEngines(trained)) {
-        out.push_back({true, e->id, "", e->name, Say("connect_brain.detail.engine", {{"kind", Word(SpecOf(e->kind).name)}, {"force", Num(e->max_force)}, {"unit", SpecOf(e->kind).ForceUnit()}})});
+        out.push_back({true, e->id, "", e->name, Say("connect_brain.detail.engine", {{"kind", Word(SpecOf(e->kind).name)}, {"force", ShortNumber(e->max_force)}, {"unit", SpecOf(e->kind).ForceUnit()}})});
     }
     for (const auto& s : ChosenSignals(trained)) {
         const auto* sensor = ById(trained.sensors, s.source_id);
@@ -288,9 +275,9 @@ std::vector<std::string> OtherDifferences(const ProjectData& all_trained, const 
     const ProjectData &trained = *scene_trained, &now = *scene_now;
     std::vector<std::string> out;
     const float before = TotalsOf(trained).mass, mass = TotalsOf(now).mass;
-    if (Differs(before, mass)) out.push_back(Say("connect_brain.robot_differs.mass", {{"now", Num(mass)}, {"trained", Num(before)}}));
-    if (const float a = DecisionsPerSecond(trained), b = DecisionsPerSecond(now); Differs(a, b)) {
-        out.push_back(Say("connect_brain.robot_differs.rate", {{"now", Num(b)}, {"trained", Num(a)}}));
+    if (NotTheSame(before, mass)) out.push_back(Say("connect_brain.robot_differs.mass", {{"now", ShortNumber(mass)}, {"trained", ShortNumber(before)}}));
+    if (const float a = DecisionsPerSecond(trained), b = DecisionsPerSecond(now); NotTheSame(a, b)) {
+        out.push_back(Say("connect_brain.robot_differs.rate", {{"now", ShortNumber(b)}, {"trained", ShortNumber(a)}}));
     }
     std::vector<std::string> unknown;
     for (const auto& e : now.engines) {

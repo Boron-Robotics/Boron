@@ -246,6 +246,7 @@ struct SensorMount {
     uint32_t rows = 8;             // DepthGrid only
     float fov_deg = 120.0f;
     float fov_up_deg = 45.0f;      // DepthGrid only: how far it sees from its lowest to its highest row
+    bool straight_ahead = false;   // DepthGrid only: how far away things are straight ahead, like a depth camera, not along each ray
     std::string target_id;         // ObjectTracker only: an object or trigger, see TargetOf(), or kNextObject
     float min_range = 0.0f;
     float max_range = 40.0f;       // m. Accelerometer: g

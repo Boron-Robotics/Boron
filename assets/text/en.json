@@ -646,6 +646,7 @@
     "speed_limit": "Speed Limit",
     "speed_noise": "Speed Noise",
     "ghosts": "False Echoes",
+    "straight_ahead": "Measure Straight Ahead",
     "lost_edges": "Lost at Edges",
     "can_be_blocked": "Can Be Blocked",
     "direction_noise": "Direction Noise",
@@ -1009,6 +1010,8 @@
       "now_power": "is told its power, trained with where to go",
       "sensor_angle_up": "sees {now} degrees from bottom to top, trained with {trained}",
       "sensor_grid": "its rows and columns are not the same",
+      "now_straight": "measures straight ahead, trained with distances along each ray",
+      "now_along": "measures along each ray, trained with distances straight ahead",
       "sensor_rate": "measures {now} times a second, trained with {trained}",
       "kind": "{now} instead of {trained}",
       "shared": "Also used for {other}"

@@ -23,7 +23,7 @@ These formats must never change: old projects and trained brains depend on them.
 | Sonar | 1 | Nearest distance ÷ `Max Range` |
 | Radar | two per ray | Distance ÷ `Max Range`, then closing speed in m/s (plus = coming closer), from right to left |
 | Altimeter | 1 | Distance ÷ `Max Range`. It looks down at first, but can point anywhere |
-| Depth Grid | rows × columns | Distance ÷ `Max Range`, top row first, each row from right to left |
+| Depth Grid | rows × columns | Distance ÷ `Max Range`, top row first, each row from right to left. Straight ahead or along each ray, see [Depth Grid](#depth-grid) |
 | Object Tracker | 4 | Direction (x ahead, y left, z up, length 1), then distance ÷ `Max Range`. `0, 0, 0, 1` = not seen |
 | Accelerometer | 3 | Acceleration in m/s² along its own axes (x ahead, y left, z up) |
 
@@ -131,6 +131,8 @@ Sources: [TI reference design](https://ti.com/document-viewer/lit/html/TIDUEI1C/
 ### Depth Grid
 
 Code: [`depth_grid.cpp`](../core/components/sensors/depth_grid.cpp). A cell where something near ends in front of something far is sometimes empty (`Lost at Edges`).
+
+**`Measure Straight Ahead`** decides which distance a cell reports. On, it is how far ahead something is, so a flat wall 2 m away is 2 m in every cell. Off, it is the length of the slanted ray, about 3.2 m in the corners of the `Depth Camera`. Depth cameras and the chip below [report](https://community.st.com/t5/imaging-sensors/vl53l5cx-range-does-not-necessarily-mean-what-you-would-expect/td-p/86833) [the first](https://github.com/IntelRealSense/librealsense/wiki/Projection-in-RealSense-SDK-2.0), so new ones have it on. Projects from before 2026-12-31 have it off, and brains that learned that way need it off. `Max Range` and `Blind Zone` count the same way. A cell more than about 84° to the side reads nothing while it is on.
 
 | | `Depth Camera` | Real: RealSense D435 | `Time-of-Flight Chip` | Real: VL53L5CX |
 | :--- | :--- | :--- | :--- | :--- |
@@ -240,6 +242,8 @@ What all sensors share is in [`core/sensing.cpp`](../core/sensing.cpp). How to a
 - **Nothing seen = 1**, never 0 or the sensor's own error code.
 - **Same order:** many sensors count from left to right, Boron counts from right to left.
 - **Same directions:** x ahead, y left, z up, seen from the sensor. Turn the values if it is mounted differently.
+- **Same kind of distance:** a Depth Grid without `Measure Straight Ahead` wants the length of the ray. Divide what a depth camera reports by cos(angle to the side) × cos(angle up or down) of the cell.
+- **Large pictures:** for each cell of a Depth Grid, take a near one of the pixels in its direction, and leave out empty ones.
 - **Same number of rays:** choose the measured angles nearest to Boron's rays.
 - **Accelerometer:** in m/s², not in g, with gravity left in.
 - **Keep the last value** until the next one arrives.

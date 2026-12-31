@@ -197,10 +197,11 @@ core::SensorReading LookAround(const core::ProjectData& p, std::span<const core:
     for (const auto& dir : core::SensorRays(s)) {
         core::SensorReading::Ray r;
         r.dir = core::Normalized(sensor.pose.rot * dir);
+        r.stretch = core::StretchOf(s, dir[0]);
         const Ray ray{ToGlm(out.origin), ToGlm(r.dir)};
         float best = -1;
         const auto keep = [&](float t) { if (t >= 0 && (best < 0 || t < best)) best = t; };
-        if (sees(core::kGeomGroupTerrain)) keep(RaycastTerrain(core::GroundView(p), ray, s.max_range));
+        if (sees(core::kGeomGroupTerrain)) keep(RaycastTerrain(core::GroundView(p), ray, s.max_range * r.stretch));
         for (size_t i = 0; i < to_object.size(); ++i) {
             const auto& o = p.obstacles[i];
             if (sees(o.geomgroup)) keep(RaycastShape(o.shape, ScaledExtents(o.half_extents, o.transform.scale), to_object[i], ray));
@@ -211,7 +212,8 @@ core::SensorReading LookAround(const core::ProjectData& p, std::span<const core:
         for (size_t i = 0; sees(core::kGeomGroupTrigger) && i < p.triggers.size() && i < triggers.size(); ++i) {
             keep(RaycastShape(core::ProxyShape::Box, p.triggers[i].half_extents, glm::inverse(ToGlm(triggers[i])), ray));
         }
-        r.hit = best >= s.min_range && best >= 0 && best <= s.max_range;
+        if (r.stretch > 0) best /= r.stretch;
+        r.hit = r.stretch > 0 && best >= s.min_range && best >= 0 && best <= s.max_range;
         r.distance = r.hit ? best : s.max_range;
         out.nearest = std::min(out.nearest, r.distance);
         out.rays.push_back(r);

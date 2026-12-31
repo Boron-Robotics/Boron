@@ -34,7 +34,7 @@ const std::map<std::string_view, std::string_view> kLabels = {
     {"air_drag", "field.air_drag"}, {"yaw_jitter_deg", "field.yaw_jitter"}, {"initial_speed", "field.start_speed"}, {"fall_speed", "field.fall_speed"},
     {"tilt_jitter_deg", "field.tilt_jitter"}, {"for_objects", "field.goal_for"}, {"max_tilt_deg", "field.max_tilt"}, {"hold_sec", "field.hold"}, {"start_jitter", "field.start_jitter"},
     {"lag_alpha", "field.response_lag"}, {"range_min", "field.lowest_angle"}, {"range_max", "field.highest_angle"}, {"power_min", "field.min_power"}, {"power_max", "field.max_power"}, {"max_speed", "field.max_speed"}, {"in_network", "field.in_network"}, {"to_position", "field.brain_sets"}, {"follows_id", "field.follows"}, {"follow_share", "field.follow_share"},
-    {"num_rays", "field.rays"}, {"rows", "field.rows"}, {"fov_up_deg", "field.field_of_view_up"}, {"target_id", "field.follows"}, {"fov_deg", "field.field_of_view"}, {"min_range", "field.blind_zone"}, {"noise_std", "field.noise_std"},
+    {"num_rays", "field.rays"}, {"rows", "field.rows"}, {"fov_up_deg", "field.field_of_view_up"}, {"straight_ahead", "field.straight_ahead"}, {"target_id", "field.follows"}, {"fov_deg", "field.field_of_view"}, {"min_range", "field.blind_zone"}, {"noise_std", "field.noise_std"},
     {"update_hz", "field.update_rate"}, {"geomgroup", "field.group"}, {"geomgroup_mask", "field.sees"},
     {"parallel_instances", "setting.instances"}, {"physics_hz", "setting.physics_rate"}, {"brain_hz", "setting.brain_rate"},
     {"max_episode_sec", "setting.max_episode"}, {"base_wind", "field.wind"}, {"wind_gust_amplitude", "field.gusts"}, {"wind_change", "field.wind_change"}, {"calm_near_ground", "field.calm_near_ground"},

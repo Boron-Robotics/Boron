@@ -214,10 +214,14 @@ ToolResult SensorView(const core::ProjectData& p, const core::Surroundings& worl
     };
     std::map<std::string, Seen> all;
     for (const auto& ray : rays) {
-        const auto hit = world.Look(frame.pos, frame.rot * ray, sensor.max_range, ignored, sensor.geomgroup_mask);
-        if (!hit || hit->distance < sensor.min_range) continue;
+        const float stretch = core::StretchOf(sensor, ray[0]);
+        if (!(stretch > 0)) continue;
+        const auto hit = world.Look(frame.pos, frame.rot * ray, sensor.max_range * stretch, ignored, sensor.geomgroup_mask);
+        if (!hit) continue;
+        const float distance = hit->distance / stretch;
+        if (distance < sensor.min_range) continue;
         auto& seen = all[hit->id];
-        seen.nearest = std::min(seen.nearest, hit->distance);
+        seen.nearest = std::min(seen.nearest, distance);
         ++seen.rays;
     }
     const std::string name = NameOf(p, sensor.id);

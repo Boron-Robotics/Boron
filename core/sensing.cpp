@@ -257,10 +257,16 @@ void Sensing::Measure(size_t i, size_t first, size_t count, mjData* d, std::mt19
             put(r * thin + k, Normalized(dir + side * (off * std::cos(around)) + up * (off * std::sin(around))));
         }
     }
+    const Vec3 ahead = body.rot * (mount.local.rot * Vec3{1, 0, 0});
+    const auto stretch_of = [&](const Vec3& dir) { return StretchOf(spec, Dot(dir, ahead)); };
+    float longest = 1;
+    stretches_.resize(all);
+    for (size_t k = 0; k < all; ++k) longest = std::max(longest, stretches_[k] = stretch_of(ToVec(dirs_.data() + 3 * k)));
+    const float way = spec.max_range * longest;
     const Groups groups(spec.geomgroup_mask);
     const mjtNum origin[3] = {out.origin[0], out.origin[1], out.origin[2]};
     if (mount.needs_facing) normals_.resize(3 * all);
-    mj_multiRay(m, d, origin, dirs_.data(), groups.sees, 1, mount.body, geoms_.data(), distances_.data(), mount.needs_facing ? normals_.data() : nullptr, static_cast<int>(all), spec.max_range);
+    mj_multiRay(m, d, origin, dirs_.data(), groups.sees, 1, mount.body, geoms_.data(), distances_.data(), mount.needs_facing ? normals_.data() : nullptr, static_cast<int>(all), way);
 
     echoes_.resize(all);
     for (size_t k = 0; k < all; ++k) {
@@ -268,11 +274,13 @@ void Sensing::Measure(size_t i, size_t first, size_t count, mjData* d, std::mt19
         if (geoms_[k] >= 0 && mount.needs_facing) {
             const Vec3 dir = ToVec(dirs_.data() + 3 * k);
             Struck at = StruckAt(geoms_[k], dir, normals_.data() + 3 * k);
-            geoms_[k] = LookBehind(d, out.origin, dir, groups.sees, mount.body, kind.wave, spec.max_range, geoms_[k], distance, at);
+            geoms_[k] = LookBehind(d, out.origin, dir, groups.sees, mount.body, kind.wave, way, geoms_[k], distance, at);
             reach *= RangeShare(kind.wave, at);
         }
+        const float stretch = stretches_[k];
+        if (stretch > 0) distance /= stretch;
         // Closer than the blind zone, the sensor sees nothing.
-        echoes_[k] = {distance, geoms_[k] >= 0 && distance >= spec.min_range && distance <= reach};
+        echoes_[k] = {distance, geoms_[k] >= 0 && stretch > 0 && distance >= spec.min_range && distance <= reach};
     }
     if (kind.choose) kind.choose(spec, echoes_, thin);
 
@@ -285,13 +293,14 @@ void Sensing::Measure(size_t i, size_t first, size_t count, mjData* d, std::mt19
         if (ray.hit && spec.dropout > 0 && chance(random) < spec.dropout) ray.hit = false;
         ray.distance = spec.max_range;
         ray.closing = 0;
+        ray.stretch = stretch_of(ray.dir);
         if (ray.hit) {
             const float distance = echoes_[best].distance, uneven = spec.noise_std + e.noise_growth / 100 * distance;
             ray.distance = distance;
             if (uneven > 0) ray.distance += uneven * noise(random);
             ray.distance = std::clamp(Rounded(ray.distance + running_[i].fixed_error[0], e.step), spec.min_range, spec.max_range);
             if (kind.measures_speed) {
-                const Vec3 dir = ToVec(dirs_.data() + 3 * best), at = out.origin + dir * distance;
+                const Vec3 dir = ToVec(dirs_.data() + 3 * best), at = out.origin + dir * (distance * stretches_[best]);
                 ray.closing = Dot(own_velocity - PointVelocity(m, d, m->geom_bodyid[geoms_[best]], at), dir);
             }
         }

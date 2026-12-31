@@ -21,6 +21,7 @@ bool Rows(const Editor& ed, SettingRows& settings, const core::SensorMount& s) {
     }
     c |= settings.Row("field.field_of_view");
     c |= settings.Row("field.field_of_view_up");
+    c |= settings.Row("field.straight_ahead");
     c |= settings.Row("field.lost_edges");
     return c;
 }
@@ -39,7 +40,7 @@ void Guide(const Pen& pen, const SensorScene& scene) {
     const glm::vec3 at = ToGlm(mount.pose.pos);
     const size_t columns = std::min(core::GridOf(s)[0], kEditGridSide), rows = seen.rays.size() / columns;
     const auto side = [&](size_t from, size_t to) {
-        const glm::vec3 a = ToGlm(seen.rays[from].dir), b = ToGlm(seen.rays[to].dir);
+        const glm::vec3 a = ToGlm(seen.rays[from].dir) * seen.rays[from].stretch, b = ToGlm(seen.rays[to].dir) * seen.rays[to].stretch;
         pen.Line(at + a * s.max_range, at + b * s.max_range, RimColor());
         if (s.min_range > 0) pen.Line(at + a * s.min_range, at + b * s.min_range, BlindColor());
     };

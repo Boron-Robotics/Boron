@@ -1,5 +1,8 @@
 #include "core/components/sensors/sensors.h"
 
+#include "core/numbers.h"
+#include "core/text.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -7,6 +10,11 @@
 namespace boron::core {
 
 std::array<uint32_t, 2> GridOf(const SensorMount& s) { return {std::clamp(s.num_rays, 1u, kMaxGridSide), std::clamp(s.rows, 1u, kMaxGridSide)}; }
+
+float StretchOf(const SensorMount& s, float ahead) {
+    if (!s.straight_ahead || !SpecOf(s.kind).is_grid) return 1;
+    return ahead > 0.1f ? 1 / ahead : 0;
+}
 
 namespace sensors {
 
@@ -35,10 +43,10 @@ void Usual(const ProjectData&, SensorMount& s) {
 constexpr SensorPreset kPresets[] = {
     // Like a RealSense D435, reduced to a few cells: at 2 m about 1.5 cm of noise. Made for the sun.
     {.name = "sensor_preset.depth_camera", .max_range = 10, .min_range = 0.28f, .update_hz = 30, .fov_deg = 87, .fov_up_deg = 58, .noise_std = 0.002f, .dropout = 0.01f,
-     .errors = {.beam_deg = 3, .noise_growth = 1, .fixed_error = 0.01f, .step = 0.001f, .delay_ms = 40, .lost_edges = 0.5f}},
+     .errors = {.beam_deg = 3, .noise_growth = 1, .fixed_error = 0.01f, .step = 0.001f, .delay_ms = 40, .lost_edges = 0.5f}, .straight_ahead = true},
     // Like a VL53L5CX: within 5 %, 3.5 m in the dark and 1.1 m at 5 klux.
     {.name = "sensor_preset.depth_chip", .max_range = 3.5f, .min_range = 0.02f, .update_hz = 15, .fov_deg = 45, .fov_up_deg = 45, .noise_std = 0.004f, .dropout = 0.02f,
-     .errors = {.beam_deg = 5.6f, .noise_growth = 1.7f, .fixed_error = 0.005f, .step = 0.001f, .delay_ms = 35, .sun_limit = 1.6f, .lost_edges = 0.3f}},
+     .errors = {.beam_deg = 5.6f, .noise_growth = 1.7f, .fixed_error = 0.005f, .step = 0.001f, .delay_ms = 35, .sun_limit = 1.6f, .lost_edges = 0.3f}, .straight_ahead = true},
 };
 
 // Where one thing ends in front of another, a real one often cannot tell how far it is.
@@ -62,7 +70,16 @@ std::vector<Setting> Settings(const ProjectData&, SensorMount& s) {
             {.name = "field.rows", .value = &s.rows, .limits = {.min = 1, .max = kMaxGridSide}, .counts_as = rows},
             ViewSetting(s, 180),
             {.name = "field.field_of_view_up", .value = &s.fov_up_deg, .limits = {.min = 1, .max = 180, .slider_min = 1, .slider_max = 180, .unit = "deg"}},
+            {.name = "field.straight_ahead", .value = &s.straight_ahead},
             {.name = "field.lost_edges", .value = &s.errors.lost_edges, .limits = {.slider_max = 1}}};
+}
+
+std::vector<std::string> Differs(const SensorMount& trained, const SensorMount& now) {
+    std::vector<std::string> out;
+    if (NotTheSame(trained.fov_up_deg, now.fov_up_deg)) out.push_back(Say("connect_brain.different.sensor_angle_up", {{"now", ShortNumber(now.fov_up_deg)}, {"trained", ShortNumber(trained.fov_up_deg)}}));
+    if (GridOf(trained) != GridOf(now)) out.push_back(Say("connect_brain.different.sensor_grid"));
+    if (trained.straight_ahead != now.straight_ahead) out.push_back(Say(now.straight_ahead ? "connect_brain.different.now_straight" : "connect_brain.different.now_along"));
+    return out;
 }
 
 }  // namespace
@@ -84,6 +101,7 @@ constinit const SensorSpec kDepthGrid = {
     .meaning = [](const ProjectData&, const SensorMount&) {
         return std::string("A grid of distances, each divided by max_range (1 = nothing in range). Row by row from the top one down, each from the right to the left");
     },
+    .differs = Differs,
 };
 
 }  // namespace sensors

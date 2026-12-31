@@ -39,6 +39,7 @@ void ApplyPreset(SensorMount& s, const SensorPreset& preset) {
     if (preset.update_hz > 0) s.update_hz = preset.update_hz;
     if (preset.fov_deg > 0) s.fov_deg = preset.fov_deg;
     if (preset.fov_up_deg > 0) s.fov_up_deg = preset.fov_up_deg;
+    if (preset.straight_ahead) s.straight_ahead = true;
 }
 
 void ApplyPreset(SensorMount& s, std::string_view name) {
@@ -50,7 +51,7 @@ const SensorPreset* PresetOf(const SensorMount& s) {
         SensorMount like = s;
         ApplyPreset(like, preset);
         if (SameErrors(s, preset) && like.max_range == s.max_range && like.min_range == s.min_range && like.update_hz == s.update_hz && like.fov_deg == s.fov_deg &&
-            like.fov_up_deg == s.fov_up_deg) return &preset;
+            like.fov_up_deg == s.fov_up_deg && like.straight_ahead == s.straight_ahead) return &preset;
     }
     return IsPerfect(s) ? &kPerfect : nullptr;
 }

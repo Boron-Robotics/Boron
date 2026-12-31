@@ -67,7 +67,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
     SensorErrors, beam_deg, noise_growth, fixed_error, step, delay_ms, sun_limit, spins, needs_echo, speed_limit, speed_noise, ghosts,
     lost_edges, can_be_blocked, direction_noise)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
-    SensorMount, id, name, kind, part_id, pos, rot_deg, num_rays, rows, fov_deg, fov_up_deg, target_id, min_range, max_range,
+    SensorMount, id, name, kind, part_id, pos, rot_deg, num_rays, rows, fov_deg, fov_up_deg, straight_ahead, target_id, min_range, max_range,
     noise_std, dropout, errors, update_hz, geomgroup_mask, symmetry_partner_id, order, hidden)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
     GraphNode, id, type, title, params, op, editor_pos,

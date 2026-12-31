@@ -322,6 +322,66 @@ TEST_CASE("A depth camera loses some cells at an edge, and none in the middle of
     CHECK(lab.Now().rays[0].hit);
 }
 
+TEST_CASE("A depth camera measures straight ahead, so a flat wall is as far in every cell") {
+    Lab lab(SensorKind::DepthGrid, 5);
+    CHECK(lab.S().straight_ahead);
+    lab.Perfect();
+    auto& s = lab.S();
+    CHECK(s.straight_ahead);  // that is no error
+    CHECK(PresetOf(s) == &kPerfect);
+    const auto flat = lab.Now();
+    REQUIRE(flat.rays.size() == 64);
+    for (const auto& ray : flat.rays) {
+        CHECK(ray.hit);
+        CHECK(ray.distance == Approx(5).epsilon(0.001));
+        CHECK((flat.origin + ray.dir * (ray.distance * ray.stretch))[0] == Approx(5).epsilon(0.001));  // where it is drawn
+    }
+    // Its range and its blind zone count straight ahead too.
+    s.max_range = 5.1f;
+    for (const auto& ray : lab.Now().rays) CHECK(ray.hit);
+    s.min_range = 5.05f;
+    CHECK_FALSE(SeesAnything(lab.Now()));
+    s.min_range = 0;
+    // It turns with the sensor.
+    s.max_range = 10;
+    s.rot_deg = {0, 0, 20};
+    const auto turned = lab.Now();
+    CHECK(turned.rays[24].distance < turned.rays[31].distance);
+    s.rot_deg = {0, 0, 0};
+    // What looks to the side never gets ahead.
+    s.fov_deg = 180;
+    s.fov_up_deg = 1;
+    CHECK_FALSE(lab.Now().rays[0].hit);
+    CHECK(lab.Now().rays[3].hit);
+    s.fov_deg = 87;
+    s.fov_up_deg = 58;
+
+    s.straight_ahead = false;
+    const auto along = lab.Now();
+    CHECK(along.rays[0].distance == Approx(5 / along.rays[0].dir[0]).epsilon(0.001));
+    CHECK(along.rays[0].distance > 7.8f);
+    CHECK(along.rays[0].stretch == 1);
+    // Other kinds have no such choice.
+    s.kind = SensorKind::RayFan;
+    s.num_rays = 3;
+    const float before = lab.Now().rays[0].distance;
+    s.straight_ahead = true;
+    CHECK(lab.Now().rays[0].distance == before);
+}
+
+TEST_CASE("Projects from before a depth grid could measure straight ahead read the same as then") {
+    Lab lab(SensorKind::DepthGrid);
+    auto saved = ProjectToJson(lab.p);
+    CHECK(saved.at("robot_rig").at("sensors").at(0).at("straight_ahead") == true);
+    saved["robot_rig"]["sensors"][0].erase("straight_ahead");
+    ProjectData old;
+    std::string err;
+    REQUIRE_MESSAGE(ProjectFromJson(saved, old, err), err);
+    CHECK_FALSE(old.sensors[0].straight_ahead);
+    MakeRealistic(old.sensors[0]);
+    CHECK_FALSE(old.sensors[0].straight_ahead);
+}
+
 TEST_CASE("A camera loses its target behind something, unless it is glass") {
     Lab lab(SensorKind::ObjectTracker, 2);
     lab.Perfect();
