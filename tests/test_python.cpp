@@ -153,9 +153,12 @@ TEST_CASE("Pythons are found, judged and put in order") {
     CHECK(LookAtPython(good)->Ready());
     CHECK_FALSE(LookAtPython(good)->untested);
     CHECK(look("3.12.1", "2.9.0").untested);
-    CHECK(look("3.12.1", "").problem == "PyTorch is missing");
+    CHECK(look("3.12.1", "").problem == PythonProblem::NoTorch);
+    CHECK(look("3.12.1", "1.13.0").problem == PythonProblem::OtherTorch);
+    CHECK(ProblemText(look("3.12.1", "1.13.0")).find("1.13.0") != std::string::npos);
     CHECK_FALSE(look("3.12.1", "1.13.0").Ready());
-    CHECK(look("3.9.6", "2.13.0").problem.find("Too old") == 0);
+    CHECK(look("3.9.6", "2.13.0").problem == PythonProblem::TooOld);
+    CHECK(ProblemText(look("3.12.1", "2.13.0")).empty());
     CHECK_FALSE(LookAtPython(t.path / "nothing"));
     CHECK_FALSE(LookAtPython("python3"));  // never whatever happens to be in the current folder
     CHECK_FALSE(LookAtPython("/bin/ls"));

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <atomic>
+#include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -9,19 +10,24 @@
 // The Pythons on the user's computer. Boron only reads and runs them; it never installs anything into them.
 namespace boron::core {
 
+// Why a Python cannot train.
+enum class PythonProblem : uint8_t { None, TooOld, NoTorch, OtherTorch };
+
 struct PythonInfo {
     std::filesystem::path path;
     std::string version;       // "3.13.0"
     std::string torch;         // "2.13.0", empty without PyTorch
-    std::string problem;       // why it cannot train, empty = ready
+    PythonProblem problem = PythonProblem::None;
     bool untested = false;     // ready, but nobody tried Boron with this PyTorch yet
-    bool Ready() const noexcept { return problem.empty(); }
+    bool Ready() const noexcept { return problem == PythonProblem::None; }
 };
 
 // Compares "2.13.0+cpu" with 2, 9 by number: below 0, 0 or above 0. Everything after the second number is ignored.
 int CompareVersion(const std::string& version, int major, int minor);
 // Fills in `problem` and `untested` from the versions.
 void JudgePython(PythonInfo& info);
+// The problem as a sentence for the user, empty when it is ready.
+std::string ProblemText(const PythonInfo& info);
 
 // Asks one Python about itself. Also takes the folder of a virtual environment. Nothing when it does not run.
 std::optional<PythonInfo> LookAtPython(const std::filesystem::path& program, const std::atomic<bool>* cancel = nullptr);

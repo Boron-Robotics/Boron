@@ -2,6 +2,7 @@
 
 #include "core/process.h"
 #include "core/thread_pool.h"
+#include "core/text.h"
 
 #include <nlohmann/json.hpp>
 
@@ -101,12 +102,22 @@ int CompareVersion(const std::string& version, int major, int minor) {
 }
 
 void JudgePython(PythonInfo& info) {
-    info.problem.clear();
+    info.problem = PythonProblem::None;
     info.untested = false;
-    if (CompareVersion(info.version, 3, kOldestPython) < 0) info.problem = "Too old, needs Python 3." + std::to_string(kOldestPython) + " or newer";
-    else if (info.torch.empty()) info.problem = "PyTorch is missing";
-    else if (Numbers(info.torch).first != 2) info.problem = "Needs PyTorch 2, has " + info.torch;
+    if (CompareVersion(info.version, 3, kOldestPython) < 0) info.problem = PythonProblem::TooOld;
+    else if (info.torch.empty()) info.problem = PythonProblem::NoTorch;
+    else if (Numbers(info.torch).first != 2) info.problem = PythonProblem::OtherTorch;
     else info.untested = std::none_of(std::begin(kTestedTorch), std::end(kTestedTorch), [&](int minor) { return CompareVersion(info.torch, 2, minor) == 0; });
+}
+
+std::string ProblemText(const PythonInfo& info) {
+    switch (info.problem) {
+        case PythonProblem::None: break;
+        case PythonProblem::TooOld: return Say("python_setup.problem.too_old", {{"oldest", "3." + std::to_string(kOldestPython)}});
+        case PythonProblem::NoTorch: return Say("python_setup.problem.no_torch");
+        case PythonProblem::OtherTorch: return Say("python_setup.problem.other_torch", {{"version", info.torch}});
+    }
+    return {};
 }
 
 std::optional<PythonInfo> LookAtPython(const fs::path& program, const std::atomic<bool>* cancel) {

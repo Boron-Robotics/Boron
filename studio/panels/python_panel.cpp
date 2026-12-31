@@ -23,7 +23,7 @@ void PythonPanel::Add(AppConfigManager& config, const std::string& path) {
     }
     config.AddPython(info->path.string(), info->Ready());
     path_[0] = '\0';
-    if (!info->Ready()) error_ = Say("python_setup.cannot_train", {{"version", info->version}, {"problem", info->problem}});
+    if (!info->Ready()) error_ = Say("python_setup.cannot_train", {{"version", info->version}, {"problem", core::ProblemText(*info)}});
 }
 
 void PythonPanel::OwnCopy(AppConfigManager& config, bool present) {
@@ -88,9 +88,10 @@ void PythonPanel::Render(AppConfigManager& config, const std::function<void()>& 
         row.disabled = !info.Ready();
         const bool best = i == 0 && info.Ready();
         row.chip = !info.torch.empty() && info.Ready() ? (info.untested ? Word("python_setup.not_tested") : best ? Word("python_setup.recommended") : Word("python_setup.ready"))
-                   : info.torch.empty() && info.problem == "PyTorch is missing" ? Word("python_setup.torch_missing") : Word("python_setup.not_supported");
+                   : info.problem == core::PythonProblem::NoTorch ? Word("python_setup.torch_missing") : Word("python_setup.not_supported");
         row.tone = !info.Ready() ? ChipTone::Neutral : info.untested ? ChipTone::Amber : ChipTone::Green;
-        row.tooltip = !info.Ready() ? info.problem.c_str() : info.untested ? Word("python_setup.untested") : nullptr;
+        const std::string problem = core::ProblemText(info);
+        row.tooltip = !info.Ready() ? problem.c_str() : info.untested ? Word("python_setup.untested") : nullptr;
         if (ChoiceRow(("##python" + where).c_str(), row) && !row.selected) choose = where;
     }
     OwnCopy(config, own_present);

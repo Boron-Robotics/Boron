@@ -1284,6 +1284,11 @@
     "no_torch": "No PyTorch",
     "not_working": "There is no working Python at {path}",
     "cannot_train": "Added Python {version}, but it cannot train: {problem}",
+    "problem": {
+      "too_old": "Too old, needs Python {oldest} or newer",
+      "no_torch": "PyTorch is missing",
+      "other_torch": "Needs PyTorch 2, has {version}"
+    },
     "progress": "{step}... {size} so far",
     "download_about": "Boron downloads Python {python} and PyTorch {torch}, {download}, from github.com and the Python package index. They take {disk} in Boron's own folder and change nothing else on this computer.",
     "lost": "The Python you chose is gone or can no longer train: {path}. Choose another one.",
