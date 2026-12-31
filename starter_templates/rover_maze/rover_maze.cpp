@@ -94,9 +94,10 @@ void Make(core::ProjectData& p) {
     // The walls keep the yard level. The rocks are around it.
     core::ApplyLandscape(p, core::LandscapeKind::Rocky);
 
+    using S = core::SignalKind;
     WireBrain(p, {
-        {core::kRobotId, "goal_dir"}, {core::kRobotId, "goal_dist"}, {"part_chassis", "velocity"},
-        {"part_chassis", "gyro"},
+        {core::kRobotId, S::GoalDirection}, {core::kRobotId, S::GoalDistance}, {"part_chassis", S::Velocity},
+        {"part_chassis", S::TurnRate},
     });
 }
 

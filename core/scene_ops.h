@@ -2,6 +2,7 @@
 
 #include "core/math3d.h"
 #include "core/scene_data.h"
+#include "core/signals.h"
 #include "core/terrain/ground.h"
 
 #include <optional>
@@ -174,7 +175,7 @@ struct SceneClip {
     };
     std::vector<Top> tops;
     ProjectData items;           // only the entity lists are used
-    std::vector<std::pair<std::string, std::string>> signals;  // chosen ones: sensor, key
+    std::vector<std::pair<std::string, SignalKind>> signals;  // chosen ones, and their sensors
 
     bool Empty() const { return tops.empty(); }
 };

@@ -23,17 +23,6 @@ constexpr double kRadToDeg = 180 / mjPI;
 
 using Input = PreparedScene::Input;
 
-Input::Kind KindOf(const Signal& s, EntityKind source) {
-    static const std::map<std::string, Input::Kind, std::less<>> kKinds = {
-        {"goal_dir", Input::Kind::GoalDirection}, {"goal_dist", Input::Kind::GoalDistance}, {"velocity", Input::Kind::Velocity},
-        {"gyro", Input::Kind::TurnRate}, {"accel", Input::Kind::Acceleration}, {"gravity_dir", Input::Kind::Gravity},
-        {"altitude", Input::Kind::Altitude}, {"contact", Input::Kind::Contact}, {"contact_force", Input::Kind::ContactForce},
-        {"airflow", Input::Kind::Airflow}, {"attack_angle", Input::Kind::AttackAngle}, {"sideslip", Input::Kind::Sideslip},
-        {"dynamic_pressure", Input::Kind::Pressure}, {"force", Input::Kind::EngineForce}, {"position", Input::Kind::EnginePosition},
-        {"speed", Input::Kind::EngineSpeed}};
-    return source == EntityKind::Sensor ? Input::Kind::Reading : kKinds.at(s.key);
-}
-
 }  // namespace
 
 struct Simulation::State {
@@ -182,7 +171,7 @@ std::shared_ptr<const PreparedScene> PrepareScene(const ProjectData& all, Driver
         const auto ref = FindEntity(p, s.source_id);
         size_t size = 1;
         for (const int n : s.shape) size *= static_cast<size_t>(n);
-        scene->inputs.push_back({KindOf(s, ref->kind), ref->index, size});
+        scene->inputs.push_back({s.kind, ref->index, size});
     }
     return scene;
 }
@@ -699,7 +688,7 @@ void Simulation::Observe(std::span<float> out) const {
     const mjModel* m = compiled.model.get();
     mjData* d = s_->data.get();
     const auto& inputs = s_->scene->inputs;
-    if (std::any_of(inputs.begin(), inputs.end(), [](const Input& i) { return i.kind == Input::Kind::Acceleration; })) mj_rnePostConstraint(m, d);
+    if (std::any_of(inputs.begin(), inputs.end(), [](const Input& i) { return i.kind == SignalKind::Acceleration; })) mj_rnePostConstraint(m, d);
     size_t at = 0;
     for (const Input& input : inputs) {
         const auto write = [&](std::initializer_list<float> values) { std::copy(values.begin(), values.end(), out.begin() + static_cast<std::ptrdiff_t>(at)); };
@@ -710,8 +699,8 @@ void Simulation::Observe(std::span<float> out) const {
         const auto inward = [&](const Vec3& v) { return Transposed(pose().rot) * v; };
         const auto velocity = [&] { return inward(PointVelocity(m, d, compiled.parts[i], pose().pos)); };
         switch (input.kind) {
-            case Input::Kind::GoalDirection:
-            case Input::Kind::GoalDistance: {
+            case SignalKind::GoalDirection:
+            case SignalKind::GoalDistance: {
                 const Rigid robot = PartPose(0);
                 Vec3 to = {0, 0, 0};
                 float nearest = INFINITY;
@@ -722,55 +711,55 @@ void Simulation::Observe(std::span<float> out) const {
                         to = way;
                     }
                 }
-                if (input.kind == Input::Kind::GoalDistance) write({s_->goal_geoms.empty() ? 0.0f : nearest});
+                if (input.kind == SignalKind::GoalDistance) write({s_->goal_geoms.empty() ? 0.0f : nearest});
                 else write_vec(Length(to) > 1e-6f ? Transposed(robot.rot) * Normalized(to) : Vec3{0, 0, 0});
                 break;
             }
-            case Input::Kind::Velocity: write_vec(velocity()); break;
-            case Input::Kind::TurnRate: {
+            case SignalKind::Velocity: write_vec(velocity()); break;
+            case SignalKind::TurnRate: {
                 mjtNum v[6];
                 mj_objectVelocity(m, d, mjOBJ_XBODY, compiled.parts[i], v, 0);
                 write_vec(inward(ToVec(v)));
                 break;
             }
-            case Input::Kind::Acceleration: {
+            case SignalKind::Acceleration: {
                 mjtNum a[6];
                 mj_objectAcceleration(m, d, mjOBJ_XBODY, compiled.parts[i], a, 0);
                 write_vec(inward(ToVec(a + 3)));
                 break;
             }
-            case Input::Kind::Gravity: {
+            case SignalKind::Gravity: {
                 const Vec3 g = ToVec(m->opt.gravity);
                 write_vec(Length(g) > 1e-6f ? inward(Normalized(g)) : Vec3{0, 0, 0});
                 break;
             }
-            case Input::Kind::Altitude: {
+            case SignalKind::Altitude: {
                 const Vec3 here = pose().pos;
                 write({here[2] - TerrainHeightAt(p, here[0], here[1]), here[2]});
                 break;
             }
-            case Input::Kind::Contact: write({Part(i).touching ? 1.0f : 0.0f}); break;
-            case Input::Kind::ContactForce: {
+            case SignalKind::Contact: write({Part(i).touching ? 1.0f : 0.0f}); break;
+            case SignalKind::ContactForce: {
                 const float weight = static_cast<float>(m->body_subtreemass[compiled.robot]) * 9.81f;
                 write({weight > 0 ? Part(i).contact_force / weight : 0.0f});
                 break;
             }
-            case Input::Kind::Airflow: write_vec(inward(Air(i).flow)); break;
-            case Input::Kind::AttackAngle: write({Air(i).attack}); break;
-            case Input::Kind::Sideslip: write({Air(i).sideslip}); break;
-            case Input::Kind::Pressure: write({Air(i).pressure / 1000}); break;
-            case Input::Kind::EngineForce: write({PowerShare(i).force}); break;
-            case Input::Kind::EnginePosition:
-            case Input::Kind::EngineSpeed: {
+            case SignalKind::Airflow: write_vec(inward(Air(i).flow)); break;
+            case SignalKind::AttackAngle: write({Air(i).attack}); break;
+            case SignalKind::Sideslip: write({Air(i).sideslip}); break;
+            case SignalKind::Pressure: write({Air(i).pressure / 1000}); break;
+            case SignalKind::EngineForce: write({PowerShare(i).force}); break;
+            case SignalKind::EnginePosition:
+            case SignalKind::EngineSpeed: {
                 const EngineState e = Engine(i);
                 const bool turns = Turns(p.engines[i]);
-                const float value = (input.kind == Input::Kind::EnginePosition ? e.position : e.speed) * (turns ? kDegToRad : 1.0f);
+                const float value = (input.kind == SignalKind::EnginePosition ? e.position : e.speed) * (turns ? kDegToRad : 1.0f);
                 const int joint = compiled.engines[i].joint;
-                const bool endless = turns && input.kind == Input::Kind::EnginePosition && joint >= 0 && !m->jnt_limited[joint];
+                const bool endless = turns && input.kind == SignalKind::EnginePosition && joint >= 0 && !m->jnt_limited[joint];
                 write({endless ? std::remainder(value, static_cast<float>(2 * mjPI)) : value});
                 break;
             }
-            case Input::Kind::Reading: SpecOf(p.sensors[i].kind).write(p.sensors[i], Sensor(i), out.subspan(at, input.size)); break;
+            case SignalKind::Reading: SpecOf(p.sensors[i].kind).write(p.sensors[i], Sensor(i), out.subspan(at, input.size)); break;
         }
         at += input.size;
     }

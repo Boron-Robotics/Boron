@@ -48,7 +48,7 @@ TEST_CASE("Every scene section survives save and load") {
     core::FindNode(g, custom)->code_body = "return x\n";
     core::FindNode(g, custom)->params["out_features"] = 32;
     const int in = g.pins.end()[-2].id;
-    REQUIRE(core::Connect(g, core::AddSignal(p, "part_wing_l", "airflow"), in));
+    REQUIRE(core::Connect(g, core::AddSignal(p, "part_wing_l", core::SignalKind::Airflow), in));
     g.groups = {{g.next_id++, "Core", {1, 2, 3, 4}, {0, 0, 1}, true}};
     p.rewards.custom_python = "def custom_reward(s, a, r): return r";
     p.trainer.algo = core::Algorithm::Sac;
@@ -171,7 +171,7 @@ TEST_CASE("Environment and robot rig import from another project") {
 
     const int layer = core::AddNode(rover.blueprint, core::NodeType::Linear, {0, 0});
     const size_t nodes = rover.blueprint.nodes.size(), walls = rover.obstacles.size();
-    REQUIRE(core::FindSignalPin(rover, "sens_front_rayfan", "reading"));
+    REQUIRE(core::FindSignalPin(rover, "sens_front_rayfan", core::SignalKind::Reading));
 
     REQUIRE_MESSAGE(studio::ImportRobotRigFrom(plane.project_dir, rover, err), err);
     CHECK(rover.parts.size() == plane.parts.size());
@@ -180,8 +180,8 @@ TEST_CASE("Environment and robot rig import from another project") {
     CHECK(fs::exists(tmp.path / "rover/assets/bot_2.glb"));
     CHECK(core::FindNode(rover.blueprint, layer));
     CHECK(rover.blueprint.nodes.size() == nodes);
-    CHECK(!core::FindSignalPin(rover, "sens_front_rayfan", "reading"));
-    CHECK(core::FindSignalPin(rover, "sens_nose_rayfan", "reading"));
+    CHECK(!core::FindSignalPin(rover, "sens_front_rayfan", core::SignalKind::Reading));
+    CHECK(core::FindSignalPin(rover, "sens_nose_rayfan", core::SignalKind::Reading));
     CHECK(rover.obstacles.size() == walls);  // environment untouched
 
     REQUIRE_MESSAGE(studio::ImportEnvironmentFrom(plane.project_dir, rover, err), err);

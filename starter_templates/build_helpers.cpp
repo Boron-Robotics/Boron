@@ -125,7 +125,7 @@ void SetQuickTrainer(core::ProjectData& p) {
 void WireBrain(core::ProjectData& p, const Signals& signals) {
     p.has_robot = true;
     core::SetUpRobotNodes(p);
-    for (const auto& [source, key] : signals) core::AddSignal(p, source, key);
+    for (const auto& [source, kind] : signals) core::AddSignal(p, source, kind);
     auto& g = p.blueprint;
     const auto pin_of = [&](int node, core::PinKind kind) {
         for (const auto& pin : g.pins) if (pin.node_id == node && pin.kind == kind) return pin.id;

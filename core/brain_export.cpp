@@ -32,27 +32,6 @@ double Plain(float value) {
     return digits >= 0 ? std::round(v * scale) / scale : std::round(v / scale) * scale;
 }
 
-struct Meaning {
-    const char* unit;
-    const char* text;
-};
-// Units and directions as Simulation::Observe() gives them.
-const std::map<std::string, Meaning, std::less<>> kMeanings = {
-    {"goal_dir", {"-", "Direction to the nearest goal, length 1, from the robot's first part. x ahead, y left, z up"}},
-    {"goal_dist", {"m", "Distance to the middle of the nearest goal"}},
-    {"velocity", {"m/s", "Speed of the part, seen from the part. x ahead, y left, z up"}},
-    {"gyro", {"rad/s", "Turn rate around the part's own x, y and z, like a gyroscope"}},
-    {"accel", {"m/s^2", "Like an accelerometer: 9.81 upwards while standing still"}},
-    {"gravity_dir", {"-", "Direction of gravity, length 1, seen from the part"}},
-    {"altitude", {"m", "Height above the ground, then height above zero"}},
-    {"contact", {"0 or 1", "1 while the part touches something"}},
-    {"contact_force", {"weight", "Force of all contacts. 1 = the robot's weight on Earth"}},
-    {"airflow", {"m/s", "Air against the wing, wind included, seen from the part. x ahead, y left, z up"}},
-    {"attack_angle", {"rad", "Angle of the air against the wing, up is positive. 0 below 0.1 m/s"}},
-    {"sideslip", {"rad", "Angle of the air from the side. 0 below 0.1 m/s"}},
-    {"dynamic_pressure", {"kPa", "Half the air density times the square of the airflow's speed"}},
-    {"force", {"share", "Force the engine gives now. -1 to 1 is its whole range"}}};
-
 ordered_json InputOf(const ProjectData& p, const Signal& s) {
     ordered_json out;
     const auto ref = FindEntity(p, s.source_id);
@@ -61,7 +40,7 @@ ordered_json InputOf(const ProjectData& p, const Signal& s) {
     const bool named = ref && ref->kind != EntityKind::Robot;
     std::string name = named ? EntityName(p, *ref) : s.label;
     if (named && ref->kind != EntityKind::Sensor) name += " " + s.label;
-    std::string unit = "-", text;
+    std::string unit, text;
     ordered_json more = ordered_json::object();
     if (ref && ref->kind == EntityKind::Sensor) {
         const SensorMount& sensor = p.sensors[ref->index];
@@ -78,16 +57,16 @@ ordered_json InputOf(const ProjectData& p, const Signal& s) {
             more["field_of_view_up_deg"] = Plain(sensor.fov_up_deg);
         }
         if (spec.has_view) more["field_of_view_deg"] = Plain(sensor.fov_deg);
-    } else if (ref && ref->kind == EntityKind::Engine && s.key != "force") {
+    } else if (ref && ref->kind == EntityKind::Engine && s.kind != SignalKind::EngineForce) {
         const EngineMount& e = p.engines[ref->index];
         const bool turns = Turns(e);
-        const bool position = s.key == "position";
+        const bool position = s.kind == SignalKind::EnginePosition;
         unit = std::string(turns ? "rad" : "m") + (position ? "" : "/s");
         text = position ? "Position of the engine, 0 = as built" : "Speed of the engine";
         if (position && IsWheel(e)) text += ". Starts over at -pi after half a turn";
-    } else if (const auto it = kMeanings.find(s.key); it != kMeanings.end()) {
-        unit = it->second.unit;
-        text = it->second.text;
+    } else {
+        unit = SpecOf(s.kind).unit;
+        text = SpecOf(s.kind).meaning;
     }
     out["name"] = name;
     out["count"] = count;

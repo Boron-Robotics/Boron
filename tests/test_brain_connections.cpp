@@ -27,9 +27,9 @@ ProjectData Robot(const TempFolder& dir) {
     AddSensor(p, SensorKind::Altimeter, p.parts[0].id);
     p.sensors[0].name = "Nose_RayFan";
     p.sensors[1].name = "Belly";
-    AddSignal(p, p.sensors[0].id, "reading");
-    AddSignal(p, p.sensors[1].id, "reading");
-    AddSignal(p, p.engines[0].id, "force");
+    AddSignal(p, p.sensors[0].id, SignalKind::Reading);
+    AddSignal(p, p.sensors[1].id, SignalKind::Reading);
+    AddSignal(p, p.engines[0].id, SignalKind::EngineForce);
     return p;
 }
 
@@ -89,7 +89,7 @@ TEST_CASE("A replaced thruster is matched, with the signals that came from it") 
     const auto before = ChosenSignals(trained), after = ChosenSignals(connected->project);
     REQUIRE(before.size() == after.size());
     for (size_t i = 0; i < before.size(); ++i) {
-        CHECK(before[i].key == after[i].key);
+        CHECK(before[i].kind == after[i].kind);
         CHECK(before[i].shape == after[i].shape);
     }
     CHECK(connected->engine_order == std::vector<size_t>{1, 0});  // the new one is last in the project
@@ -164,21 +164,21 @@ TEST_CASE("What cannot work is blocked, what is only different is a warning") {
         ProjectData turning = trained;
         const std::string flap = AddEngine(turning, EngineKind::Hinge, body);
         turning.engines.back().in_network = true;
-        REQUIRE(AddSignal(turning, flap, "force"));
-        REQUIRE(AddSignal(turning, flap, "position"));
+        REQUIRE(AddSignal(turning, flap, SignalKind::EngineForce));
+        REQUIRE(AddSignal(turning, flap, SignalKind::EnginePosition));
         const auto all = SlotsOf(turning);
         std::vector<BrainWire> chosen(all.size());
-        const auto at = [&](const std::string& key) {
-            for (size_t i = 0; i < all.size(); ++i) if (all[i].source_id == flap && all[i].key == key) return i;
+        const auto at = [&](std::optional<SignalKind> kind) {
+            for (size_t i = 0; i < all.size(); ++i) if (all[i].source_id == flap && all[i].signal == kind) return i;
             return all.size();
         };
-        REQUIRE(at("position") < all.size());
-        SetWire(turning, now, chosen, at(""), strong);
-        CHECK(chosen[at("")].to == strong);
-        CHECK(chosen[at("force")].to == strong);
-        CHECK(chosen[at("position")].to.empty());
-        chosen[at("position")].to = strong;
-        CHECK(CheckWires(turning, now, chosen)[at("position")].state == State::Blocked);
+        REQUIRE(at(SignalKind::EnginePosition) < all.size());
+        SetWire(turning, now, chosen, at({}), strong);
+        CHECK(chosen[at({})].to == strong);
+        CHECK(chosen[at(SignalKind::EngineForce)].to == strong);
+        CHECK(chosen[at(SignalKind::EnginePosition)].to.empty());
+        chosen[at(SignalKind::EnginePosition)].to = strong;
+        CHECK(CheckWires(turning, now, chosen)[at(SignalKind::EnginePosition)].state == State::Blocked);
     }
     CHECK(with(0, strong).state == State::Different);
     CHECK(with(0, strong).text == "Max force is 20 N, trained with 4 N");
@@ -196,7 +196,7 @@ TEST_CASE("What cannot work is blocked, what is only different is a warning") {
     two.sensors.push_back(two.sensors[1]);
     two.sensors.back().id = "second";
     two.sensors.back().name = "Second";
-    REQUIRE(AddSignal(two, "second", "reading"));
+    REQUIRE(AddSignal(two, "second", SignalKind::Reading));
     auto twice = SuggestWires(two, trained);
     const size_t second = SlotAt(SlotsOf(two), "Second");
     CHECK(twice[second].to.empty());
@@ -328,7 +328,7 @@ TEST_CASE("A depth grid says itself what a brain would read differently") {
     const TempFolder dir;
     ProjectData trained = Robot(dir);
     const std::string id = AddSensor(trained, SensorKind::DepthGrid, trained.parts[0].id);
-    AddSignal(trained, id, "reading");
+    AddSignal(trained, id, SignalKind::Reading);
     const auto text = [&](const std::function<void(SensorMount&)>& change) {
         ProjectData now = trained;
         change(now.sensors.back());

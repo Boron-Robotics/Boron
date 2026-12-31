@@ -528,7 +528,7 @@ TEST_CASE("The NN Blueprint tab selects, moves and deletes nodes without touchin
     const auto header = [&](int id) { return ws.Blueprint().HeaderOf(id); };
 
     const int layer = core::AddNode(ed.project.blueprint, core::NodeType::Linear, {250, 200});
-    const int fan = core::FindSignalPin(ed.project, "sens_nose_rayfan", "reading");
+    const int fan = core::FindSignalPin(ed.project, "sens_nose_rayfan", core::SignalKind::Reading);
     REQUIRE(core::Connect(ed.project.blueprint, fan, ed.project.blueprint.pins.end()[-2].id));
     ed.Changed();
     frames(2);
@@ -614,12 +614,12 @@ TEST_CASE("The Inspector picks what the network reads") {
     CHECK(!ed.Dirty());
 
     // Clicking down the right edge reaches the first few boxes, the goal's direction first.
-    CHECK(!core::FindSignalPin(ed.project, core::kRobotId, "goal_dir"));
+    CHECK(!core::FindSignalPin(ed.project, core::kRobotId, core::SignalKind::GoalDirection));
     for (float y = 20; y < 160 && !ed.Dirty(); y += 6) {
         ui.ClickAt({265, y}, draw);
         if (!ed.Dirty()) ui.ClickAt({265, y}, draw);  // that was the group's row: open it again
     }
-    CHECK(core::FindSignalPin(ed.project, core::kRobotId, "goal_dir"));
+    CHECK(core::FindSignalPin(ed.project, core::kRobotId, core::SignalKind::GoalDirection));
 
     for (const auto type : {core::NodeType::Linear, core::NodeType::Dropout, core::NodeType::GRU, core::NodeType::Activation,
                             core::NodeType::MathOp, core::NodeType::Split, core::NodeType::EngineOutput}) {
@@ -679,7 +679,7 @@ TEST_CASE("The blueprint editor adds nodes, draws wires and shows problems") {
     ed.view = studio::WorkspaceView::Blueprint;
     frames(5);
     const int inputs = g.nodes[0].id, outputs = g.nodes[1].id;
-    const int fan = core::FindSignalPin(ed.project, "sens_nose_rayfan", "reading");
+    const int fan = core::FindSignalPin(ed.project, "sens_nose_rayfan", core::SignalKind::Reading);
     REQUIRE(ws.Blueprint().Zoom() == doctest::Approx(1));
 
     // Right-click on the canvas opens the list; the picked node appears there, selected.

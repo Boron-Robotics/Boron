@@ -6,6 +6,7 @@
 #include "core/scene_compiler.h"
 #include "core/scene_ops.h"
 #include "core/sensing.h"
+#include "core/signals.h"
 #include "core/way_map.h"
 
 #include <cstdint>
@@ -59,10 +60,7 @@ struct PreparedScene {
     ProjectData project;
     CompiledScene compiled;
     struct Input {
-        enum class Kind : uint8_t {
-            GoalDirection, GoalDistance, Velocity, TurnRate, Acceleration, Gravity, Altitude, Contact, ContactForce,
-            Airflow, AttackAngle, Sideslip, Pressure, EngineForce, EnginePosition, EngineSpeed, Reading,
-        } kind;
+        SignalKind kind;
         size_t index = 0;        // of the part, engine or sensor
         size_t size = 1;
     };

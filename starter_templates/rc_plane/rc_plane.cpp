@@ -135,9 +135,10 @@ void Make(core::ProjectData& p) {
     int number = 0;
     for (const Pole& pole : kPoles) AddPole(p, poles, ++number, pole);
 
+    using S = core::SignalKind;
     WireBrain(p, {
-        {core::kRobotId, "goal_dir"}, {core::kRobotId, "goal_dist"}, {"part_fuselage", "velocity"},
-        {"part_fuselage", "gyro"}, {"part_fuselage", "gravity_dir"},
+        {core::kRobotId, S::GoalDirection}, {core::kRobotId, S::GoalDistance}, {"part_fuselage", S::Velocity},
+        {"part_fuselage", S::TurnRate}, {"part_fuselage", S::Gravity},
     });
 }
 

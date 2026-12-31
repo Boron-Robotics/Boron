@@ -188,7 +188,7 @@ TEST_CASE("The manifest names every input and engine with its unit and limits") 
 
     // Every signal that exists has a meaning.
     for (auto& part : p.parts) part.aero.enabled = true;
-    for (const auto& s : RobotSignals(p)) AddSignal(p, s.source_id, s.key);
+    for (const auto& s : RobotSignals(p)) AddSignal(p, s.source_id, s.kind);
     if (const auto all = WriteManifest(p, err)) {
         for (const auto& i : nlohmann::json::parse(*all)["inputs"]) CHECK_MESSAGE(!i["meaning"].get<std::string>().empty(), i["name"].get<std::string>());
     } else FAIL(err);

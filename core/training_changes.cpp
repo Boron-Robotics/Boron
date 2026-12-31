@@ -242,7 +242,7 @@ std::string NetworkMisfit(const ProjectData& all_trained, const ProjectData& all
 
     const auto signals_before = ChosenSignals(trained), signals_now = ChosenSignals(now);
     const auto find = [](const std::vector<Signal>& all, const Signal& s) {
-        return std::find_if(all.begin(), all.end(), [&](const Signal& o) { return o.source_id == s.source_id && o.key == s.key; });
+        return std::find_if(all.begin(), all.end(), [&](const Signal& o) { return o.source_id == s.source_id && o.kind == s.kind; });
     };
     for (const auto& s : signals_now) {
         const auto old = find(signals_before, s);

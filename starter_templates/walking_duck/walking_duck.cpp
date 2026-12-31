@@ -149,13 +149,14 @@ void Make(core::ProjectData& p) {
     eyes.max_range = 2;
     eyes.geomgroup_mask = 1u << core::kGeomGroupTerrain | 1u << core::kGeomGroupObstacle;
 
+    using S = core::SignalKind;
     WireBrain(p, {
-        {core::kRobotId, "goal_dir"}, {core::kRobotId, "goal_dist"}, {"part_body", "velocity"}, {"part_body", "gyro"},
-        {"part_body", "gravity_dir"}, {"part_foot_l", "contact"}, {"part_foot_r", "contact"},
-        {"eng_hip_turn_l", "position"}, {"eng_hip_side_l", "position"}, {"eng_hip_l", "position"}, {"eng_knee_l", "position"}, {"eng_ankle_l", "position"},
-        {"eng_hip_turn_r", "position"}, {"eng_hip_side_r", "position"}, {"eng_hip_r", "position"}, {"eng_knee_r", "position"}, {"eng_ankle_r", "position"},
-        {"eng_hip_turn_l", "speed"}, {"eng_hip_side_l", "speed"}, {"eng_hip_l", "speed"}, {"eng_knee_l", "speed"}, {"eng_ankle_l", "speed"},
-        {"eng_hip_turn_r", "speed"}, {"eng_hip_side_r", "speed"}, {"eng_hip_r", "speed"}, {"eng_knee_r", "speed"}, {"eng_ankle_r", "speed"},
+        {core::kRobotId, S::GoalDirection}, {core::kRobotId, S::GoalDistance}, {"part_body", S::Velocity}, {"part_body", S::TurnRate},
+        {"part_body", S::Gravity}, {"part_foot_l", S::Contact}, {"part_foot_r", S::Contact},
+        {"eng_hip_turn_l", S::EnginePosition}, {"eng_hip_side_l", S::EnginePosition}, {"eng_hip_l", S::EnginePosition}, {"eng_knee_l", S::EnginePosition}, {"eng_ankle_l", S::EnginePosition},
+        {"eng_hip_turn_r", S::EnginePosition}, {"eng_hip_side_r", S::EnginePosition}, {"eng_hip_r", S::EnginePosition}, {"eng_knee_r", S::EnginePosition}, {"eng_ankle_r", S::EnginePosition},
+        {"eng_hip_turn_l", S::EngineSpeed}, {"eng_hip_side_l", S::EngineSpeed}, {"eng_hip_l", S::EngineSpeed}, {"eng_knee_l", S::EngineSpeed}, {"eng_ankle_l", S::EngineSpeed},
+        {"eng_hip_turn_r", S::EngineSpeed}, {"eng_hip_side_r", S::EngineSpeed}, {"eng_hip_r", S::EngineSpeed}, {"eng_knee_r", S::EngineSpeed}, {"eng_ankle_r", S::EngineSpeed},
     });
 }
 

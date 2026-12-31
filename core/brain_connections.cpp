@@ -119,7 +119,7 @@ WireCheck Compare(const ProjectData& trained, const ProjectData& now, const Brai
         ComparePlaces(trained, now, slot.source_id, to, true, true, other);
         return Sentence(other);
     }
-    const auto a = FindSignal(trained, slot.source_id, slot.key), b = FindSignal(now, to, slot.key);
+    const auto a = FindSignal(trained, slot.source_id, *slot.signal), b = FindSignal(now, to, *slot.signal);
     if (!a || !b) return {State::Blocked, Say("connect_brain.blocked.gone")};
     if (ValuesOf(*a) != ValuesOf(*b)) return {State::Blocked, Say("connect_brain.blocked.wrong_size", {{"now", Values(ValuesOf(*b))}, {"trained", ValuesOf(*a)}})};
     if (const SensorMount *s = ById(trained.sensors, slot.source_id), *t = ById(now.sensors, to); s && t) {
@@ -154,12 +154,12 @@ float DecisionsPerSecond(const ProjectData& p) { return static_cast<float>(p.sim
 std::vector<BrainSlot> Slots(const ProjectData& trained) {
     std::vector<BrainSlot> out;
     for (const auto* e : NetworkEngines(trained)) {
-        out.push_back({true, e->id, "", e->name, Say("connect_brain.detail.engine", {{"kind", Word(SpecOf(e->kind).name)}, {"force", ShortNumber(e->max_force)}, {"unit", SpecOf(e->kind).ForceUnit()}})});
+        out.push_back({true, e->id, {}, e->name, Say("connect_brain.detail.engine", {{"kind", Word(SpecOf(e->kind).name)}, {"force", ShortNumber(e->max_force)}, {"unit", SpecOf(e->kind).ForceUnit()}})});
     }
     for (const auto& s : ChosenSignals(trained)) {
         const auto* sensor = ById(trained.sensors, s.source_id);
         const std::string values = Values(ValuesOf(s));
-        out.push_back({false, s.source_id, s.key, NameOf(trained, s), sensor ? Say("connect_brain.detail.sensor", {{"kind", Word(SpecOf(sensor->kind).name)}, {"values", values}}) : values});
+        out.push_back({false, s.source_id, s.kind, NameOf(trained, s), sensor ? Say("connect_brain.detail.sensor", {{"kind", Word(SpecOf(sensor->kind).name)}, {"values", values}}) : values});
     }
     return out;
 }
@@ -175,7 +175,7 @@ std::vector<BrainTarget> TargetsFor(const ProjectData& all, const BrainSlot& slo
     if (slot.engine) {
         for (const auto& e : p.engines) out.push_back({e.id, e.name});
     } else {
-        for (const auto& s : RobotSignals(p)) if (s.key == slot.key) out.push_back({s.source_id, NameOf(p, s)});
+        for (const auto& s : RobotSignals(p)) if (s.kind == slot.signal) out.push_back({s.source_id, NameOf(p, s)});
     }
     return out;
 }
@@ -187,7 +187,7 @@ std::vector<BrainWire> SuggestWires(const ProjectData& all_trained, const Projec
     std::vector<BrainWire> wires(slots.size());
     std::map<std::string, std::string> instead;  // by source in training, what stands for it now
     const auto taken = [&](const BrainSlot& slot, const std::string& id) {
-        for (size_t i = 0; i < slots.size(); ++i) if (slots[i].engine == slot.engine && slots[i].key == slot.key && wires[i].to == id) return true;
+        for (size_t i = 0; i < slots.size(); ++i) if (slots[i].engine == slot.engine && slots[i].signal == slot.signal && wires[i].to == id) return true;
         return false;
     };
     const auto each = [&](const auto& find) {
@@ -227,7 +227,7 @@ std::vector<BrainWire> SuggestWires(const ProjectData& all_trained, const Projec
         // Two slots that want the same one: neither is clear.
         size_t wanting = 0;
         for (size_t i = 0; i < slots.size(); ++i) {
-            wanting += slots[i].engine == s.engine && slots[i].key == s.key && wires[i].to.empty() && !only.empty() && Suggested(trained, now, slots[i], only);
+            wanting += slots[i].engine == s.engine && slots[i].signal == s.signal && wires[i].to.empty() && !only.empty() && Suggested(trained, now, slots[i], only);
         }
         return wanting == 1 ? only : std::string();
     });
@@ -260,7 +260,7 @@ std::vector<WireCheck> CheckWires(const ProjectData& all_trained, const ProjectD
         out[i] = Compare(trained, now, slots[i], wire.to);
         if (out[i].state == State::Blocked) continue;
         for (size_t j = 0; j < slots.size() && j < wires.size(); ++j) {
-            if (j == i || slots[j].engine != slots[i].engine || slots[j].key != slots[i].key || wires[j].to != wire.to) continue;
+            if (j == i || slots[j].engine != slots[i].engine || slots[j].signal != slots[i].signal || wires[j].to != wire.to) continue;
             if (slots[i].engine) out[i] = {State::Blocked, Say("connect_brain.blocked.used_twice", {{"other", slots[j].name}})};
             else out[i] = {State::Different, Say("connect_brain.different.shared", {{"other", slots[j].name}})};
             break;
@@ -313,14 +313,14 @@ std::optional<ConnectedRobot> ConnectRobot(const ProjectData& all_trained, const
     // Signals that were chosen but did not exist in training must not appear now.
     auto& g = p.blueprint;
     std::erase_if(g.pins, [&](const GraphPin& pin) {
-        const bool unused = !pin.feature.empty() && std::none_of(slots.begin(), slots.end(), [&](const BrainSlot& s) { return !s.engine && s.source_id == pin.source_id && s.key == pin.feature; });
+        const bool unused = !pin.feature.empty() && std::none_of(slots.begin(), slots.end(), [&](const BrainSlot& s) { return !s.engine && s.source_id == pin.source_id && s.signal == SignalNamed(pin.feature); });
         if (unused) std::erase_if(g.links, [&](const GraphLink& l) { return l.start_pin_id == pin.id || l.end_pin_id == pin.id; });
         return unused;
     });
     for (auto& pin : g.pins) {
         if (pin.feature.empty()) continue;
         for (size_t i = 0; i < slots.size(); ++i) {
-            if (slots[i].engine || slots[i].source_id != pin.source_id || slots[i].key != pin.feature) continue;
+            if (slots[i].engine || slots[i].source_id != pin.source_id || slots[i].signal != SignalNamed(pin.feature)) continue;
             pin.source_id = wires[i].to;
             break;
         }
@@ -335,13 +335,16 @@ std::optional<ConnectedRobot> ConnectRobot(const ProjectData& all_trained, const
 
 // ---- The file ----
 
+// Empty for an engine.
+static std::string SavedSignal(const BrainSlot& slot) { return slot.signal ? SpecOf(*slot.signal).saved : ""; }
+
 std::filesystem::path WiresFile(const std::filesystem::path& run) { return run / "connections.json"; }
 
 bool SaveWires(const std::filesystem::path& run, const ProjectData& trained, std::span<const BrainWire> wires, std::string& out_error) {
     const auto slots = SlotsOf(trained);
     json out = {{"version", 1}, {"connections", json::array()}};
     for (size_t i = 0; i < slots.size() && i < wires.size(); ++i) {
-        out["connections"].push_back({{"from", slots[i].source_id}, {"signal", slots[i].key}, {"to", wires[i].to}});
+        out["connections"].push_back({{"from", slots[i].source_id}, {"signal", SavedSignal(slots[i])}, {"to", wires[i].to}});
     }
     return ReplaceFile(WiresFile(run), out.dump(2, ' ', false, json::error_handler_t::replace) + "\n", out_error);
 }
@@ -360,7 +363,7 @@ std::vector<BrainWire> LoadWires(const std::filesystem::path& run, const Project
     for (const auto& row : all["connections"]) {
         if (!row.is_object()) continue;
         for (size_t i = 0; i < slots.size(); ++i) {
-            if (slots[i].source_id == word(row, "from") && slots[i].key == word(row, "signal")) out[i].to = word(row, "to");
+            if (slots[i].source_id == word(row, "from") && SavedSignal(slots[i]) == word(row, "signal")) out[i].to = word(row, "to");
         }
     }
     return out;

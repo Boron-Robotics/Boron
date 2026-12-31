@@ -613,7 +613,7 @@ TEST_CASE("The network learns, is saved, and goes on where it stopped") {
     CHECK(check(changed).problem.empty());
     CHECK(check(changed).changes.empty());
     ProjectData more = changed;
-    AddSignal(more, more.parts[0].id, "altitude");
+    AddSignal(more, more.parts[0].id, SignalKind::Altitude);
     CHECK(check(more).problem.find("it cannot read") != std::string::npos);
     CHECK(check(more).as_before);
     CHECK_FALSE(StartTraining(dir.Trainings(), BORON_TRAINER, more, options, err));

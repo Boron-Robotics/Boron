@@ -402,6 +402,7 @@ add_library(boron_core STATIC
     core/scaling.cpp
     core/play_area.cpp
     core/graph.cpp
+    core/signals.cpp
     core/engine_control.cpp
     core/training_text.cpp
     core/help.cpp

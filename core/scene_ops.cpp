@@ -413,8 +413,8 @@ std::vector<std::string> Insert(ProjectData& p, const SceneClip& clip, const std
         if (parent != clip.tops[i].parent && FindEntity(p, id)->kind < EntityKind::Engine) SetEntityFrame(p, id, clip.tops[i].world);
         out.push_back(id);
     }
-    for (const auto& [sensor, key] : clip.signals) {
-        if (const auto id = renamed(sensor); !id.empty()) AddSignal(p, id, key);
+    for (const auto& [sensor, kind] : clip.signals) {
+        if (const auto id = renamed(sensor); !id.empty()) AddSignal(p, id, kind);
     }
     return out;
 }
@@ -1045,7 +1045,8 @@ SceneClip CopyEntities(const ProjectData& p, std::span<const std::string> ids) {
     copy(p.engines, clip.items.engines);
     copy(p.sensors, clip.items.sensors);
     for (const auto& pin : p.blueprint.pins) {
-        if (FindIn(clip.items.sensors, pin.source_id) != clip.items.sensors.end()) clip.signals.emplace_back(pin.source_id, pin.feature);
+        const auto kind = SignalNamed(pin.feature);
+        if (kind && FindIn(clip.items.sensors, pin.source_id) != clip.items.sensors.end()) clip.signals.emplace_back(pin.source_id, *kind);
     }
     return clip;
 }

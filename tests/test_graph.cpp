@@ -56,27 +56,27 @@ TEST_CASE("The robot brings its input and output nodes, with sensors already on"
     CHECK(RobotSignals(p).empty());
     Bot b;
     CHECK(b.g.nodes.size() == 2);
-    CHECK(FindSignalPin(b.p, b.fan, "reading"));
+    CHECK(FindSignalPin(b.p, b.fan, SignalKind::Reading));
     CHECK(b.g.pins.size() == 3);  // all signals, the fan and the engine input: everything else is the user's choice
 
     // Any signal can be switched on and off, once each.
-    const int goal = AddSignal(b.p, kRobotId, "goal_dir");
+    const int goal = AddSignal(b.p, kRobotId, SignalKind::GoalDirection);
     REQUIRE(goal);
-    CHECK(AddSignal(b.p, kRobotId, "goal_dir") == goal);
-    CHECK(AddSignal(b.p, b.hinge, "position"));
-    CHECK(!AddSignal(b.p, b.p.engines[1].id, "position"));  // a thruster has none
-    CHECK(!AddSignal(b.p, "obs_99", "velocity"));
-    CHECK(!AddSignal(b.p, b.body, "airflow"));
+    CHECK(AddSignal(b.p, kRobotId, SignalKind::GoalDirection) == goal);
+    CHECK(AddSignal(b.p, b.hinge, SignalKind::EnginePosition));
+    CHECK(!AddSignal(b.p, b.p.engines[1].id, SignalKind::EnginePosition));  // a thruster has none
+    CHECK(!AddSignal(b.p, "obs_99", SignalKind::Velocity));
+    CHECK(!AddSignal(b.p, b.body, SignalKind::Airflow));
     b.p.parts[0].aero.enabled = true;
-    CHECK(AddSignal(b.p, b.body, "airflow"));
-    CHECK(RemoveSignal(b.p, b.fan, "reading"));
-    CHECK(!RemoveSignal(b.p, b.fan, "reading"));
+    CHECK(AddSignal(b.p, b.body, SignalKind::Airflow));
+    CHECK(RemoveSignal(b.p, b.fan, SignalKind::Reading));
+    CHECK(!RemoveSignal(b.p, b.fan, SignalKind::Reading));
 
     // What the user removed stays removed when the project is opened again.
     ProjectData back;
     std::string err;
     REQUIRE_MESSAGE(ProjectFromJson(ProjectToJson(b.p), back, err), err);
-    CHECK(!FindSignalPin(back, b.fan, "reading"));
+    CHECK(!FindSignalPin(back, b.fan, SignalKind::Reading));
     CHECK(ProjectToJson(back) == ProjectToJson(b.p));
 
     CHECK(!AddNode(b.g, NodeType::RobotInput, {0, 0}));
@@ -86,7 +86,7 @@ TEST_CASE("The robot brings its input and output nodes, with sensors already on"
 TEST_CASE("Wires follow the rules") {
     Bot b;
     auto& g = b.g;
-    const int fan = FindSignalPin(b.p, b.fan, "reading"), goal = AddSignal(b.p, kRobotId, "goal_dir");
+    const int fan = FindSignalPin(b.p, b.fan, SignalKind::Reading), goal = AddSignal(b.p, kRobotId, SignalKind::GoalDirection);
     const int concat = AddNode(g, NodeType::Concat, {0, 0}), linear = AddNode(g, NodeType::Linear, {0, 0});
     std::string why;
 
@@ -118,13 +118,13 @@ TEST_CASE("Wires follow the rules") {
 TEST_CASE("Sizes are worked out through the whole network") {
     Bot b;
     auto& g = b.g;
-    const int fan = FindSignalPin(b.p, b.fan, "reading");
+    const int fan = FindSignalPin(b.p, b.fan, SignalKind::Reading);
     const auto radar = AddSensor(b.p, SensorKind::DopplerRadar, b.body);
     const int concat = AddNode(g, NodeType::Concat, {0, 0}), norm = AddNode(g, NodeType::RunningNorm, {0, 0}),
               history = AddNode(g, NodeType::HistoryStack, {0, 0}), linear = AddNode(g, NodeType::Linear, {0, 0}),
               split = AddNode(g, NodeType::Split, {0, 0}), engines = NodeId(g, NodeType::EngineOutput);
     Connect(g, fan, In(g, concat));
-    Connect(g, FindSignalPin(b.p, radar, "reading"), In(g, concat));
+    Connect(g, FindSignalPin(b.p, radar, SignalKind::Reading), In(g, concat));
     Connect(g, Out(g, concat), In(g, norm));
     Connect(g, Out(g, norm), In(g, history));
     Connect(g, Out(g, history), In(g, linear));
@@ -134,7 +134,7 @@ TEST_CASE("Sizes are worked out through the whole network") {
 
     auto r = CheckGraph(b.p);
     CHECK(r.issues.empty());
-    CHECK(r.shapes[FindSignalPin(b.p, radar, "reading")] == std::vector<int>{8, 2});
+    CHECK(r.shapes[FindSignalPin(b.p, radar, SignalKind::Reading)] == std::vector<int>{8, 2});
     CHECK(r.SizeOf(Out(g, concat)) == 32);
     CHECK(r.SizeOf(Out(g, history)) == 128);
     CHECK(r.SizeOf(Out(g, linear)) == 64);
@@ -157,7 +157,7 @@ TEST_CASE("Sizes are worked out through the whole network") {
     const int add = AddNode(g, NodeType::MathOp, {0, 0});
     Connect(g, fan, In(g, add));
     CHECK(CheckGraph(b.p).SizeOf(Out(g, add)) == 20);
-    Connect(g, FindSignalPin(b.p, radar, "reading"), In(g, add));
+    Connect(g, FindSignalPin(b.p, radar, SignalKind::Reading), In(g, add));
     CHECK(Issues(b.p).find("same size (now 20, 16)") != std::string::npos);
 
     b.p.sensors[0].num_rays = 60000;
@@ -169,8 +169,8 @@ TEST_CASE("Sizes are worked out through the whole network") {
 TEST_CASE("Robot changes update the blueprint") {
     Bot b;
     auto& g = b.g;
-    const int fan = FindSignalPin(b.p, b.fan, "reading"), speed = AddSignal(b.p, b.hinge, "speed"),
-              goal = AddSignal(b.p, kRobotId, "goal_dist"), concat = AddNode(g, NodeType::Concat, {0, 0});
+    const int fan = FindSignalPin(b.p, b.fan, SignalKind::Reading), speed = AddSignal(b.p, b.hinge, SignalKind::EngineSpeed),
+              goal = AddSignal(b.p, kRobotId, SignalKind::GoalDistance), concat = AddNode(g, NodeType::Concat, {0, 0});
     for (const int pin : {fan, speed, goal}) REQUIRE(Connect(g, pin, In(g, concat)));
 
     RenameEntity(b.p, b.fan, "Front Eye");
@@ -179,11 +179,11 @@ TEST_CASE("Robot changes update the blueprint") {
     CHECK(PinLabel(b.p, *FindPin(g, speed)) == "Axle Speed");
     CHECK(PinLabel(b.p, *FindPin(g, goal)) == "Goal Distance");
     ReplaceId(b.p, b.fan, "sens_new");
-    CHECK(FindSignalPin(b.p, "sens_new", "reading") == fan);
+    CHECK(FindSignalPin(b.p, "sens_new", SignalKind::Reading) == fan);
 
     // A mirrored sensor is a new sensor.
     const auto twin = MirrorEntity(b.p, "sens_new", 1);
-    CHECK(FindSignalPin(b.p, twin, "reading"));
+    CHECK(FindSignalPin(b.p, twin, SignalKind::Reading));
 
     // Deleting a sensor removes only its own pin and wire.
     RemoveEntity(b.p, "sens_new");
@@ -198,7 +198,7 @@ TEST_CASE("Robot changes update the blueprint") {
 
     // A part that stops giving something keeps its wire and says so.
     b.p.parts[0].aero.enabled = true;
-    AddSignal(b.p, b.body, "attack_angle");
+    AddSignal(b.p, b.body, SignalKind::AttackAngle);
     b.p.parts[0].aero.enabled = false;
     CHECK(Issues(b.p).find("Angle") == std::string::npos);
     CHECK(Issues(b.p).find("is no longer available") != std::string::npos);
@@ -224,11 +224,11 @@ TEST_CASE("Older and damaged graphs are repaired when a project is opened") {
     ProjectData old;
     REQUIRE_MESSAGE(ProjectFromJson(doc, old, err), err);
     CHECK(old.blueprint.nodes.size() == 2);
-    CHECK(FindSignalPin(old, b.fan, "reading"));
+    CHECK(FindSignalPin(old, b.fan, SignalKind::Reading));
 
     auto& g = b.g;
     const int a = AddNode(g, NodeType::Linear, {0, 0}), c = AddNode(g, NodeType::Linear, {0, 0});
-    const int fan = FindSignalPin(b.p, b.fan, "reading");
+    const int fan = FindSignalPin(b.p, b.fan, SignalKind::Reading);
     Connect(g, fan, In(g, a));
     Connect(g, Out(g, a), In(g, c));
     const auto good = ProjectToJson(b.p);
@@ -275,7 +275,7 @@ TEST_CASE("Older and damaged graphs are repaired when a project is opened") {
 TEST_CASE("Auto-layout follows the wires from left to right") {
     Bot b;
     const int inputs = NodeId(b.g, NodeType::RobotInput), outputs = NodeId(b.g, NodeType::EngineOutput);
-    const int fan = FindSignalPin(b.p, b.fan, "reading"), speed = AddSignal(b.p, b.body, "velocity");
+    const int fan = FindSignalPin(b.p, b.fan, SignalKind::Reading), speed = AddSignal(b.p, b.body, SignalKind::Velocity);
     const int low = AddNode(b.g, NodeType::Linear, {0, 0}), high = AddNode(b.g, NodeType::Linear, {0, 0});
     const int join = AddNode(b.g, NodeType::Concat, {0, 0}), loose = AddNode(b.g, NodeType::Dropout, {0, 0});
     REQUIRE(Connect(b.g, speed, In(b.g, low)));
@@ -308,7 +308,7 @@ TEST_CASE("Auto-layout follows the wires from left to right") {
 
 TEST_CASE("One wire can carry everything the robot offers") {
     Bot b;
-    const int all = AllSignalsPin(b.g), fan = FindSignalPin(b.p, b.fan, "reading");
+    const int all = AllSignalsPin(b.g), fan = FindSignalPin(b.p, b.fan, SignalKind::Reading);
     REQUIRE(all);
     CHECK(CheckGraph(b.p).SizeOf(all) == 16);
     const int join = AddNode(b.g, NodeType::Concat, {0, 0}), linear = AddNode(b.g, NodeType::Linear, {0, 0});
@@ -324,14 +324,14 @@ TEST_CASE("One wire can carry everything the robot offers") {
     CHECK(Connect(b.g, Out(b.g, linear), In(b.g, join)));  // other nodes can still join in
 
     // What is chosen later joins by itself, and what is removed leaves.
-    AddSignal(b.p, b.body, "velocity");
+    AddSignal(b.p, b.body, SignalKind::Velocity);
     CHECK(CheckGraph(b.p).SizeOf(In(b.g, linear)) == 19);
-    RemoveSignal(b.p, b.fan, "reading");
+    RemoveSignal(b.p, b.fan, SignalKind::Reading);
     CHECK(CheckGraph(b.p).SizeOf(In(b.g, linear)) == 3);
-    RemoveSignal(b.p, b.body, "velocity");
+    RemoveSignal(b.p, b.body, SignalKind::Velocity);
     CHECK(CheckGraph(b.p).SizeOf(all) == 0);
     CHECK(Issues(b.p).find("Choose at least one") != std::string::npos);
-    const int again = AddSignal(b.p, b.fan, "reading");
+    const int again = AddSignal(b.p, b.fan, SignalKind::Reading);
 
     // Saved wires survive, and a project from before this pin gets one.
     const auto links = b.g.links.size();
@@ -341,7 +341,7 @@ TEST_CASE("One wire can carry everything the robot offers") {
     std::erase_if(b.g.pins, [&](const auto& pin) { return pin.id == all; });
     RepairGraph(b.p);
     CHECK(AllSignalsPin(b.g));
-    CHECK(FindSignalPin(b.p, b.fan, "reading") == again);
+    CHECK(FindSignalPin(b.p, b.fan, SignalKind::Reading) == again);
 
     RemoveEntity(b.p, kRobotId);
     CHECK(!AllSignalsPin(b.g));
@@ -363,7 +363,7 @@ TEST_CASE("Engines can be taken out of the network and stay on the robot") {
     CHECK(Issues(b.p).find("one value per engine: 1, not 2") != std::string::npos);
     FindNode(b.g, linear)->params["out_features"] = 1;
     CHECK(Issues(b.p).empty());
-    CHECK(AddSignal(b.p, b.hinge, "position"));  // it can still be read
+    CHECK(AddSignal(b.p, b.hinge, SignalKind::EnginePosition));  // it can still be read
     b.p.engines[1].in_network = false;
     CHECK(Issues(b.p).find("Choose at least one engine") != std::string::npos);
 

@@ -34,7 +34,7 @@ struct Scene {
         eye = AddSensor(p, SensorKind::Altimeter, body);
         spare = AddEngine(p, EngineKind::Thruster, body);
         p.engines.back().in_network = false;
-        for (const auto& s : SignalsOf(p, eye)) RemoveSignal(p, s.source_id, s.key);
+        for (const auto& s : SignalsOf(p, eye)) RemoveSignal(p, s.source_id, s.kind);
     }
 };
 
@@ -157,7 +157,7 @@ TEST_CASE("Hidden things are not in the physics") {
 
 TEST_CASE("The brain neither reads nor controls hidden things") {
     Scene s;
-    for (const auto& signal : SignalsOf(s.p, s.eye)) AddSignal(s.p, signal.source_id, signal.key);
+    for (const auto& signal : SignalsOf(s.p, s.eye)) AddSignal(s.p, signal.source_id, signal.kind);
     const auto with = WriteTorchCode(s.p, s.err);
     REQUIRE_MESSAGE(with, s.err);
     CHECK(WriteManifest(s.p, s.err)->find("Altimeter") != std::string::npos);

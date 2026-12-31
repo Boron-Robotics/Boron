@@ -78,9 +78,10 @@ void Make(core::ProjectData& p) {
     constexpr core::LevelArea kPan = {{-16, -16}, {16, 16}};
     core::ApplyLandscape(p, core::LandscapeKind::Desert, {&kPan, 1});
 
+    using S = core::SignalKind;
     WireBrain(p, {
-        {core::kRobotId, "goal_dir"}, {core::kRobotId, "goal_dist"}, {"part_body", "velocity"}, {"part_body", "gyro"},
-        {"part_body", "gravity_dir"},
+        {core::kRobotId, S::GoalDirection}, {core::kRobotId, S::GoalDistance}, {"part_body", S::Velocity}, {"part_body", S::TurnRate},
+        {"part_body", S::Gravity},
     });
 }
 

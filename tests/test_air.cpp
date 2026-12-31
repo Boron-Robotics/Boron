@@ -276,7 +276,7 @@ TEST_CASE("The brain feels the wind") {
     CHECK(still->Air(0).flow[0] == doctest::Approx(-10));
     CHECK(still->Air(0).attack == doctest::Approx(0));
     p.sim.base_wind = {-5, 0, 3};
-    for (const char* signal : {"airflow", "attack_angle", "sideslip", "dynamic_pressure"}) REQUIRE(AddSignal(p, part.id, signal) != 0);
+    for (const auto signal : {SignalKind::Airflow, SignalKind::AttackAngle, SignalKind::Sideslip, SignalKind::Pressure}) REQUIRE(AddSignal(p, part.id, signal) != 0);
     const auto windy = Run(p);
     std::vector<float> seen(windy->ObservationSize());
     REQUIRE(seen.size() == 6);

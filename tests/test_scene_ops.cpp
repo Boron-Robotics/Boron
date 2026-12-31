@@ -51,7 +51,7 @@ TEST_CASE("Removing a part removes its children, mounts and blueprint nodes") {
     const auto child = AddPart(p, root);
     AddEngine(p, EngineKind::Hinge, child);
     AddSensor(p, SensorKind::RayFan, root);
-    const int read = AddSignal(p, child, "velocity");
+    const int read = AddSignal(p, child, SignalKind::Velocity);
     const int layer = AddNode(p.blueprint, NodeType::Linear, {0, 0});
     REQUIRE(Connect(p.blueprint, read, p.blueprint.pins.end()[-2].id));
     CHECK(RemoveEntity(p, child));
@@ -230,7 +230,7 @@ TEST_CASE("Objects become robot parts when moved in and plain objects when moved
     const auto hinge = AddEngine(p, EngineKind::Hinge, wheel);
     const auto eye = AddSensor(p, SensorKind::RayFan, second);
     const auto twin = MirrorEntity(p, wheel, 1);
-    const int read = AddSignal(p, wheel, "velocity");
+    const int read = AddSignal(p, wheel, SignalKind::Velocity);
     CHECK(read);
     CHECK(MountsWithin(p, body) == Ids{hinge});
     const Vec3 at = EntityFrame(p, wheel)->pos;

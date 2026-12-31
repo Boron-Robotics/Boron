@@ -76,7 +76,7 @@ FoundNode FindNodeCalled(const core::ProjectData& p, std::string text) {
 
 // What a person calls a signal: "Body Velocity", or only the name of a sensor.
 std::string SignalName(const core::ProjectData& p, const core::Signal& s) {
-    return core::PinLabel(p, {.source_id = s.source_id, .feature = s.key});
+    return core::PinLabel(p, {.source_id = s.source_id, .feature = core::SpecOf(s.kind).saved});
 }
 std::vector<std::string> SignalNames(const core::ProjectData& p, const std::vector<core::Signal>& signals) {
     std::vector<std::string> out;
@@ -134,7 +134,7 @@ ToolResult Read(const Workplace& at, const Inputs&) {
     }
     const auto chosen = core::ChosenSignals(p);
     std::vector<core::Signal> rest;
-    for (auto& s : core::RobotSignals(p)) if (!core::FindSignalPin(p, s.source_id, s.key)) rest.push_back(std::move(s));
+    for (auto& s : core::RobotSignals(p)) if (!core::FindSignalPin(p, s.source_id, s.kind)) rest.push_back(std::move(s));
     std::vector<std::string> controlled, others;
     for (const auto& e : p.engines) (core::InNetwork(p, e) ? controlled : others).push_back(e.name);
     const auto list = [&](const char* title, const std::vector<std::string>& names) { if (!names.empty()) out += "\n- **" + std::string(title) + "** " + Join(names); };
@@ -213,14 +213,14 @@ ToolResult RemoveNode(const Workplace& at, const Inputs& in) {
 ToolResult SetSignal(core::ProjectData& p, const std::string& name, const nlohmann::json& value) {
     const auto signal = FindSignalCalled(p, name);
     if (!signal) return Failed(Say("ai_tool.network.no_signal", {{"name", name}, {"signals", Join(SignalNames(p, core::RobotSignals(p)))}}));
-    bool on = core::FindSignalPin(p, signal->source_id, signal->key) != 0;
+    bool on = core::FindSignalPin(p, signal->source_id, signal->kind) != 0;
     const bool was = on;
     core::Setting s{.name = "ai_tool.network.signal", .value = &on};
     if (std::string why = core::SetValue(s, value); !why.empty()) return Failed(std::move(why));
     const std::string label = SignalName(p, *signal);
     if (on == was) return Answer(on ? Say("ai_tool.network.reads_already", {{"signal", label}}) : Say("ai_tool.network.never_read", {{"signal", label}}));
-    if (on) core::AddSignal(p, signal->source_id, signal->key);
-    else core::RemoveSignal(p, signal->source_id, signal->key);
+    if (on) core::AddSignal(p, signal->source_id, signal->kind);
+    else core::RemoveSignal(p, signal->source_id, signal->kind);
     return Changed(on ? Say("ai_tool.network.signal_on", {{"signal", label}}) : Say("ai_tool.network.signal_off", {{"signal", label}}));
 }
 
@@ -308,9 +308,9 @@ FoundPin FindOutput(core::ProjectData& p, int node_id, const std::string& name, 
         if (name.empty() || core::SameName(name, "all")) return {core::AllSignalsPin(g), {}};
         const auto signal = FindSignalCalled(p, name);
         if (!signal) return {0, Say("ai_tool.network.no_signal", {{"name", name}, {"signals", Join(SignalNames(p, core::RobotSignals(p)))}})};
-        const int pin = core::FindSignalPin(p, signal->source_id, signal->key);
+        const int pin = core::FindSignalPin(p, signal->source_id, signal->kind);
         if (!pin && !may_add) return {0, Say("ai_tool.network.never_read", {{"signal", name}})};
-        return {pin ? pin : core::AddSignal(p, signal->source_id, signal->key), {}};
+        return {pin ? pin : core::AddSignal(p, signal->source_id, signal->kind), {}};
     }
     if (name.empty()) return {pins.front()->id, {}};
     std::vector<std::string> names;

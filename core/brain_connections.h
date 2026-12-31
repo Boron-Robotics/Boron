@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/signals.h"
 #include "core/scene_data.h"
 
 #include <cstdint>
@@ -18,7 +19,7 @@ namespace boron::core {
 struct BrainSlot {
     bool engine = false;
     std::string source_id;   // in the project it learned with
-    std::string key;         // of the signal, see Signal::key
+    std::optional<SignalKind> signal = {};  // that it reads
     std::string name;        // "Nose_Thruster", "Fuselage Velocity"
     std::string detail;      // "Thruster, 10 N", "3 values"
 };
@@ -27,7 +28,7 @@ std::vector<BrainSlot> SlotsOf(const ProjectData& trained);
 
 // What could be chosen for a slot: all engines, or the signals with the same meaning. Not all of them fit.
 struct BrainTarget {
-    std::string id;          // of the entity; a signal keeps the key of its slot
+    std::string id;          // of the entity; a signal keeps the kind of its slot
     std::string name;
 };
 std::vector<BrainTarget> TargetsFor(const ProjectData& now, const BrainSlot& slot);

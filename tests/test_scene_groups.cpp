@@ -140,7 +140,7 @@ TEST_CASE("Copied engines and sensors start without wires in the brain") {
     REQUIRE(count(sensor) > 0);
     AddNode(p.blueprint, NodeType::Linear, {0, 0});
     const int layer = p.blueprint.pins.end()[-2].id;
-    REQUIRE(Connect(p.blueprint, FindSignalPin(p, sensor, "reading"), layer));
+    REQUIRE(Connect(p.blueprint, FindSignalPin(p, sensor, SignalKind::Reading), layer));
 
     const auto copy = DuplicateEntities(p, Ids{sensor, p.engines[0].id});
     REQUIRE(copy.size() == 2);
@@ -148,7 +148,7 @@ TEST_CASE("Copied engines and sensors start without wires in the brain") {
     const std::string twin = p.sensors[1].id;
     CHECK(count(twin) == count(sensor));
     CHECK(p.blueprint.links.size() == 1);
-    CHECK(p.blueprint.links[0].start_pin_id == FindSignalPin(p, sensor, "reading"));
+    CHECK(p.blueprint.links[0].start_pin_id == FindSignalPin(p, sensor, SignalKind::Reading));
 }
 
 TEST_CASE("A copy can be pasted elsewhere, more than once and after the original is gone") {

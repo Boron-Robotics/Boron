@@ -61,10 +61,10 @@ TEST_CASE("The network sees movement and the goal from the part's own point of v
     b.p.robot_pose.rot_deg = {0, 0, 90};  // looks along +Y of the world and moves along +X
     AddTrigger(b.p, TriggerKind::GoalZone, {0, 4, 5});
     AddTrigger(b.p, TriggerKind::GoalZone, {-9, 0, 5});
-    AddSignal(b.p, kRobotId, "goal_dir");
-    AddSignal(b.p, b.body, "velocity");
-    AddSignal(b.p, kRobotId, "goal_dist");
-    AddSignal(b.p, b.body, "altitude");
+    AddSignal(b.p, kRobotId, SignalKind::GoalDirection);
+    AddSignal(b.p, b.body, SignalKind::Velocity);
+    AddSignal(b.p, kRobotId, SignalKind::GoalDistance);
+    AddSignal(b.p, b.body, SignalKind::Altitude);
     const auto sim = b.Sim();
     const Rigid pose = sim->PartPose(0);
     const Vec3 goal = Transposed(pose.rot) * Vec3{0, 1, 0};
@@ -76,7 +76,7 @@ TEST_CASE("The network sees movement and the goal from the part's own point of v
     CHECK(world[2] == Approx(0));
     // The code of the network expects exactly these values.
     AddEngine(b.p, EngineKind::Thruster, b.body);
-    REQUIRE(Connect(b.p.blueprint, FindSignalPin(b.p, kRobotId, "goal_dist"), [&] {
+    REQUIRE(Connect(b.p.blueprint, FindSignalPin(b.p, kRobotId, SignalKind::GoalDistance), [&] {
         for (const auto& pin : b.p.blueprint.pins) if (pin.kind == PinKind::Input) return pin.id;
         return 0;
     }()) != 0);
@@ -91,7 +91,7 @@ TEST_CASE("Acceleration, gravity, contact and engines are measured in handy unit
     b.p.sim.gravity = {0, 0, -9.81f};
     b.p.robot_pose.rot_deg = {90, 0, 0};
     b.p.triggers[0].pos = {0, 0, 0.2f};
-    for (const char* key : {"accel", "gravity_dir", "contact", "contact_force"}) AddSignal(b.p, b.body, key);
+    for (const auto key : {SignalKind::Acceleration, SignalKind::Gravity, SignalKind::Contact, SignalKind::ContactForce}) AddSignal(b.p, b.body, key);
     const auto sim = b.Sim();
     for (int i = 0; i < 2000; ++i) REQUIRE(sim->Step());
     // Lying on its side, up is its +Y... seen from the part, whichever way that is.
@@ -104,8 +104,8 @@ TEST_CASE("Acceleration, gravity, contact and engines are measured in handy unit
     flying.p.engines[0].pos = {0, 0, 0};
     flying.p.engines[0].max_force = 10;
     flying.p.engines[0].lag_alpha = 0;
-    AddSignal(flying.p, flying.p.engines[0].id, "force");
-    AddSignal(flying.p, flying.body, "accel");
+    AddSignal(flying.p, flying.p.engines[0].id, SignalKind::EngineForce);
+    AddSignal(flying.p, flying.body, SignalKind::Acceleration);
     const auto pushed = flying.Sim();
     pushed->SetCommand(0, 50);
     for (int i = 0; i < 5; ++i) REQUIRE(pushed->Step());
@@ -118,12 +118,12 @@ TEST_CASE("A depth grid sees distances row by row, from the top and from the rig
     Bot b;
     AddSensor(b.p, SensorKind::DepthGrid, b.body);
     auto& s = b.p.sensors[0];
-    CHECK(FindSignal(b.p, s.id, "reading")->shape == std::vector<int>{8, 8});
+    CHECK(FindSignal(b.p, s.id, SignalKind::Reading)->shape == std::vector<int>{8, 8});
     s.num_rays = 3;
     s.rows = 2;
     s.fov_deg = 90;
     s.fov_up_deg = 60;
-    CHECK(FindSignal(b.p, s.id, "reading")->shape == std::vector<int>{2, 3});
+    CHECK(FindSignal(b.p, s.id, SignalKind::Reading)->shape == std::vector<int>{2, 3});
     const auto dirs = SensorRays(s);
     REQUIRE(dirs.size() == 6);
     CHECK(dirs[0][2] == Approx(0.5));
@@ -221,8 +221,8 @@ TEST_CASE("Sensors report shares of their range, and wheels never count up for e
     AddEngine(b.p, EngineKind::Hinge, wheel);
     auto& e = b.p.engines[0];
     e.range_min = e.range_max = 0;
-    AddSignal(b.p, e.id, "position");
-    AddSignal(b.p, e.id, "speed");
+    AddSignal(b.p, e.id, SignalKind::EnginePosition);
+    AddSignal(b.p, e.id, SignalKind::EngineSpeed);
     const auto sim = b.Sim();
     sim->SetCommand(0, 20);
     float most = 0, turned = 0;
@@ -244,7 +244,7 @@ TEST_CASE("Every robot of a pool has its own row, also of how its episode ended"
     b.p.triggers[0].initial_speed = 5;
     AddTrigger(b.p, TriggerKind::GoalZone, {100, 0, 5});
     AddEngine(b.p, EngineKind::Thruster, b.body);
-    AddSignal(b.p, kRobotId, "goal_dist");
+    AddSignal(b.p, kRobotId, SignalKind::GoalDistance);
     std::string err;
     const auto pool = RobotPool::Create(b.p, 5, 3, err);
     REQUIRE_MESSAGE(pool, err);

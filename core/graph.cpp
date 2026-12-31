@@ -132,37 +132,29 @@ std::vector<Signal> SignalsOf(const ProjectData& p, std::string_view source_view
     const std::string id(source_view);
     const auto ref = FindEntity(p, id);
     if (!ref) return {};
+    std::vector<Signal> out;
+    const auto add = [&](std::initializer_list<SignalKind> kinds) {
+        for (const auto kind : kinds) out.push_back({id, kind, Word(SpecOf(kind).label), {SpecOf(kind).count}});
+    };
+    using enum SignalKind;
     switch (ref->kind) {
-        case EntityKind::Robot:
-            return {{id, "goal_dir", Word("signal.goal_direction"), {3}}, {id, "goal_dist", Word("signal.goal_distance"), {1}}};
-        case EntityKind::Part: {
-            std::vector<Signal> out = {
-                {id, "velocity", Word("signal.velocity"), {3}},          {id, "gyro", Word("signal.turn_rate"), {3}},
-                {id, "accel", Word("signal.acceleration"), {3}},         {id, "gravity_dir", Word("signal.gravity_direction"), {3}},
-                {id, "altitude", Word("signal.altitude"), {2}},          {id, "contact", Word("signal.contact"), {1}},
-                {id, "contact_force", Word("signal.contact_force"), {1}}};
-            if (p.parts[ref->index].aero.enabled) {
-                out.push_back({id, "airflow", Word("signal.airflow"), {3}});
-                out.push_back({id, "attack_angle", Word("signal.attack_angle"), {1}});
-                out.push_back({id, "sideslip", Word("signal.sideslip"), {1}});
-                out.push_back({id, "dynamic_pressure", Word("signal.dynamic_pressure"), {1}});
-            }
-            return out;
-        }
-        case EntityKind::Engine: {
-            std::vector<Signal> out = {{id, "force", Word("signal.force"), {1}}};
-            if (Moves(p.engines[ref->index])) {
-                out.push_back({id, "position", Word("field.position"), {1}});
-                out.push_back({id, "speed", Word("field.speed"), {1}});
-            }
-            return out;
-        }
+        case EntityKind::Robot: add({GoalDirection, GoalDistance}); break;
+        case EntityKind::Part:
+            add({Velocity, TurnRate, Acceleration, Gravity, Altitude, Contact, ContactForce});
+            if (p.parts[ref->index].aero.enabled) add({Airflow, AttackAngle, Sideslip, Pressure});
+            break;
+        case EntityKind::Engine:
+            add({EngineForce});
+            if (Moves(p.engines[ref->index])) add({EnginePosition, EngineSpeed});
+            break;
         case EntityKind::Sensor: {
             const auto& s = p.sensors[ref->index];
-            return {{id, "reading", Word("signal.reading"), SpecOf(s.kind).shape(s)}};
+            out.push_back({id, Reading, Word(SpecOf(Reading).label), SpecOf(s.kind).shape(s)});
+            break;
         }
-        default: return {};
+        default: break;
     }
+    return out;
 }
 
 std::vector<Signal> RobotSignals(const ProjectData& p) {
@@ -177,22 +169,27 @@ std::vector<Signal> RobotSignals(const ProjectData& p) {
     return out;
 }
 
-std::optional<Signal> FindSignal(const ProjectData& p, std::string_view source_id, std::string_view key) {
-    for (auto& s : SignalsOf(p, source_id)) if (s.key == key) return std::move(s);
+std::optional<Signal> FindSignal(const ProjectData& p, std::string_view source_id, SignalKind kind) {
+    for (auto& s : SignalsOf(p, source_id)) if (s.kind == kind) return std::move(s);
     return std::nullopt;
+}
+
+std::optional<Signal> SignalOf(const ProjectData& p, const GraphPin& pin) {
+    const auto kind = SignalNamed(pin.feature);
+    return kind ? FindSignal(p, pin.source_id, *kind) : std::nullopt;
 }
 
 std::vector<Signal> ChosenSignals(const ProjectData& p) {
     std::vector<Signal> out;
     for (const auto& pin : p.blueprint.pins) {
         if (pin.feature.empty() || IsHidden(p, pin.source_id)) continue;
-        if (auto s = FindSignal(p, pin.source_id, pin.feature)) out.push_back(std::move(*s));
+        if (auto s = SignalOf(p, pin)) out.push_back(std::move(*s));
     }
     return out;
 }
 
-int FindSignalPin(const ProjectData& p, std::string_view source_id, std::string_view key) {
-    for (const auto& pin : p.blueprint.pins) if (pin.source_id == source_id && pin.feature == key) return pin.id;
+int FindSignalPin(const ProjectData& p, std::string_view source_id, SignalKind kind) {
+    for (const auto& pin : p.blueprint.pins) if (pin.source_id == source_id && pin.feature == SpecOf(kind).saved) return pin.id;
     return 0;
 }
 
@@ -204,19 +201,19 @@ int AllSignalsPin(const BlueprintGraph& g) {
     return 0;
 }
 
-int AddSignal(ProjectData& p, std::string_view source_id, std::string_view key) {
-    if (const int pin = FindSignalPin(p, source_id, key)) return pin;
-    if (!FindSignal(p, source_id, key)) return 0;
+int AddSignal(ProjectData& p, std::string_view source_id, SignalKind kind) {
+    if (const int pin = FindSignalPin(p, source_id, kind)) return pin;
+    if (!FindSignal(p, source_id, kind)) return 0;
     SyncRobotNodes(p);
     auto& g = p.blueprint;
     const int id = AddPin(g, NodeOfType(g, NodeType::RobotInput)->id, "", PinKind::Output);
     g.pins.back().source_id = source_id;
-    g.pins.back().feature = key;
+    g.pins.back().feature = SpecOf(kind).saved;
     return id;
 }
 
-bool RemoveSignal(ProjectData& p, std::string_view source_id, std::string_view key) {
-    const int id = FindSignalPin(p, source_id, key);
+bool RemoveSignal(ProjectData& p, std::string_view source_id, SignalKind kind) {
+    const int id = FindSignalPin(p, source_id, kind);
     DropPins(p.blueprint, [&](const auto& pin) { return pin.id == id; });
     return id != 0;
 }
@@ -252,7 +249,7 @@ std::string NodeTitle(const GraphNode& node) {
 std::string PinLabel(const ProjectData& p, const GraphPin& pin) {
     if (pin.source_id.empty()) return pin.name;
     const auto ref = FindEntity(p, pin.source_id);
-    const auto signal = FindSignal(p, pin.source_id, pin.feature);
+    const auto signal = SignalOf(p, pin);
     const std::string label = signal ? signal->label : pin.feature;
     if (!ref || ref->kind == EntityKind::Robot) return label;
     const std::string& name = EntityName(p, *ref);
@@ -330,7 +327,7 @@ void SyncRobotNodes(ProjectData& p) {
 void AddDefaultSignals(ProjectData& p, std::string_view sensor_id) {
     const auto ref = FindEntity(p, sensor_id);
     if (!ref || ref->kind != EntityKind::Sensor) return;
-    for (const auto& s : SignalsOf(p, sensor_id)) AddSignal(p, s.source_id, s.key);
+    for (const auto& s : SignalsOf(p, sensor_id)) AddSignal(p, s.source_id, s.kind);
 }
 
 void SetUpRobotNodes(ProjectData& p) {
@@ -529,7 +526,7 @@ GraphReport CheckGraph(const ProjectData& all) {
             bool known = true;
             for (const auto* pin : pins) {
                 if (pin->feature.empty()) continue;
-                if (const auto s = FindSignal(p, pin->source_id, pin->feature)) report.shapes[pin->id] = s->shape;
+                if (const auto s = SignalOf(p, *pin)) report.shapes[pin->id] = s->shape;
                 else issue(Say("blueprint.problem.signal_gone", {{"signal", PinLabel(p, *pin)}}), pin->id);
                 if (pin->source_id == kRobotId && !goal) issue(Say("blueprint.problem.needs_goal", {{"signal", PinLabel(p, *pin)}}), pin->id);
                 if (const auto ref = FindEntity(p, pin->source_id); ref && ref->kind == EntityKind::Sensor) {

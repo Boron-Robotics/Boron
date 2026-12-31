@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/scene_data.h"
+#include "core/signals.h"
 
 #include <string>
 #include <utility>
@@ -46,7 +47,7 @@ void SetQuickTrainer(core::ProjectData& p);
 
 // The last step of a starter: the nodes of its robot, and a network that is ready to train. It has what the network
 // reads, two layers of 64, and one value for every engine it controls.
-using Signals = std::vector<std::pair<const char*, const char*>>;  // a part, engine or the robot, and what it tells
+using Signals = std::vector<std::pair<const char*, core::SignalKind>>;  // a part, engine or the robot, and what it tells
 void WireBrain(core::ProjectData& p, const Signals& signals);
 
 }  // namespace boron::starter_templates

@@ -136,10 +136,11 @@ void Make(core::ProjectData& p) {
     core::ApplyPreset(goal, "sensor_preset.motion_capture");
     goal.max_range = 1.5f;
 
+    using S = core::SignalKind;
     WireBrain(p, {
-        {"part_palm", "gravity_dir"}, {"part_palm", "altitude"}, {"part_finger_l", "contact"}, {"part_finger_r", "contact"},
-        {"eng_joint_1", "position"}, {"eng_joint_2", "position"}, {"eng_joint_4", "position"}, {"eng_joint_5", "position"},
-        {"eng_joint_6", "position"}, {"eng_joint_7", "position"}, {"eng_grip", "position"},
+        {"part_palm", S::Gravity}, {"part_palm", S::Altitude}, {"part_finger_l", S::Contact}, {"part_finger_r", S::Contact},
+        {"eng_joint_1", S::EnginePosition}, {"eng_joint_2", S::EnginePosition}, {"eng_joint_4", S::EnginePosition}, {"eng_joint_5", S::EnginePosition},
+        {"eng_joint_6", S::EnginePosition}, {"eng_joint_7", S::EnginePosition}, {"eng_grip", S::EnginePosition},
     });
 }
 

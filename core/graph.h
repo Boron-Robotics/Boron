@@ -3,6 +3,7 @@
 #include "core/components/sensor_kinds.h"
 #include "core/engine_control.h"
 #include "core/scene_ops.h"
+#include "core/signals.h"
 
 #include <map>
 #include <optional>
@@ -19,7 +20,7 @@ namespace boron::core {
 // One value or list of values the robot produces, such as a sensor reading or the speed of a part.
 struct Signal {
     std::string source_id;   // a part, engine or sensor, or kRobotId for the goal
-    std::string key;         // stored in GraphPin::feature
+    SignalKind kind;         // its name is stored in GraphPin::feature
     std::string label;       // "Velocity"; the source's name is not part of it
     std::vector<int> shape;
 };
@@ -28,13 +29,15 @@ std::vector<Signal> RobotSignals(const ProjectData& p);
 std::vector<Signal> SignalsOf(const ProjectData& p, std::string_view source_id);
 // The ones the network reads, in the order of their pins. That is also their order in its input.
 std::vector<Signal> ChosenSignals(const ProjectData& p);
-std::optional<Signal> FindSignal(const ProjectData& p, std::string_view source_id, std::string_view key);
+std::optional<Signal> FindSignal(const ProjectData& p, std::string_view source_id, SignalKind kind);
+// The one a pin of the robot's input node carries. Nothing when its source does not have it (any more).
+std::optional<Signal> SignalOf(const ProjectData& p, const GraphPin& pin);
 
 // Shows or hides a signal on the robot's input node. AddSignal returns its pin, or 0 when there is no
 // such signal. Adding one that is already there changes nothing.
-int AddSignal(ProjectData& p, std::string_view source_id, std::string_view key);
-bool RemoveSignal(ProjectData& p, std::string_view source_id, std::string_view key);
-int FindSignalPin(const ProjectData& p, std::string_view source_id, std::string_view key);
+int AddSignal(ProjectData& p, std::string_view source_id, SignalKind kind);
+bool RemoveSignal(ProjectData& p, std::string_view source_id, SignalKind kind);
+int FindSignalPin(const ProjectData& p, std::string_view source_id, SignalKind kind);
 // The output that carries every chosen signal as one list, in the order of their pins. Signals chosen
 // later join it by themselves. 0 without a robot.
 int AllSignalsPin(const BlueprintGraph& g);

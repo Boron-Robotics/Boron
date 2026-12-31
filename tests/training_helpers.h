@@ -98,9 +98,9 @@ inline ProjectData Puck(const fs::path& dir) {
     p.sim.brain_hz = 20;
     p.sim.parallel_instances = 8;
     for (auto& part : p.parts) part.touch_ground = TouchRule::Allowed;
-    AddSignal(p, kRobotId, "goal_dir");
-    AddSignal(p, kRobotId, "goal_dist");
-    AddSignal(p, body, "velocity");
+    AddSignal(p, kRobotId, SignalKind::GoalDirection);
+    AddSignal(p, kRobotId, SignalKind::GoalDistance);
+    AddSignal(p, body, SignalKind::Velocity);
     auto& g = p.blueprint;
     int from = AllSignalsPin(g);
     const auto add = [&](NodeType type, float size) {

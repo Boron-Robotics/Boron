@@ -310,7 +310,7 @@ struct GraphPin {
     std::string name;
     PinKind kind = PinKind::Input;
     std::string source_id;                       // RobotInput only: the entity this pin reads from,
-    std::string feature;                         // and which of its signals. Sizes are never stored
+    std::string feature;                         // and which of its signals: SignalSpec::saved. Sizes are never stored
     int split_parent_id = 0;
 };
 

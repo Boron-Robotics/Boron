@@ -494,7 +494,7 @@ bool SignalPicker(core::ProjectData& p) {
     for (const auto& id : sources) {
         const auto ref = core::FindEntity(p, id);
         const auto signals = core::SignalsOf(p, id);
-        const auto on = static_cast<int>(std::count_if(signals.begin(), signals.end(), [&](const auto& s) { return core::FindSignalPin(p, id, s.key) != 0; }));
+        const auto on = static_cast<int>(std::count_if(signals.begin(), signals.end(), [&](const auto& s) { return core::FindSignalPin(p, id, s.kind) != 0; }));
         ImGui::PushID(id.c_str());
         const bool robot = ref->kind == EntityKind::Robot;
         const ImVec4 color = robot ? tokens::Success : ref->kind == EntityKind::Sensor ? tokens::NodeInputsPin
@@ -508,10 +508,10 @@ bool SignalPicker(core::ProjectData& p) {
         if (*open) {
             ImGui::Indent(21);
             for (const auto& s : signals) {
-                bool ticked = core::FindSignalPin(p, id, s.key) != 0;
-                if (PropertyToggle(s.key.c_str(), s.label + " " + ShapeText(s.shape), &ticked)) {
-                    if (ticked) core::AddSignal(p, id, s.key);
-                    else core::RemoveSignal(p, id, s.key);
+                bool ticked = core::FindSignalPin(p, id, s.kind) != 0;
+                if (PropertyToggle(core::SpecOf(s.kind).saved, s.label + " " + ShapeText(s.shape), &ticked)) {
+                    if (ticked) core::AddSignal(p, id, s.kind);
+                    else core::RemoveSignal(p, id, s.kind);
                     changed = true;
                 }
             }

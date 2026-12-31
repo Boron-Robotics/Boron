@@ -37,8 +37,8 @@ inline ProjectData Robot() {
     p.name = "Test";
     AddPart(p);
     AddEngine(p, EngineKind::Thruster, p.parts[0].id);
-    REQUIRE(AddSignal(p, p.parts[0].id, "velocity") != 0);
-    REQUIRE(AddSignal(p, p.parts[0].id, "altitude") != 0);
+    REQUIRE(AddSignal(p, p.parts[0].id, SignalKind::Velocity) != 0);
+    REQUIRE(AddSignal(p, p.parts[0].id, SignalKind::Altitude) != 0);
     return p;
 }
 

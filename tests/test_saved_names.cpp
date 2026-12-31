@@ -1,5 +1,7 @@
 #include "core/scene_data.h"
 #include "core/scene_json.h"
+#include "core/signals.h"
+#include "core/text.h"
 #include "studio/app_config.h"
 #include "tests/config_folder.h"
 
@@ -10,6 +12,7 @@
 #include <fstream>
 #include <iterator>
 #include <set>
+#include <vector>
 
 using namespace boron;
 using namespace boron::core;
@@ -45,6 +48,23 @@ TEST_CASE("Names in files never change") {
     CheckNames<Algorithm>({"PPO", "SAC"});
     CheckNames<Optimizer>({"Adam", "AdamW"});
     CheckNames<ProjectTemplateKind>({"empty_arena", "blank_import_glb", "starter_rc_plane", "ground_rover_maze", "rocket_landing", "walking_duck", "robot_arm"});
+}
+
+TEST_CASE("Signals keep the names they are saved with, and say what they are") {
+    const std::vector<std::string_view> saved = {"goal_dir", "goal_dist", "velocity", "gyro", "accel", "gravity_dir", "altitude", "contact", "contact_force", "airflow",
+                                                 "attack_angle", "sideslip", "dynamic_pressure", "force", "position", "speed", "reading"};
+    REQUIRE(AllSignalSpecs().size() == saved.size());
+    for (size_t i = 0; i < saved.size(); ++i) {
+        const SignalSpec& s = AllSignalSpecs()[i];
+        CAPTURE(saved[i]);
+        CHECK(s.saved == saved[i]);
+        CHECK(SignalNamed(saved[i]) == s.kind);
+        CHECK(AllTexts().contains(s.label));
+        const bool depends = s.kind == SignalKind::EnginePosition || s.kind == SignalKind::EngineSpeed || s.kind == SignalKind::Reading;
+        CHECK((s.unit == nullptr) == depends);
+        CHECK((s.meaning == nullptr) == depends);
+    }
+    CHECK_FALSE(SignalNamed("smell").has_value());
 }
 
 TEST_CASE("The learner knows every optimizer") {
