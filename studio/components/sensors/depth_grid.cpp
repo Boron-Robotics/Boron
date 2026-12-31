@@ -1,6 +1,7 @@
 #include "core/settings/setting_names.h"
 #include "studio/components/sensors/looks.h"
 #include "core/text.h"
+#include "core/units.h"
 #include "studio/amount.h"
 
 #include <algorithm>
@@ -32,7 +33,7 @@ void Reading(const core::SensorMount& s, const core::SensorReading& now, size_t 
     std::vector<float> values;
     for (const auto& ray : now.rays) values.push_back(ray.hit ? ray.distance / s.max_range : 1.0f);
     Gap(tokens::SpaceXs);
-    DepthImage("##depth", values, core::GridOf(s)[0], Amount(s.max_range, "m", 0));
+    DepthImage("##depth", values, core::GridOf(s)[0], Amount(s.max_range, core::unit::kMetres, 0));
 }
 
 // The frame of its picture, and of its blind zone.

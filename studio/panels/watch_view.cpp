@@ -1,6 +1,7 @@
 #include "studio/panels/watch_view.h"
 
 #include "core/text.h"
+#include "core/units.h"
 #include "studio/amount.h"
 #include "studio/app_config.h"
 #include "studio/panels/training_look.h"
@@ -60,8 +61,8 @@ void WindPill(const core::Episode::WindSpeed& now, bool gusts) {
             ImGui::SameLine(0, tokens::SpaceSm);
             Text(TextVariant::MonoValue, text);
         };
-        value(Word("field.wind"), Amount(now.wind, "m/s", 1));
-        if (gusts) value(Word("watching.gust"), (now.gust >= 0.05f ? "+" : "") + Amount(now.gust, "m/s", 1));
+        value(Word("field.wind"), Amount(now.wind, core::unit::kMetresPerSecond, 1));
+        if (gusts) value(Word("watching.gust"), (now.gust >= 0.05f ? "+" : "") + Amount(now.gust, core::unit::kMetresPerSecond, 1));
     });
 }
 

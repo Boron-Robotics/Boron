@@ -1,6 +1,7 @@
 #include "core/settings/setting_names.h"
 #include "studio/components/sensors/looks.h"
 #include "core/text.h"
+#include "core/units.h"
 #include "studio/amount.h"
 
 #include <algorithm>
@@ -34,8 +35,8 @@ void Reading(const core::SensorMount&, const core::SensorReading& now, size_t hi
     if (!hits) return;
     const auto degrees = [](float radians) { return radians * 180 / std::numbers::pi_v<float>; };
     const float side = degrees(std::atan2(now.toward[1], now.toward[0])), up = degrees(std::asin(std::clamp(now.toward[2], -1.0f, 1.0f)));
-    PropertyValue(side < 0 ? Word("mount.right") : Word("mount.left"), Amount(std::abs(side), "deg", 1));
-    PropertyValue(up < 0 ? Word("mount.down") : Word("mount.up"), Amount(std::abs(up), "deg", 1));
+    PropertyValue(side < 0 ? Word("mount.right") : Word("mount.left"), Amount(std::abs(side), core::unit::kDegrees, 1));
+    PropertyValue(up < 0 ? Word("mount.down") : Word("mount.up"), Amount(std::abs(up), core::unit::kDegrees, 1));
 }
 
 }  // namespace

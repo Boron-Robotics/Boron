@@ -68,6 +68,10 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   │   └── noise.h, scatter.h    # Natural bumps, and things strewn over the ground
 │   ├── engine_control.h          # What an engine is told: power or position, limits, engines that follow others
 │   ├── scene_data.h              # Authoritative 1-scene structs (terrain, props, triggers, parts, aero, engines, sensors, blueprint, sim/train settings)
+│   ├── saved_names.h             # Types with a name in files: NamesOf(), NameOf() and KindNamed() (see "Names" below)
+│   ├── file_names.h, units.h, environment_variables.h  # The names of files and folders, of units, and what can be set from outside
+│   ├── project_layout.h          # The sections and values of project.json, for saving, loading and the list of changes
+│   ├── signals.h                 # Everything a robot tells its network about its body: name, count, unit
 │   ├── scene_compiler.h          # Studio Scene -> MuJoCo mjSpec -> mjModel (mjsSite mounts, part CoM/inertia, geomgroup masks)
 │   ├── wind.h                    # The wind of an episode: steady, changed per episode, gusts, weaker near the ground
 │   ├── air.h                     # Air density, lift and drag of wings, drag of everything else that moves
@@ -105,6 +109,7 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 ├── trainer/system_files.py       # What differs between systems for learner.py: a version for Windows, one for the others
 ├── studio/                       # Native C++ Editor (SDL3 + SDL_GPU [Metal / Vulkan] + Dear ImGui)
 │   ├── main.cpp                  # App shell (#menu-bar, mode pills, #workspace frames, #status-bar)
+│   ├── start_view.h              # What `--view NAME` can show right after the start
 │   ├── play.h                    # `--play`: uses the app step by step with a hidden window, for ai/TESTPAD.md
 │   ├── model_check.h             # Limits and warnings for imported 3D models
 │   ├── watch.h                   # Plays the recordings of a training, several at once
@@ -222,6 +227,22 @@ To add a sensor or an engine:
 
 `tests/test_component_kinds.cpp` says what is missing. The Content Browser, the menus, saving, the blueprint, training and export then know it. A sensor that measures in a new way may also need code in `core/sensing.cpp`, and an engine with a new kind of joint in `core/scene_compiler.cpp`. Never change `saved`, or what `shape` and `write` give the network: old projects and trained brains depend on them.
 
+### Names: written down once
+A choice is a type, never a text that is compared. A name that more than one place needs is a shared constant.
+
+| What | Where |
+| --- | --- |
+| Kinds of components | `saved` in their description, see above |
+| Every other choice in a file (algorithm, starter, finish, node type, ...) | An `enum class` with a `SavedName` list and `NamesOf()` right below it. `NameOf(kind)` writes it, `KindNamed<Kind>(name)` reads it |
+| What a network can read of the body | `SignalKind` and its line in `core/signals.cpp` |
+| Settings | `core::setting::` in `core/settings/setting_names.h`, also the key of their text and help |
+| Files and folders | `core::file_names::`; the Python programs in `trainer/` have their own, and a test compares them |
+| Sections and values of project.json | `core/project_layout.h`: a value added there is saved, loaded and compared |
+| Values and pins of nodes | `node_value::` and `pin_name::` in `core/scene_data.h` |
+| Folders of the Content Browser | `studio/components/content_folders.h` |
+
+New kinds go at the **end** of their type, and a name in a file never changes: old projects and trained brains need it. `tests/test_saved_names.cpp` has all of them typed out, so changing one by accident fails. Texts for the user stay in `en.json`, with their keys typed where they are used; a test checks those.
+
 ### Terrain: a list of brushes and a list of tools (`core/terrain/`, `studio/terrain/`, `studio/view/tools.h`)
 **A new brush** needs:
 1. A kind at the end of `BrushKind` in `core/terrain/brush.h`.
@@ -233,7 +254,7 @@ To add a sensor or an engine:
 **A new editor in the 3D view** is a `ViewTool` with one function, `Frame()`, and a line in `studio/view/tools.cpp` with its icon, key and text; the toolbox shows it by itself. It gets the ray under the mouse and a `Pen` to draw with. Its settings go into a panel of their own, like `studio/panels/terrain_panel.h`.
 
 **A new ready-made terrain** (`Flat`, `Meadow`, `Desert`, `Rocky`, `Mountains`, `Moon`; a *landscape* in the code) needs:
-1. A kind at the end of `LandscapeKind` in `core/scene_data.h` and its saved name in `scene_json.cpp`.
+1. A kind at the end of `LandscapeKind` in `core/scene_data.h` and its saved name in `kLandscapeKindNames` below it.
 2. A file in `core/terrain/landscapes/` with one function: the height at a point, sized by the map and the robot. `meadow.cpp` is the shortest example. `Scatter` strews things such as rocks and craters.
 3. A line in the list in `landscape.cpp`, one in `landscape_looks.cpp` (name, hint, icon color, and the color of a point of the ground), its texts and `CMakeLists.txt`.
 

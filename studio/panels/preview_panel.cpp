@@ -72,7 +72,7 @@ void ScoreCard(const core::ProjectData& p, const core::Judge& judge, bool goes_o
         row(Word("setting.time"), r.time_penalty, sum.time);
         if (!judge.Over()) {
             const float left = p.sim.max_episode_sec - static_cast<float>(judge.Decisions()) / static_cast<float>(std::max(1u, p.sim.brain_hz));
-            PropertyValue(Word("live.time_left"), Amount(std::max(0.0f, left), "s", 1));
+            PropertyValue(Word("live.time_left"), Amount(std::max(0.0f, left), core::unit::kSeconds, 1));
             return;
         }
         const core::EpisodeEnd end = judge.Event()->end;
@@ -93,15 +93,15 @@ void AirCard(const core::ProjectData& p, const core::Simulation& sim, std::optio
             drag = core::operator+(drag, air.drag);
             if (air.stalled) stalled += (stalled.empty() ? "" : ", ") + p.parts[i].name;
         }
-        PropertyValue(Word("field.wind"), Amount(core::Length(sim.WindNow()), "m/s", 1));
+        PropertyValue(Word("field.wind"), Amount(core::Length(sim.WindNow()), core::unit::kMetresPerSecond, 1));
         const bool wings = part ? p.parts[*part].aero.enabled : std::any_of(p.parts.begin(), p.parts.end(), [](const auto& e) { return e.aero.enabled; });
         if (part) {
             const core::AirForce air = sim.Air(*part);
-            PropertyValue(Word("live.airspeed"), Amount(core::Length(air.flow), "m/s", 1));
-            if (wings) PropertyValue(Word("signal.attack_angle"), Amount(air.attack * 57.29578f, "deg", 1));
+            PropertyValue(Word("live.airspeed"), Amount(core::Length(air.flow), core::unit::kMetresPerSecond, 1));
+            if (wings) PropertyValue(Word("signal.attack_angle"), Amount(air.attack * 57.29578f, core::unit::kDegrees, 1));
         }
-        if (wings) PropertyValue(Word("live.lift"), Amount(core::Length(lift), "N"), tokens::ForceVectors);
-        PropertyValue(Word("live.drag"), Amount(core::Length(drag), "N"), tokens::NodeInputsPin);
+        if (wings) PropertyValue(Word("live.lift"), Amount(core::Length(lift), core::unit::kNewtons), tokens::ForceVectors);
+        PropertyValue(Word("live.drag"), Amount(core::Length(drag), core::unit::kNewtons), tokens::NodeInputsPin);
         if (!stalled.empty()) Paragraph(TextVariant::Label, TextTone::Warning, Say("live.stalled", {{"parts", stalled}}));
     });
 }
@@ -116,12 +116,12 @@ void BodyCard(const core::ProjectData& p, const core::Simulation& sim, std::opti
             now.contact_force += other.contact_force;
             mass += p.parts[i].mass;
         }
-        PropertyValue(Word("field.speed"), Amount(now.speed, "m/s"));
-        PropertyValue(Word("field.height"), Amount(now.height, "m"));
+        PropertyValue(Word("field.speed"), Amount(now.speed, core::unit::kMetresPerSecond));
+        PropertyValue(Word("field.height"), Amount(now.height, core::unit::kMetres));
         if (part && now.spin) PropertyValue(Word("live.rolling"), Amount(*now.spin, "deg/s", 0));
         PropertyValue(Word("live.touching"), now.touching ? Word("common.yes") : Word("common.no"), now.touching ? tokens::Warning : tokens::TextPrimary);
-        PropertyValue(Word("signal.contact_force"), Amount(now.contact_force, "N", 1));
-        PropertyValue(Word("field.mass"), Amount(mass, "kg", 3));
+        PropertyValue(Word("signal.contact_force"), Amount(now.contact_force, core::unit::kNewtons, 1));
+        PropertyValue(Word("field.mass"), Amount(mass, core::unit::kKilograms, 3));
     });
     AirCard(p, sim, part);
 }
@@ -161,7 +161,7 @@ void EngineCard(const core::EngineMount& e, const core::EngineState& now) {
         if (!spec.moves) return;
         const std::string unit = spec.PlaceUnit();
         PropertyValue(Word("field.position"), Amount(now.position, unit.c_str(), look.decimals));
-        if (core::IsWheel(e)) PropertyValue(Word("field.speed"), Amount(now.speed / 6, "rpm", 1));
+        if (core::IsWheel(e)) PropertyValue(Word("field.speed"), Amount(now.speed / 6, core::unit::kTurnsPerMinute, 1));
         else PropertyValue(Word("field.speed"), Amount(now.speed, (unit + "/s").c_str(), look.decimals));
     });
 }

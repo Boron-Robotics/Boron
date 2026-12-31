@@ -1,5 +1,6 @@
 #include "core/settings/setting_names.h"
 #include "studio/components/sensors/looks.h"
+#include "core/units.h"
 #include "studio/amount.h"
 
 #include <algorithm>
@@ -25,7 +26,7 @@ void Reading(const core::SensorMount& s, const core::SensorReading& now, size_t 
         points.push_back({std::atan2(dirs[i][1], dirs[i][0]), now.rays[i].distance / s.max_range, tokens::NodeInputsPin, now.rays[i].hit});
     }
     Gap(tokens::SpaceXs);
-    PolarScope("##scope", points, Amount(s.max_range, "m", 0));
+    PolarScope("##scope", points, Amount(s.max_range, core::unit::kMetres, 0));
 }
 
 }  // namespace

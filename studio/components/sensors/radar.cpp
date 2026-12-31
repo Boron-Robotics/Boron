@@ -1,6 +1,7 @@
 #include "core/settings/setting_names.h"
 #include "studio/components/sensors/looks.h"
 #include "core/text.h"
+#include "core/units.h"
 #include "studio/amount.h"
 
 #include <algorithm>
@@ -25,7 +26,7 @@ void Reading(const core::SensorMount& s, const core::SensorReading& now, size_t 
     RaysHit(now, hits);
     float fastest = 0;
     for (const auto& ray : now.rays) if (std::abs(ray.closing) > std::abs(fastest)) fastest = ray.closing;
-    PropertyValue(fastest < 0 ? Word("live.fastest_away") : Word("live.fastest_closer"), Amount(std::abs(fastest), "m/s"));
+    PropertyValue(fastest < 0 ? Word("live.fastest_away") : Word("live.fastest_closer"), Amount(std::abs(fastest), core::unit::kMetresPerSecond));
     std::vector<ScopePoint> points;
     const auto dirs = core::SensorRays(s);
     for (size_t i = 0; i < std::min(dirs.size(), now.rays.size()); ++i) {
@@ -34,7 +35,7 @@ void Reading(const core::SensorMount& s, const core::SensorReading& now, size_t 
         points.push_back({std::atan2(dirs[i][1], dirs[i][0]), ray.distance / s.max_range, color, ray.hit});
     }
     Gap(tokens::SpaceXs);
-    PolarScope("##scope", points, Amount(s.max_range, "m", 0));
+    PolarScope("##scope", points, Amount(s.max_range, core::unit::kMetres, 0));
     Text(TextVariant::Label, TextTone::Disabled, Word("live.radar_colors"));
 }
 

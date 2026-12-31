@@ -45,7 +45,7 @@ std::string RampSays(const BrushCursor& c) {
     const float length = core::Distance(c.stroke->From(), c.at);
     if (length < c.ground.cell) return {};
     const float rise = c.ground.HeightAt(c.at) - c.ground.HeightAt(c.stroke->From());
-    return Say("terrain.ramp_now", {{"length", Amount(length, "m")}, {"slope", Amount(std::atan(std::abs(rise) / length) * core::kDegPerRad, "deg", 0)}});
+    return Say("terrain.ramp_now", {{"length", Amount(length, core::unit::kMetres)}, {"slope", Amount(std::atan(std::abs(rise) / length) * core::kDegPerRad, core::unit::kDegrees, 0)}});
 }
 
 // ---- Stamp ----
