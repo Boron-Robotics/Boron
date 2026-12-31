@@ -1,9 +1,12 @@
+#include "core/environment_variables.h"
 #include "core/scene_data.h"
 #include "core/text.h"
 #include "studio/app_config.h"
+#include "studio/components/content_folders.h"
 #include "studio/panels/welcome_panel.h"
 #include "studio/play.h"
 #include "studio/serializer.h"
+#include "studio/start_view.h"
 #include "studio/ui/icons.h"
 #include "studio/ui/theme.h"
 #include "studio/ui/tokens.h"
@@ -146,7 +149,9 @@ int main(int argc, char* argv[]) {
     bool play = false;  // --play: does the steps it reads, with a hidden window. See studio/play.h
     std::string cli_project_path;
     std::string capture_path;  // --capture out.bmp: render a few hidden frames, save the last one, exit
-    std::string capture_view;  // --view edit|list|settings|help|model|preview|brain|connect|exportbrain|safepower|train|blueprint|export, or a folder such as Content/Sensors
+    using boron::studio::StartView;
+    StartView capture_view = StartView::None;  // --view NAME, see studio/start_view.h
+    std::string capture_folder;                // --view Content/Sensors
 
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--smoke-test") == 0) {
@@ -158,18 +163,28 @@ int main(int argc, char* argv[]) {
             capture_path = argv[++i];
             smoke_test = true;
         } else if (std::strcmp(argv[i], "--view") == 0 && i + 1 < argc) {
-            capture_view = argv[++i];
+            const std::string name = argv[++i];
+            if (const auto view = boron::core::KindNamed<StartView>(name)) {
+                capture_view = *view;
+            } else if (name.starts_with(boron::studio::content_folder::kRoot)) {
+                capture_folder = name;
+            } else {
+                std::cerr << "There is no view called " << name << ". Choose a folder such as " << boron::studio::content_folder::kSensors << " or one of:";
+                for (const auto& known : boron::studio::kStartViewNames) std::cerr << " " << known.name;
+                std::cerr << "\n";
+                return 1;
+            }
         } else if (argv[i][0] != '-') {
             cli_project_path = argv[i];
         }
     }
 
-    if (play && !std::getenv("BORON_CONFIG_DIR")) {
-        std::cerr << "Set BORON_CONFIG_DIR to an empty folder first, so that --play cannot change your own settings.\n";
+    if (play && !std::getenv(boron::core::variables::kConfigFolder)) {
+        std::cerr << "Set " << boron::core::variables::kConfigFolder << " to an empty folder first, so that --play cannot change your own settings.\n";
         return 1;
     }
 
-    if (play && !std::getenv("BORON_AI_TEST_ADDRESS")) SDL_setenv_unsafe("BORON_AI_TEST_ADDRESS", "http://127.0.0.1:1", 1);  // nor use your keys
+    if (play && !std::getenv(boron::core::variables::kAiTestAddress)) SDL_setenv_unsafe(boron::core::variables::kAiTestAddress, "http://127.0.0.1:1", 1);  // nor use your keys
 
     const auto info = boron::core::GetBuildInfo();
 
@@ -284,86 +299,86 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    if (!workspace && capture_view == "settings") welcome_panel.ShowSettings();
-    if (!workspace && capture_view == "templates") welcome_panel.ShowTemplates();
-    if (workspace && !capture_view.empty()) {
+    if (!workspace && capture_view == StartView::Settings) welcome_panel.ShowSettings();
+    if (!workspace && capture_view == StartView::Templates) welcome_panel.ShowTemplates();
+    if (workspace && (capture_view != StartView::None || !capture_folder.empty())) {
         using boron::studio::WorkspaceView;
         using boron::studio::ui::StudioMode;
         auto& state = workspace->State();
-        if (capture_view == "preview") {
+        if (capture_view == StartView::Preview) {
             state.mode = StudioMode::Preview;
             if (!state.project.sensors.empty()) state.selected = state.project.sensors.front().id;
         }
-        if (capture_view == "air") {  // a wing with its forces
+        if (capture_view == StartView::Air) {  // a wing with its forces
             state.mode = StudioMode::Preview;
             const auto& parts = state.project.parts;
             const auto wing = std::find_if(parts.begin(), parts.end(), [](const auto& part) { return part.aero.enabled; });
             if (wing != parts.end()) state.selected = wing->id;
         }
-        if (capture_view == "train") state.mode = StudioMode::Train;
-        if (capture_view == "brain") {
+        if (capture_view == StartView::Train) state.mode = StudioMode::Train;
+        if (capture_view == StartView::Brain) {
             state.mode = StudioMode::Preview;
             workspace->Brain().LetBrainDrive(true);
         }
-        if (capture_view == "connect") {
+        if (capture_view == StartView::Connect) {
             state.mode = StudioMode::Preview;
             workspace->Brain().LetBrainDrive(true);
             workspace->Brain().Choice().Refresh(state.project);
             workspace->Brain().Choice().Connect(state, app_config.TrainingsDir(), workspace->Brain().Connections());
         }
-        if (capture_view == "blueprint") {
+        if (capture_view == StartView::Blueprint) {
             state.view = WorkspaceView::Blueprint;
             state.graph_focus = !state.project.blueprint.nodes.empty();
             if (state.graph_focus) state.graph_nodes = {state.project.blueprint.nodes.front().id};
         }
-        if (capture_view == "edit" && !state.project.parts.empty()) state.selected = state.project.parts.back().id;
-        if (capture_view == "engine" || capture_view == "sensor") {  // placing one
+        if (capture_view == StartView::Edit && !state.project.parts.empty()) state.selected = state.project.parts.back().id;
+        if (capture_view == StartView::Engine || capture_view == StartView::Sensor) {  // placing one
             const auto& p = state.project;
             const auto hinge = std::find_if(p.engines.begin(), p.engines.end(), [](const auto& e) { return boron::core::Moves(e); });
-            if (capture_view == "sensor" && !p.sensors.empty()) state.selected = p.sensors.front().id;
+            if (capture_view == StartView::Sensor && !p.sensors.empty()) state.selected = p.sensors.front().id;
             else if (hinge != p.engines.end()) state.selected = hinge->id;
             state.focus_view = true;
-            if (capture_view == "engine") state.Try(hinge != p.engines.end() ? 0.7f * hinge->range_max : 0);
+            if (capture_view == StartView::Engine) state.Try(hinge != p.engines.end() ? 0.7f * hinge->range_max : 0);
         }
-        if (capture_view == "thruster" && !state.project.engines.empty()) {
+        if (capture_view == StartView::Thruster && !state.project.engines.empty()) {
             for (const auto& e : state.project.engines) if (!boron::core::Moves(e)) state.selected = e.id;
             state.focus_view = true;
         }
-        if (capture_view == "several") {  // a selection of more than one
+        if (capture_view == StartView::Several) {  // a selection of more than one
             std::vector<std::string> ids;
             for (size_t i = 0; i < std::min<size_t>(3, state.project.parts.size()); ++i) ids.push_back(state.project.parts[state.project.parts.size() - 1 - i].id);
             for (const auto& engine : state.project.engines) if (ids.size() < 5) ids.push_back(engine.id);
             if (!ids.empty()) state.SelectSeveral(ids, ids.front());
         }
-        if (capture_view == "search") state.search = "wing";
-        if (const auto models = boron::studio::ListModels(state.project.project_dir); capture_view == "model" && !models.empty()) {
+        if (capture_view == StartView::Search) state.search = "wing";
+        if (const auto models = boron::studio::ListModels(state.project.project_dir); capture_view == StartView::Model && !models.empty()) {
             state.pending_model = models.front();
         }
-        if (capture_view == "compile") workspace->Compile().Open(state.project);
-        if (capture_view == "settings") {
+        if (capture_view == StartView::Compile) workspace->Compile().Open(state.project);
+        if (capture_view == StartView::Settings) {
             workspace->ShowSettings();
             workspace->Device().Tester().Start(state.project, state.project.sim.parallel_instances);
         }
-        if (capture_view == "help") {
+        if (capture_view == StartView::Help) {
             workspace->ShowSettings();
             workspace->Help().Open("Gamma");
         }
-        if (capture_view == "list") workspace->Browser().list_view = true;
-        if (capture_view.starts_with("Content")) workspace->Browser().Open(capture_view);
-        if (capture_view == "export") workspace->OpenExportModal();
-        if (capture_view == "safepower") {
+        if (capture_view == StartView::List) workspace->Browser().list_view = true;
+        if (!capture_folder.empty()) workspace->Browser().Open(capture_folder);
+        if (capture_view == StartView::Export) workspace->OpenExportModal();
+        if (capture_view == StartView::SafePower) {
             workspace->ExportBrain().Open(state);
             workspace->ExportBrain().ShowSafePowers(true);
         }
-        if (capture_view == "exportbrain") {
+        if (capture_view == StartView::ExportBrain) {
             workspace->ExportBrain().Open(state);
             workspace->ExportBrain().Start(state, app_config);
         }
-        if (capture_view == "about") workspace->OpenAbout();
+        if (capture_view == StartView::About) workspace->OpenAbout();
     }
 
     // Automated smoke-test hook exercising Welcome Hub -> Create Project -> Studio -> Close Project -> Welcome Hub
-    const char* smoke_proj_env = std::getenv("BORON_SMOKE_PROJECT_DIR");
+    const char* smoke_proj_env = std::getenv(boron::core::variables::kSmokeProject);
 
     std::cout << "Boron v" << info.version << " (" << info.platform << ")\n"
               << "GPU Backend: " << gpu_driver << " | Dear ImGui " << IMGUI_VERSION << " (docking)\n"
@@ -455,10 +470,10 @@ int main(int argc, char* argv[]) {
             }
         } else {
             workspace->Render(window, gpu_driver);
-            while (capture_view == "compile" && workspace->Compile().Running()) SDL_Delay(20);
-            while (capture_view == "exportbrain" && workspace->ExportBrain().Exporter().Running()) SDL_Delay(20);
-            while (capture_view == "settings" && workspace->Device().Tester().Running()) SDL_Delay(20);
-            if (capture_view == "train" && rendered_frames == 0) {  // wait for recordings, then show a moment of them
+            while (capture_view == StartView::Compile && workspace->Compile().Running()) SDL_Delay(20);
+            while (capture_view == StartView::ExportBrain && workspace->ExportBrain().Exporter().Running()) SDL_Delay(20);
+            while (capture_view == StartView::Settings && workspace->Device().Tester().Running()) SDL_Delay(20);
+            if (capture_view == StartView::Train && rendered_frames == 0) {  // wait for recordings, then show a moment of them
                 auto& watch = workspace->Watch().Session();
                 const auto ready = [&] {
                     for (size_t i = 0; i < watch.Views(); ++i) if (!watch.At(i).episode) return false;
@@ -467,21 +482,21 @@ int main(int argc, char* argv[]) {
                 for (int i = 0; i < 100 && workspace->Train().CanWatch() && !ready(); ++i, SDL_Delay(50)) watch.Advance(0);
                 for (int i = 0; i < 30; ++i) watch.Advance(0.1);
             }
-            if (capture_view == "brain" && rendered_frames == 0) {  // tested, and on its way
+            if (capture_view == StartView::Brain && rendered_frames == 0) {  // tested, and on its way
                 workspace->Brain().StartTest(workspace->State(), app_config);
                 while (workspace->Brain().Test().Running()) SDL_Delay(20);
                 auto& preview = workspace->Preview();
                 for (int i = 0; i < 200 && preview.BrainDrives() && !preview.BrainReady(); ++i, SDL_Delay(50)) preview.Advance(0);
                 for (int i = 0; i < 15; ++i) preview.Advance(0.1);
             }
-            if (capture_view == "air" && rendered_frames == 0) {
+            if (capture_view == StartView::Air && rendered_frames == 0) {
                 auto& preview = workspace->Preview();
                 for (size_t i = 0; preview.Sim() && i < workspace->State().project.engines.size(); ++i) {
                     preview.Sim()->SetCommand(i, boron::core::Moves(workspace->State().project.engines[i]) ? 0.0f : 40.0f);
                 }
                 for (int i = 0; i < 6; ++i) preview.Advance(0.1);
             }
-            if (capture_view == "preview" && rendered_frames == 0) {  // show it a moment after the start
+            if (capture_view == StartView::Preview && rendered_frames == 0) {  // show it a moment after the start
                 auto& preview = workspace->Preview();
                 for (size_t i = 0; preview.Sim() && i < workspace->State().project.engines.size(); ++i) preview.Sim()->SetCommand(i, 20);
                 for (int i = 0; i < 20; ++i) preview.Advance(0.1);

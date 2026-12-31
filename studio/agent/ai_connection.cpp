@@ -1,5 +1,6 @@
 #include "studio/agent/ai_connection.h"
 
+#include "core/environment_variables.h"
 #include "core/text.h"
 
 #include <cstdlib>
@@ -11,7 +12,7 @@ using core::Say;
 using core::Word;
 
 std::unique_ptr<agent::Connector> MakeConnector() {
-    if (const char* address = std::getenv("BORON_AI_TEST_ADDRESS"); address && address[0]) {
+    if (const char* address = std::getenv(core::variables::kAiTestAddress); address && address[0]) {
         return std::make_unique<agent::Connector>(security::MemoryStore(), address);
     }
     return std::make_unique<agent::Connector>(security::SystemStore("Boron"));

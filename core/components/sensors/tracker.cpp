@@ -2,6 +2,7 @@
 
 #include "core/settings/setting_names.h"
 #include "core/text.h"
+#include "core/units.h"
 
 #include <algorithm>
 #include <cmath>
@@ -82,7 +83,7 @@ std::vector<Setting> Settings(const ProjectData& p, SensorMount& s) {
     target.now = target.IndexOf(s.target_id);
     target.set = [&s, ids = target.ids](int i) { s.target_id = ids[static_cast<size_t>(i)]; };
     return {{.name = setting::kFollows, .value = std::move(target)}, ViewSetting(s, 360), {.name = setting::kCanBeBlocked, .value = &s.errors.can_be_blocked},
-            {.name = setting::kDirectionNoise, .value = &s.errors.direction_noise, .limits = {.max = 45, .slider_max = 5, .unit = "deg"}}};
+            {.name = setting::kDirectionNoise, .value = &s.errors.direction_noise, .limits = {.max = 45, .slider_max = 5, .unit = unit::kDegrees}}};
 }
 
 }  // namespace

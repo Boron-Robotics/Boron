@@ -1,6 +1,7 @@
 #include "mcp/door.h"
 
 #include "agent/tool_schema.h"
+#include "core/environment_variables.h"
 #include "core/text.h"
 
 #include <algorithm>
@@ -14,7 +15,7 @@ using State = local_link::Caller::State;
 
 std::filesystem::path MeetingPlace() {
     // Someone who tries things out has other settings, and so another place to meet.
-    if (const char* folder = std::getenv("BORON_CONFIG_DIR"); folder && *folder) return std::filesystem::path(folder) / "link";
+    if (const char* folder = std::getenv(core::variables::kConfigFolder); folder && *folder) return std::filesystem::path(folder) / "link";
     return local_link::UserFolder() / "Boron" / "link";
 }
 

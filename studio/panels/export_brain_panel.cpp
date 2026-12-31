@@ -4,6 +4,7 @@
 #include "core/training_check.h"
 #include "core/graph.h"
 #include "core/text.h"
+#include "core/units.h"
 #include "studio/file_dialogs.h"
 #include "studio/ui/components.h"
 
@@ -14,7 +15,7 @@ namespace boron::studio {
 using namespace ui;
 using core::Say;
 using core::Word;
-using Onnx = core::BrainExport::Onnx;
+using core::OnnxFile;
 
 void ExportBrainPanel::Open(const Editor& ed) {
     open_ = true;
@@ -60,7 +61,7 @@ void ExportBrainPanel::SafePowers(Editor& ed, const core::BrainNet& net) {
             if (std::none_of(controlled.begin(), controlled.end(), [&](const auto* c) { return c->id == e.id && !core::GoesToPosition(*c); })) continue;
             ImGui::PushID(e.id.c_str());
             const auto [lo, hi] = core::SafePowerLimits(e);
-            if (PropertyNumber("##power", e.name, &e.safe_power, {.min = lo, .max = hi, .slider_min = lo, .slider_max = hi, .unit = "%"})) ed.Changed();
+            if (PropertyNumber("##power", e.name, &e.safe_power, {.min = lo, .max = hi, .slider_min = lo, .slider_max = hi, .unit = core::unit::kPercent})) ed.Changed();
             ImGui::PopID();
         }
     });
@@ -73,17 +74,17 @@ void ExportBrainPanel::Outcome(Editor& ed) {
     }
     const auto* made = exporter_.Result();
     if (!made) return;
-    Notice(NoticeTone::Ok, made->onnx == Onnx::Checked ? Word("export_brain.done") : Word("export_brain.done_torch"));
+    Notice(NoticeTone::Ok, made->onnx == OnnxFile::Checked ? Word("export_brain.done") : Word("export_brain.done_torch"));
     Gap(tokens::SpaceXs);
     PropertyValue(Word("field.folder"), "exports/" + made->folder.filename().string());
     PropertyValue("PyTorch", Word("export_brain.checked"), tokens::Success);
-    if (made->onnx == Onnx::Checked) PropertyValue("ONNX", Word("export_brain.checked"), tokens::Success);
-    else PropertyValue("ONNX", made->onnx == Onnx::Unchecked ? Word("export_brain.not_checked") : Word("export_brain.left_out"), tokens::Warning);
+    if (made->onnx == OnnxFile::Checked) PropertyValue("ONNX", Word("export_brain.checked"), tokens::Success);
+    else PropertyValue("ONNX", made->onnx == OnnxFile::Unchecked ? Word("export_brain.not_checked") : Word("export_brain.left_out"), tokens::Warning);
     Gap(tokens::SpaceXs);
-    if (made->onnx == Onnx::Unchecked) {
+    if (made->onnx == OnnxFile::Unchecked) {
         Paragraph(TextVariant::Label, TextTone::Secondary, Word("export_brain.onnx_unchecked"));
         Gap(tokens::SpaceXs);
-    } else if (made->onnx == Onnx::Missing) {
+    } else if (!made->HasOnnx()) {
         Paragraph(TextVariant::Label, TextTone::Secondary, Word("export_brain.onnx_differs"));
         Gap(tokens::SpaceXs);
     }

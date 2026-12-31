@@ -1,6 +1,7 @@
 #include "studio/panels/terrain_panel.h"
 
 #include "core/text.h"
+#include "core/units.h"
 #include "studio/terrain/brush_looks.h"
 #include "studio/terrain/landscape_looks.h"
 #include "studio/ui/components.h"
@@ -30,9 +31,9 @@ void BrushCard(Editor& ed) {
         const BrushLook& look = LookOf(b.kind);
         const core::GroundSize map = core::SizeOfGround(ed.project);
         const double cell = static_cast<double>(map.cell);
-        PropertyNumber("size", Word("terrain.size"), &b.size, {.min = 2 * cell, .max = 2000, .slider_min = 2 * cell, .slider_max = std::max(40 * cell, 0.25 * static_cast<double>(std::max(map.x, map.y))), .unit = "m"});
-        if (look.strength) PropertyNumber("strength", Word("terrain.strength"), &b.strength, {.min = 1, .max = 100, .slider_min = 1, .slider_max = 100, .unit = "%"});
-        if (look.edge) PropertyNumber("edge", Word("terrain.edge"), &b.edge, {.min = 0, .max = 100, .slider_min = 0, .slider_max = 100, .unit = "%"});
+        PropertyNumber("size", Word("terrain.size"), &b.size, {.min = 2 * cell, .max = 2000, .slider_min = 2 * cell, .slider_max = std::max(40 * cell, 0.25 * static_cast<double>(std::max(map.x, map.y))), .unit = core::unit::kMetres});
+        if (look.strength) PropertyNumber("strength", Word("terrain.strength"), &b.strength, {.min = 1, .max = 100, .slider_min = 1, .slider_max = 100, .unit = core::unit::kPercent});
+        if (look.edge) PropertyNumber("edge", Word("terrain.edge"), &b.edge, {.min = 0, .max = 100, .slider_min = 0, .slider_max = 100, .unit = core::unit::kPercent});
         if (look.rows) look.rows(b);
         Paragraph(TextVariant::Label, TextTone::Disabled, on ? Word(look.hint) : Word("terrain.pick"));
     });
@@ -54,9 +55,9 @@ void MapCard(Editor& ed) {
         auto& draft = ed.map_draft;
         if (draft.of != now) draft = {now, now};  // also after Undo
         auto& next = draft.next;
-        PropertyNumber("mx", Word("terrain.length"), &next.x, {.min = 1, .max = 10000, .unit = "m"});
-        PropertyNumber("my", Word("terrain.width"), &next.y, {.min = 1, .max = 10000, .unit = "m"});
-        PropertyNumber("cell", Word("terrain.detail"), &next.cell, {.min = static_cast<double>(core::kFinestGround), .max = 10, .unit = "m"});
+        PropertyNumber("mx", Word("terrain.length"), &next.x, {.min = 1, .max = 10000, .unit = core::unit::kMetres});
+        PropertyNumber("my", Word("terrain.width"), &next.y, {.min = 1, .max = 10000, .unit = core::unit::kMetres});
+        PropertyNumber("cell", Word("terrain.detail"), &next.cell, {.min = static_cast<double>(core::kFinestGround), .max = 10, .unit = core::unit::kMetres});
         const core::GroundSize possible = core::PossibleSize(next);
         const int most = std::max(possible.PointsX(), possible.PointsY());
         PropertyValue(Word("terrain.points"), std::to_string(possible.PointsX()) + " x " + std::to_string(possible.PointsY()));

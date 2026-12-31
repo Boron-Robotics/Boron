@@ -1,6 +1,7 @@
 #include "core/components/sensors/sensors.h"
 
 #include "core/settings/setting_names.h"
+#include "core/units.h"
 
 #include <cmath>
 
@@ -42,8 +43,8 @@ void Spoil(const SensorMount& s, std::span<const Echo>, std::mt19937& random, Se
 
 std::vector<Setting> Settings(const ProjectData& p, SensorMount& s) {
     auto out = RaySettings(p, s);
-    out.push_back({.name = setting::kSpeedLimit, .value = &s.errors.speed_limit, .limits = {.max = 200, .slider_max = 20, .unit = "m/s"}});
-    out.push_back({.name = setting::kSpeedNoise, .value = &s.errors.speed_noise, .limits = {.max = 10, .slider_max = 0.5, .unit = "m/s"}});
+    out.push_back({.name = setting::kSpeedLimit, .value = &s.errors.speed_limit, .limits = {.max = 200, .slider_max = 20, .unit = unit::kMetresPerSecond}});
+    out.push_back({.name = setting::kSpeedNoise, .value = &s.errors.speed_noise, .limits = {.max = 10, .slider_max = 0.5, .unit = unit::kMetresPerSecond}});
     out.push_back({.name = setting::kGhosts, .value = &s.errors.ghosts, .limits = {.slider_max = 0.2}});
     return out;
 }

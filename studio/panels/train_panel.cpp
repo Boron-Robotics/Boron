@@ -2,6 +2,7 @@
 
 #include "core/file_names.h"
 #include "core/text.h"
+#include "core/units.h"
 #include "studio/app_config.h"
 #include "studio/editor.h"
 #include "studio/panels/training_look.h"
@@ -210,7 +211,7 @@ void TrainPanel::Curves() {
     };
     using P = core::ProgressPoint;
     CardBox("##score_curve", Word("field.average_score"), [&] { ScoreCurve(tokens::PlotHeight); });
-    plot("##goal_curve", Word("field.reached_goal"), &P::goals, {.lowest = 0, .highest = 100, .unit = "%", .color = tokens::AccentHover}, 100);
+    plot("##goal_curve", Word("field.reached_goal"), &P::goals, {.lowest = 0, .highest = 100, .unit = core::unit::kPercent, .color = tokens::AccentHover}, 100);
     plot("##try_curve", Word("training.exploration"), &P::exploration, {.lowest = 0, .highest = 0, .color = tokens::Warning});
     plot("##loss_curve", Word("training.value_loss"), &P::value_loss, {.lowest = 0, .highest = 0, .color = tokens::NodeActPin});
     Gap(tokens::SpaceSm);

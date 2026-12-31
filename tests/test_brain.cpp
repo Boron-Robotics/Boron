@@ -665,7 +665,7 @@ TEST_CASE("An exported brain runs without Boron, keeps its limits and falls back
     CHECK_MESSAGE(exporter.Error().empty(), exporter.Error());
     REQUIRE(exporter.Result());
     const BrainExport made = *exporter.Result();
-    CHECK(made.onnx != BrainExport::Onnx::Missing);
+    CHECK(made.HasOnnx());
     CHECK(made.folder.parent_path() == fs::path(p.project_dir) / "exports");
     std::vector<std::string> files;
     for (const auto& entry : fs::recursive_directory_iterator(made.folder)) {
@@ -748,8 +748,8 @@ TEST_CASE("Every kind of node can be exported") {
     const std::atomic<bool> go{false};
     const auto made = ExportBrain(p, python, brain.file, *net, go, err);
     REQUIRE_MESSAGE(made, err);
-    CHECK(made->onnx != BrainExport::Onnx::Missing);
-    if (named) CHECK(made->onnx == BrainExport::Onnx::Checked);
+    CHECK(made->HasOnnx());
+    if (named) CHECK(made->onnx == OnnxFile::Checked);
     // The brain remembers, and reset() makes it forget.
     const auto used = UseExport(made->folder, R"(
 b = Brain(sys.argv[1])

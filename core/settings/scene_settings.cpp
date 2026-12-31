@@ -9,6 +9,7 @@
 #include "core/scene_ops.h"
 #include "core/settings/setting_names.h"
 #include "core/text.h"
+#include "core/units.h"
 
 #include <algorithm>
 #include <array>
@@ -80,7 +81,7 @@ void AddFollowing(std::vector<Setting>& out, const ProjectData& p, EngineMount& 
     leader.set = [&e, ids = leader.ids](int i) { e.follows_id = ids[static_cast<size_t>(i)]; };
     out.push_back({.name = setting::kFollows, .value = std::move(leader)});
     if (!e.follows_id.empty()) {
-        out.push_back({.name = setting::kFollowShare, .value = &e.follow_share, .limits = {.min = -100, .max = 100, .slider_min = -100, .slider_max = 100, .unit = "%"}});
+        out.push_back({.name = setting::kFollowShare, .value = &e.follow_share, .limits = {.min = -100, .max = 100, .slider_min = -100, .slider_max = 100, .unit = unit::kPercent}});
     }
 }
 
@@ -111,15 +112,15 @@ Setting PresetSetting(SensorMount& s) {
 void AddErrors(std::vector<Setting>& out, SensorMount& s) {
     const SensorSpec& spec = SpecOf(s.kind);
     SensorErrors& e = s.errors;
-    const char* unit = spec.feels ? "m/s2" : "m";
+    const char* unit = spec.feels ? unit::kAcceleration : unit::kMetres;
     out.push_back({.name = setting::kNoiseStd, .value = &s.noise_std, .limits = {.max = 10, .slider_max = 0.5, .unit = unit}});
-    if (!spec.feels) out.push_back({.name = setting::kNoiseGrowth, .value = &e.noise_growth, .limits = {.max = 50, .slider_max = 5, .unit = "%"}});
+    if (!spec.feels) out.push_back({.name = setting::kNoiseGrowth, .value = &e.noise_growth, .limits = {.max = 50, .slider_max = 5, .unit = unit::kPercent}});
     out.push_back({.name = setting::kFixedError, .value = &e.fixed_error, .limits = {.max = 10, .slider_max = 0.5, .unit = unit}});
     out.push_back({.name = setting::kStep, .value = &e.step, .limits = {.max = 10, .slider_max = 0.2, .unit = unit}});
     out.push_back({.name = setting::kDropout, .value = &s.dropout, .limits = {.slider_max = 1}});
-    out.push_back({.name = setting::kDelay, .value = &e.delay_ms, .limits = {.max = 2000, .slider_max = 200, .unit = "ms"}});
-    if (spec.has_beam) out.push_back({.name = setting::kBeam, .value = &e.beam_deg, .limits = {.max = 90, .slider_max = 20, .unit = "deg"}});
-    if (spec.wave == Wave::Light) out.push_back({.name = setting::kSunLimit, .value = &e.sun_limit, .limits = {.max = 200, .slider_max = 120, .unit = "klux"}});
+    out.push_back({.name = setting::kDelay, .value = &e.delay_ms, .limits = {.max = 2000, .slider_max = 200, .unit = unit::kMilliseconds}});
+    if (spec.has_beam) out.push_back({.name = setting::kBeam, .value = &e.beam_deg, .limits = {.max = 90, .slider_max = 20, .unit = unit::kDegrees}});
+    if (spec.wave == Wave::Light) out.push_back({.name = setting::kSunLimit, .value = &e.sun_limit, .limits = {.max = 200, .slider_max = 120, .unit = unit::kKilolux}});
 }
 
 }  // namespace
@@ -133,7 +134,7 @@ std::vector<Setting> TriggerSettings(TriggerVolume& t) {
 std::vector<Setting> ObstacleSettings(Obstacle& o) {
     std::vector<Setting> out = {ScaleSetting(o.transform)};
     AddShape(out, o.shape, o.half_extents, o.proxy_center, o.transform);
-    out.push_back({.name = setting::kMass, .value = &o.mass, .limits = {.max = 100000, .unit = "kg"}});
+    out.push_back({.name = setting::kMass, .value = &o.mass, .limits = {.max = 100000, .unit = unit::kKilograms}});
     if (o.mass > 0) out.push_back({.name = setting::kStartJitterM, .value = &o.start_jitter, .limits = kAnywhere});
     AddGrip(out, o.grip);
     out.push_back({.name = setting::kFinish, .value = EnumChoice(o.finish, {Word("finish.normal"), Word("finish.dark"), Word("finish.shiny"), Word("finish.glass"), Word("finish.soft")})});
@@ -141,10 +142,10 @@ std::vector<Setting> ObstacleSettings(Obstacle& o) {
 }
 
 std::vector<Setting> PartSettings(RobotPart& part) {
-    std::vector<Setting> out = {ScaleSetting(part.transform), {.name = setting::kMass, .value = &part.mass, .limits = {.min = 0.0001, .max = 10000, .unit = "kg"}}};
+    std::vector<Setting> out = {ScaleSetting(part.transform), {.name = setting::kMass, .value = &part.mass, .limits = {.min = 0.0001, .max = 10000, .unit = unit::kKilograms}}};
     AddGrip(out, part.grip);
     out.push_back({.name = setting::kRolls, .value = EnumChoice(part.roll, {Word("common.no"), Word("roll.x"), Word("roll.y"), Word("roll.z"), Word("roll.free")})});
-    if (part.roll != RollKind::None) out.push_back({.name = setting::kBearingFriction, .value = &part.roll_friction, .limits = {.max = 1000, .unit = "Nm"}});
+    if (part.roll != RollKind::None) out.push_back({.name = setting::kBearingFriction, .value = &part.roll_friction, .limits = {.max = 1000, .unit = unit::kNewtonMetres}});
     AddShape(out, part.shape, part.half_extents, part.proxy_center, part.transform);
     out.push_back({.name = setting::kTouchesGround, .value = TouchChoice(part.touch_ground)});
     out.push_back({.name = setting::kTouchesObjects, .value = TouchChoice(part.touch_objects)});
@@ -159,11 +160,11 @@ std::vector<Setting> PartSettings(RobotPart& part) {
         out.push_back({.name = setting::kAirDrag, .value = &part.air_drag, .limits = {.max = 3}});
         return out;
     }
-    out.push_back({.name = setting::kArea, .value = &a.area, .limits = {.min = 0.0001, .max = 1000, .unit = "m2"}});
+    out.push_back({.name = setting::kArea, .value = &a.area, .limits = {.min = 0.0001, .max = 1000, .unit = unit::kSquareMetres}});
     out.push_back({.name = setting::kLiftAt0, .value = &a.cl0, .limits = {.min = -3, .max = 3, .slider_min = -1, .slider_max = 1}});
-    out.push_back({.name = setting::kLiftSlope, .value = &a.cl_alpha, .limits = {.max = 20, .slider_max = 7, .unit = "/rad"}});
+    out.push_back({.name = setting::kLiftSlope, .value = &a.cl_alpha, .limits = {.max = 20, .slider_max = 7, .unit = unit::kPerRadian}});
     out.push_back({.name = setting::kDragBase, .value = &a.cd0, .limits = {.max = 3, .slider_max = 0.3}});
-    out.push_back({.name = setting::kStallAngle, .value = &a.stall_deg, .limits = {.min = 1, .max = 90, .slider_min = 5, .slider_max = 30, .unit = "deg"}});
+    out.push_back({.name = setting::kStallAngle, .value = &a.stall_deg, .limits = {.min = 1, .max = 90, .slider_min = 5, .slider_max = 30, .unit = unit::kDegrees}});
     out.push_back({.name = setting::kAeroCenterM, .value = &a.center, .limits = kAnywhere});
     out.push_back({.name = setting::kChordDirection, .value = &a.chord_dir, .limits = kAnywhere});
     out.push_back({.name = setting::kLiftDirection, .value = &a.normal_dir, .limits = kAnywhere});
@@ -183,11 +184,11 @@ std::vector<Setting> EngineSettings(const ProjectData& p, EngineMount& e) {
     if (!GoesToPosition(e)) {
         // Each of the two limits the other, so typing one never changes the other.
         const auto [low, high] = PowerLimits(e);
-        out.push_back({.name = setting::kMinPower, .value = &e.power_min, .limits = {.min = -100, .max = high - 1, .slider_min = -100, .slider_max = 100, .unit = "%"}});
-        out.push_back({.name = setting::kMaxPower, .value = &e.power_max, .limits = {.min = low + 1, .max = 100, .slider_min = -100, .slider_max = 100, .unit = "%"}});
+        out.push_back({.name = setting::kMinPower, .value = &e.power_min, .limits = {.min = -100, .max = high - 1, .slider_min = -100, .slider_max = 100, .unit = unit::kPercent}});
+        out.push_back({.name = setting::kMaxPower, .value = &e.power_max, .limits = {.min = low + 1, .max = 100, .slider_min = -100, .slider_max = 100, .unit = unit::kPercent}});
     }
-    if (IsWheel(e)) out.push_back({.name = setting::kMaxSpeed, .value = &e.max_speed, .limits = {.max = 100000, .unit = "rpm"}});
-    out.push_back({.name = setting::kResponseLag, .value = &e.lag_alpha, .limits = {.min = 0.001, .max = 5, .slider_min = 0.001, .slider_max = 0.5, .unit = "s"}});
+    if (IsWheel(e)) out.push_back({.name = setting::kMaxSpeed, .value = &e.max_speed, .limits = {.max = 100000, .unit = unit::kTurnsPerMinute}});
+    out.push_back({.name = setting::kResponseLag, .value = &e.lag_alpha, .limits = {.min = 0.001, .max = 5, .slider_min = 0.001, .slider_max = 0.5, .unit = unit::kSeconds}});
     if (spec.moves) {
         out.push_back({.name = spec.lowest, .value = &e.range_min, .limits = {.min = -spec.longest_range, .max = 0, .slider_min = -spec.range_slider, .unit = spec.PlaceUnit()}});
         out.push_back({.name = spec.highest, .value = &e.range_max, .limits = {.max = spec.longest_range, .slider_max = spec.range_slider, .unit = spec.PlaceUnit()}});
@@ -212,12 +213,12 @@ std::vector<Setting> SensorSettings(const ProjectData& p, SensorMount& s) {
         {.name = setting::kKind, .value = KindChoice(s.kind, AllSensorSpecs()), .then = [&p, &s] { SetUsualSensor(p, s); }},
         PresetSetting(s)};
     if (spec.feels) {
-        out.push_back({.name = setting::kMeasuresUpTo, .value = &s.max_range, .limits = {.min = 0.1, .max = 1000, .slider_min = 2, .slider_max = 16, .unit = "g"}});
+        out.push_back({.name = setting::kMeasuresUpTo, .value = &s.max_range, .limits = {.min = 0.1, .max = 1000, .slider_min = 2, .slider_max = 16, .unit = unit::kG}});
     } else {
-        out.push_back({.name = setting::kMaxRange, .value = &s.max_range, .limits = {.min = std::max(0.01, static_cast<double>(s.min_range)), .max = 2000, .unit = "m"}});
-        out.push_back({.name = setting::kBlindZone, .value = &s.min_range, .limits = {.max = s.max_range, .unit = "m"}});
+        out.push_back({.name = setting::kMaxRange, .value = &s.max_range, .limits = {.min = std::max(0.01, static_cast<double>(s.min_range)), .max = 2000, .unit = unit::kMetres}});
+        out.push_back({.name = setting::kBlindZone, .value = &s.min_range, .limits = {.max = s.max_range, .unit = unit::kMetres}});
     }
-    out.push_back({.name = setting::kUpdateRate, .value = &s.update_hz, .limits = {.min = 1, .max = 1000, .unit = "Hz"}});
+    out.push_back({.name = setting::kUpdateRate, .value = &s.update_hz, .limits = {.min = 1, .max = 1000, .unit = unit::kHertz}});
     AddErrors(out, s);
     if (spec.settings) for (auto& own : spec.settings(p, s)) out.push_back(std::move(own));
     if (!spec.follows && !spec.feels) {

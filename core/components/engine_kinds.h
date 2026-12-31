@@ -2,6 +2,7 @@
 
 #include "core/scene_data.h"
 #include "core/settings/setting_names.h"
+#include "core/units.h"
 
 #include <array>
 #include <span>
@@ -46,9 +47,9 @@ struct EngineSpec {
     double range_slider = 0;          // how far the sliders of its places go, 0 = only a field
 
     // Units in the program and in the manifest.
-    const char* PlaceUnit() const { return turns ? "deg" : "m"; }
-    const char* ForceUnit() const { return turns ? "Nm" : "N"; }
-    const char* HoldUnit() const { return moves ? PlaceUnit() : "%"; }
+    const char* PlaceUnit() const { return turns ? unit::kDegrees : unit::kMetres; }
+    const char* ForceUnit() const { return turns ? unit::kNewtonMetres : unit::kNewtons; }
+    const char* HoldUnit() const { return moves ? PlaceUnit() : unit::kPercent; }
 };
 
 const EngineSpec& SpecOf(EngineKind kind);

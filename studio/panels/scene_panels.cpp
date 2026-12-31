@@ -1,6 +1,7 @@
 #include "studio/panels/scene_panels.h"
 
 #include "core/settings/setting_names.h"
+#include "core/units.h"
 #include "studio/panels/terrain_panel.h"
 
 #include "core/components/shapes.h"
@@ -191,8 +192,8 @@ bool PointingRows(Editor& ed, const std::string& id, const std::function<bool()>
         c = true;
     }
     core::TurnTilt angles = core::AnglesOf(p, id);
-    bool turned = PropertyNumber("turn", Word("field.turn"), &angles.turn, {.min = -180, .max = 180, .slider_min = -180, .slider_max = 180, .unit = "deg"});
-    turned |= PropertyNumber("tilt", Word("field.tilt"), &angles.tilt, {.min = -90, .max = 90, .slider_min = -90, .slider_max = 90, .unit = "deg"});
+    bool turned = PropertyNumber("turn", Word("field.turn"), &angles.turn, {.min = -180, .max = 180, .slider_min = -180, .slider_max = 180, .unit = core::unit::kDegrees});
+    turned |= PropertyNumber("tilt", Word("field.tilt"), &angles.tilt, {.min = -90, .max = 90, .slider_min = -90, .slider_max = 90, .unit = core::unit::kDegrees});
     if (turned) core::SetAngles(p, id, angles);
     c |= turned;
     if (Foldout("exact", Word("mount.from_part"))) c |= exact();

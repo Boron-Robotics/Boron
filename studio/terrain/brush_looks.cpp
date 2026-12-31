@@ -2,6 +2,7 @@
 
 #include "core/terrain/stamps.h"
 #include "core/text.h"
+#include "core/units.h"
 #include "studio/amount.h"
 #include "studio/ui/components.h"
 
@@ -24,12 +25,12 @@ const glm::vec4 kRim = Rgba(tokens::AccentHover, 0.95f), kInner = Rgba(tokens::A
 // ---- Flatten ----
 void FlattenRows(Brush& b) {
     PropertyToggle("to", Word("terrain.to_height"), &b.to_height);
-    if (b.to_height) PropertyNumber("height", Word("field.height"), &b.height, {.min = -1000, .max = 1000, .slider_min = -10, .slider_max = 10, .unit = "m"});
+    if (b.to_height) PropertyNumber("height", Word("field.height"), &b.height, {.min = -1000, .max = 1000, .slider_min = -10, .slider_max = 10, .unit = core::unit::kMetres});
 }
 
 // ---- Roughen ----
 void RoughenRows(Brush& b) {
-    PropertyNumber("bumps", Word("terrain.bump_size"), &b.bump_size, {.min = 0.1, .max = 200, .slider_min = 0.1, .slider_max = 20, .unit = "m"});
+    PropertyNumber("bumps", Word("terrain.bump_size"), &b.bump_size, {.min = 0.1, .max = 200, .slider_min = 0.1, .slider_max = 20, .unit = core::unit::kMetres});
 }
 
 // ---- Ramp ----
@@ -52,8 +53,8 @@ void StampRows(Brush& b) {
     const std::array kNames = {Word("terrain.stamp.hill"), Word("terrain.stamp.rock"), Word("terrain.stamp.step"), Word("terrain.stamp.ditch"), Word("terrain.stamp.crater")};
     int kind = static_cast<int>(b.stamp);
     if (PropertySelect("stamp", Word("field.shape"), &kind, kNames, 130)) b.stamp = static_cast<core::StampKind>(kind);
-    PropertyNumber("tall", Word("field.height"), &b.stamp_height, {.min = 0.01, .max = 500, .slider_min = 0.01, .slider_max = 10, .unit = "m"});
-    if (core::SpecOf(b.stamp).square) PropertyNumber("turn", Word("field.turn"), &b.turn, {.min = -180, .max = 180, .slider_min = -180, .slider_max = 180, .unit = "deg"});
+    PropertyNumber("tall", Word("field.height"), &b.stamp_height, {.min = 0.01, .max = 500, .slider_min = 0.01, .slider_max = 10, .unit = core::unit::kMetres});
+    if (core::SpecOf(b.stamp).square) PropertyNumber("turn", Word("field.turn"), &b.turn, {.min = -180, .max = 180, .slider_min = -180, .slider_max = 180, .unit = core::unit::kDegrees});
 }
 void DrawStamp(const Pen& pen, const BrushCursor& c) {
     if (!core::SpecOf(c.brush.stamp).square) return DrawRing(pen, c.ground, c.at, c.radius, kRim);

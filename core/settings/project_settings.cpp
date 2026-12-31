@@ -3,6 +3,7 @@
 
 #include "core/settings/setting_names.h"
 #include "core/training_check.h"
+#include "core/units.h"
 
 #include <algorithm>
 #include <limits>
@@ -26,13 +27,13 @@ Choice NameChoice(Kind& value) {
 
 std::vector<Setting> EnvironmentSettings(SimulationSettings& s) {
     constexpr double kNoEnd = std::numeric_limits<double>::infinity();
-    return {{.name = setting::kGravity, .value = &s.gravity[2], .limits = {.min = -100, .max = 0, .slider_min = -25, .unit = "m/s2"}},
+    return {{.name = setting::kGravity, .value = &s.gravity[2], .limits = {.min = -100, .max = 0, .slider_min = -25, .unit = unit::kAcceleration}},
             {.name = setting::kWindMs, .value = &s.base_wind, .limits = {.min = -kNoEnd, .max = kNoEnd, .step = 0.1f, .decimals = 1}},
-            {.name = setting::kGusts, .value = &s.wind_gust_amplitude, .limits = {.max = 60, .slider_max = 15, .unit = "m/s"}},
-            {.name = setting::kWindChange, .value = &s.wind_change, .limits = {.max = 60, .slider_max = 15, .unit = "m/s"}},
+            {.name = setting::kGusts, .value = &s.wind_gust_amplitude, .limits = {.max = 60, .slider_max = 15, .unit = unit::kMetresPerSecond}},
+            {.name = setting::kWindChange, .value = &s.wind_change, .limits = {.max = 60, .slider_max = 15, .unit = unit::kMetresPerSecond}},
             {.name = setting::kCalmNearGround, .value = &s.calm_near_ground},
-            {.name = setting::kTemperature, .value = &s.ambient_temp_celsius, .limits = {.min = -100, .max = 100, .slider_min = -15, .slider_max = 45, .unit = "C"}},
-            {.name = setting::kSunlight, .value = &s.sunlight, .limits = {.max = 150, .slider_max = 120, .unit = "klux"}}};
+            {.name = setting::kTemperature, .value = &s.ambient_temp_celsius, .limits = {.min = -100, .max = 100, .slider_min = -15, .slider_max = 45, .unit = unit::kCelsius}},
+            {.name = setting::kSunlight, .value = &s.sunlight, .limits = {.max = 150, .slider_max = 120, .unit = unit::kKilolux}}};
 }
 
 std::vector<Setting> ComputeSettings(SimulationSettings& s) {
@@ -40,9 +41,9 @@ std::vector<Setting> ComputeSettings(SimulationSettings& s) {
     // Each of the two rates limits the other, so typing one never changes the other.
     return {{.name = setting::kInstances, .value = &s.parallel_instances, .limits = {.min = 1, .max = kMaxRobots, .slider_min = 1, .slider_max = std::min<double>(kMaxRobots, cores * 4)}},
             {.name = setting::kKeepSmooth, .value = &s.ui_friendly_priority},
-            {.name = setting::kPhysicsRate, .value = &s.physics_hz, .limits = {.min = std::max(50.0, static_cast<double>(s.brain_hz)), .max = 10000, .unit = "Hz"}},
-            {.name = setting::kBrainRate, .value = &s.brain_hz, .limits = {.min = 1, .max = static_cast<double>(s.physics_hz), .unit = "Hz"}},
-            {.name = setting::kMaxEpisode, .value = &s.max_episode_sec, .limits = {.min = 1, .max = 3600, .unit = "s"}}};
+            {.name = setting::kPhysicsRate, .value = &s.physics_hz, .limits = {.min = std::max(50.0, static_cast<double>(s.brain_hz)), .max = 10000, .unit = unit::kHertz}},
+            {.name = setting::kBrainRate, .value = &s.brain_hz, .limits = {.min = 1, .max = static_cast<double>(s.physics_hz), .unit = unit::kHertz}},
+            {.name = setting::kMaxEpisode, .value = &s.max_episode_sec, .limits = {.min = 1, .max = 3600, .unit = unit::kSeconds}}};
 }
 
 std::vector<Setting> TrainerSettingsList(TrainerSettings& t) {
@@ -68,7 +69,7 @@ std::vector<Setting> RewardSettingsList(const ProjectData& p, RewardSettings& r)
         add({.name = setting::kObjectBonus, .value = &r.object_bonus, .limits = {.max = 20000, .slider_max = 200}});
     }
     add({.name = setting::kPace, .value = &r.pace, .limits = {.max = 100, .slider_max = 1}});
-    if (r.pace > 0) add({.name = setting::kPaceSpeed, .value = &r.pace_speed, .limits = {.min = 0.01, .max = 100, .slider_min = 0.01, .slider_max = 5, .unit = "m/s"}});
+    if (r.pace > 0) add({.name = setting::kPaceSpeed, .value = &r.pace_speed, .limits = {.min = 0.01, .max = 100, .slider_min = 0.01, .slider_max = 5, .unit = unit::kMetresPerSecond}});
     add({.name = setting::kAlive, .value = &r.alive, .limits = {.max = 100, .slider_max = 1}});
     add({.name = setting::kCrash, .value = &r.crash_penalty, .limits = {.max = 10000, .slider_max = 100}});
     add({.name = setting::kClearance, .value = &r.clearance, .limits = {.max = 100, .slider_max = 1}});
@@ -77,7 +78,7 @@ std::vector<Setting> RewardSettingsList(const ProjectData& p, RewardSettings& r)
     add({.name = setting::kSmoothness, .value = &r.smoothness_penalty, .limits = {.max = 20, .slider_max = 0.2}});
     add({.name = setting::kTime, .value = &r.time_penalty, .limits = {.max = 10, .slider_max = 0.1}});
     add({.name = setting::kTouch, .value = &r.touch_penalty, .limits = {.max = 1000, .slider_max = 20}});
-    add({.name = setting::kHardLanding, .value = &r.hard_landing, .limits = {.max = 100, .slider_max = 10, .unit = "m/s"}});
+    add({.name = setting::kHardLanding, .value = &r.hard_landing, .limits = {.max = 100, .slider_max = 10, .unit = unit::kMetresPerSecond}});
     return out;
 }
 

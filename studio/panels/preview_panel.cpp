@@ -5,6 +5,7 @@
 #include "core/touch_rules.h"
 #include "core/scene_ops.h"
 #include "core/text.h"
+#include "core/units.h"
 #include "studio/amount.h"
 #include "studio/components/engine_looks.h"
 #include "studio/components/sensor_looks.h"
@@ -222,7 +223,7 @@ void RenderPreviewPanel(Editor& ed, PreviewSession& session, const std::function
         const bool part = ref && ref->kind == EntityKind::Part;
         session.Watch(p.parts[part ? ref->index : 0].id);
         BodyCard(p, *sim, part ? std::optional(ref->index) : std::nullopt, part ? core::EntityName(p, *ref) : p.robot_name);
-        HistoryCard(session, Word("live.speed_history"), {.unit = "m/s"});
+        HistoryCard(session, Word("live.speed_history"), {.unit = core::unit::kMetresPerSecond});
     } else {
         Text(TextVariant::Label, TextTone::Disabled, Word("live.empty"));
     }

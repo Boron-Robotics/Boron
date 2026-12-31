@@ -1,5 +1,6 @@
 #include "studio/app_config.h"
 
+#include "core/environment_variables.h"
 #include "core/file_names.h"
 #include "core/text.h"
 #include "studio/agent/ai_connection.h"
@@ -182,14 +183,14 @@ AppConfigManager::AppConfigManager()
 std::filesystem::path AppConfigManager::OwnPythonDir() const {
 #if defined(BORON_PLATFORM_WINDOWS)
     // The settings may follow the user to other computers. A gigabyte of programs should not.
-    const char* fixed = std::getenv("BORON_CONFIG_DIR");
+    const char* fixed = std::getenv(core::variables::kConfigFolder);
     if (const char* local = std::getenv("LOCALAPPDATA"); local && !(fixed && fixed[0])) return std::filesystem::path(local) / "Boron" / "python";
 #endif
     return config_dir_ / "python";
 }
 
 std::filesystem::path AppConfigManager::ResolveConfigDir() {
-    if (const char* override_dir = std::getenv("BORON_CONFIG_DIR");
+    if (const char* override_dir = std::getenv(core::variables::kConfigFolder);
         override_dir && override_dir[0] != '\0') {
         return std::filesystem::path(override_dir);
     }

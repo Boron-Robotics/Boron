@@ -1,8 +1,11 @@
 #pragma once
 
 #include "core/brain.h"
+#include "core/saved_names.h"
 #include "core/scene_data.h"
 
+#include <span>
+#include <cstdint>
 #include <atomic>
 #include <filesystem>
 #include <memory>
@@ -19,14 +22,22 @@ namespace boron::core {
 //   run_brain.py             an example that runs it, keeps its limits and falls back to the safe powers
 //   test_values.json         some decisions, to check it anywhere
 //   README.md
+// Whether policy.onnx is there. Its names are the answers of trainer/export_brain.py.
+enum class OnnxFile : uint8_t {
+    Checked,               // it decides like the original
+    Unchecked,             // written, but this Python has nothing to run it with
+    Wrong,                 // it decided differently, and is gone
+    Missing,               // it could not be written
+};
+inline constexpr SavedName<OnnxFile> kOnnxFileNames[] = {
+    {OnnxFile::Checked, "checked"}, {OnnxFile::Unchecked, "unchecked"}, {OnnxFile::Wrong, "wrong"}, {OnnxFile::Missing, "missing"}};
+constexpr std::span<const SavedName<OnnxFile>> NamesOf(OnnxFile) { return kOnnxFileNames; }
+
 struct BrainExport {
     uint64_t disk_free = 0;  // after it, 0 = not known
     std::filesystem::path folder;
-    enum class Onnx : uint8_t {
-        Checked,               // it decides like the original
-        Unchecked,             // written, but this Python has nothing to run it with
-        Missing,               // it could not be written, or decided differently
-    } onnx = Onnx::Missing;
+    OnnxFile onnx = OnnxFile::Missing;
+    bool HasOnnx() const noexcept { return onnx == OnnxFile::Checked || onnx == OnnxFile::Unchecked; }
 };
 
 // io_manifest.json for the robot of `p`. Fails like WriteTorchCode().

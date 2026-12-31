@@ -1,4 +1,5 @@
 #include "agent/tool.h"
+#include "core/brain_export.h"
 #include "core/file_names.h"
 #include "core/scene_data.h"
 #include "core/scene_json.h"
@@ -52,6 +53,7 @@ TEST_CASE("Names in files never change") {
     CheckNames<Algorithm>({"PPO", "SAC"});
     CheckNames<Optimizer>({"Adam", "AdamW"});
     CheckNames<agent::ToolArea>({"scene", "world", "settings", "network", "training", "help"});
+    CheckNames<OnnxFile>({"checked", "unchecked", "wrong", "missing"});
     CheckNames<LandscapeKind>({"Flat", "Meadow", "Desert", "Rocky", "Mountains", "Moon"});
     CheckNames<Finish>({"Normal", "Dark", "Shiny", "Glass", "Soft"});
     CheckNames<RollKind>({"None", "X", "Y", "Z", "Free"});
@@ -132,6 +134,12 @@ TEST_CASE("The scripts in trainer/ and Boron call their files the same") {
     check("brain.py", {names::kBrainInput, names::kNetworkCode});
     check("export_brain.py", {names::kExportInput, names::kNetworkCode});
     check("run_brain.py", {names::kManifest, names::kNetworkCode});
+}
+
+TEST_CASE("Boron knows every answer of the export script about the ONNX file") {
+    const std::string script = TextOf(std::filesystem::path(BORON_SOURCE) / "trainer" / "export_brain.py");
+    for (const auto& answer : NamesOf(OnnxFile{})) CHECK_MESSAGE(script.find("\"" + std::string(answer.name) + "\"") != std::string::npos, answer.name);
+    CHECK(TextOf(std::filesystem::path(BORON_SOURCE) / "trainer" / "run_brain.py").find("== \"position\"") != std::string::npos);
 }
 
 TEST_CASE("The list of changes only names values that a project has") {

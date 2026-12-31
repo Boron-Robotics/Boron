@@ -3,6 +3,7 @@
 #include "core/numbers.h"
 #include "core/settings/setting_names.h"
 #include "core/text.h"
+#include "core/units.h"
 
 #include <algorithm>
 #include <cmath>
@@ -70,7 +71,7 @@ std::vector<Setting> Settings(const ProjectData&, SensorMount& s) {
     return {{.name = setting::kColumns, .value = &s.num_rays, .limits = {.min = 1, .max = kMaxGridSide}, .counts_as = columns},
             {.name = setting::kRows, .value = &s.rows, .limits = {.min = 1, .max = kMaxGridSide}, .counts_as = rows},
             ViewSetting(s, 180),
-            {.name = setting::kFieldOfViewUp, .value = &s.fov_up_deg, .limits = {.min = 1, .max = 180, .slider_min = 1, .slider_max = 180, .unit = "deg"}},
+            {.name = setting::kFieldOfViewUp, .value = &s.fov_up_deg, .limits = {.min = 1, .max = 180, .slider_min = 1, .slider_max = 180, .unit = unit::kDegrees}},
             {.name = setting::kStraightAhead, .value = &s.straight_ahead},
             {.name = setting::kLostEdges, .value = &s.errors.lost_edges, .limits = {.slider_max = 1}}};
 }

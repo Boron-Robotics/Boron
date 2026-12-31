@@ -4,6 +4,7 @@
 #include "core/math3d.h"
 #include "core/scene_ops.h"
 #include "core/settings/setting.h"
+#include "core/units.h"
 
 #include <array>
 #include <optional>
@@ -101,7 +102,7 @@ inline std::vector<Vec3> SensorRays(const SensorMount& s) { return SpecOf(s.kind
 
 // The number to show first: the nearest distance in metres, or how strongly it is pushed in m/s2.
 inline float MainValue(const SensorMount& s, const SensorReading& now) { return SpecOf(s.kind).feels ? Length(now.felt) : now.nearest; }
-inline const char* MainUnit(const SensorMount& s) { return SpecOf(s.kind).feels ? "m/s2" : "m"; }
+inline const char* MainUnit(const SensorMount& s) { return SpecOf(s.kind).feels ? unit::kAcceleration : unit::kMetres; }
 
 // ---- Its errors ----
 void ApplyPreset(SensorMount& s, const SensorPreset& preset);

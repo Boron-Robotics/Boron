@@ -1,3 +1,4 @@
+#include "core/units.h"
 #include "studio/components/sensors/looks.h"
 #include "core/text.h"
 #include "studio/amount.h"
@@ -15,9 +16,9 @@ bool Rows(const Editor&, SettingRows&, const core::SensorMount&) {
 }
 
 void Reading(const core::SensorMount&, const core::SensorReading& now, size_t) {
-    PropertyValue(Word("live.felt_ahead"), Amount(now.felt[0], "m/s2"));
-    PropertyValue(Word("live.felt_left"), Amount(now.felt[1], "m/s2"));
-    PropertyValue(Word("live.felt_up"), Amount(now.felt[2], "m/s2"));
+    PropertyValue(Word("live.felt_ahead"), Amount(now.felt[0], core::unit::kAcceleration));
+    PropertyValue(Word("live.felt_left"), Amount(now.felt[1], core::unit::kAcceleration));
+    PropertyValue(Word("live.felt_up"), Amount(now.felt[2], core::unit::kAcceleration));
 }
 
 }  // namespace

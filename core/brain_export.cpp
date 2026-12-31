@@ -24,6 +24,9 @@ using nlohmann::ordered_json;
 
 namespace {
 
+// What a brain sets of an engine, in the manifest. trainer/run_brain.py knows them too.
+constexpr const char *kSetsPosition = "position", *kSetsPower = "power";
+
 // Six digits, without the noise of a float: 0.05, not 0.05000000074505806.
 double Plain(float value) {
     const double v = std::isfinite(value) ? static_cast<double>(value) : 0.0;
@@ -142,17 +145,17 @@ std::optional<std::string> WriteManifest(const ProjectData& all, std::string& ou
         if (const auto* leader = LeaderOf(p, e); leader && leader->in_network) {
             engine["follows"] = leader->name;
             engine["share"] = Plain(e.follow_share / 100);
-            engine["sets"] = GoesToPosition(e) ? "position" : "power";
+            engine["sets"] = GoesToPosition(e) ? kSetsPosition : kSetsPower;
             out["other_engines"].push_back(std::move(engine));
         } else if (e.in_network && !leader && GoesToPosition(e)) {
             engine["response_lag_seconds"] = Plain(e.lag_alpha);
-            engine["sets"] = "position";
+            engine["sets"] = kSetsPosition;
             engine["positions"] = {Plain(PositionFor(e, -1)), Plain(PositionFor(e, 0)), Plain(PositionFor(e, 1))};
             engine["power_range"] = {-1, 1};
             engine["safe_power"] = 0;
             out["outputs"].push_back(std::move(engine));
         } else if (e.in_network && !leader) {
-            engine["sets"] = "power";
+            engine["sets"] = kSetsPower;
             engine["response_lag_seconds"] = Plain(e.lag_alpha);
             const auto [lo, hi] = PowerLimits(e);
             engine["power_range"] = {Plain(lo / 100), Plain(hi / 100)};
@@ -208,8 +211,7 @@ std::optional<BrainExport> ExportBrain(const ProjectData& robot, const fs::path&
         return Failed(out_error, last.empty() ? "Python stopped without a message." : last);
     }
     BrainExport out;
-    const std::string onnx = answer.value("onnx", "");
-    out.onnx = onnx == "checked" ? BrainExport::Onnx::Checked : onnx == "unchecked" ? BrainExport::Onnx::Unchecked : BrainExport::Onnx::Missing;
+    out.onnx = KindNamed<OnnxFile>(answer.value("onnx", "")).value_or(OnnxFile::Missing);
     const std::string date = DateAndTime();
     for (int i = 1; i < 100; ++i) {
         fs::path name = project.filename();
