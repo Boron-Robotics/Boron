@@ -110,12 +110,15 @@ std::string AddSensor(ProjectData& p, SensorKind kind, std::string_view part_id)
 // partner links and blueprint pins of anything removed. The network layers stay.
 bool RemoveEntity(ProjectData& p, std::string_view id);
 
+// The axis between left and right, across which pairs are mirrored unless something else is asked for.
+inline constexpr int kLeftRight = 1;
+
 // Creates a counterpart mirrored across the robot root plane whose normal is `axis` (0=X, 1=Y, 2=Z)
 // and links the pair. Returns the partner id, or empty when the entity cannot be mirrored.
-std::string MirrorEntity(ProjectData& p, std::string_view id, int axis);
+std::string MirrorEntity(ProjectData& p, std::string_view id, int axis = kLeftRight);
 
 // Copies pose (mirrored) and hardware specs from `id` to its partner, if it has one.
-void SyncPartner(ProjectData& p, std::string_view id, int axis);
+void SyncPartner(ProjectData& p, std::string_view id, int axis = kLeftRight);
 
 // The other side of a mirrored pair, or empty.
 std::string PartnerOf(const ProjectData& p, std::string_view id);

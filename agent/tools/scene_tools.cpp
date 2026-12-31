@@ -271,7 +271,7 @@ ToolResult Mirror(const Workplace& at, const Inputs& in) {
     const std::string name = NameOf(p, item.id);
     if (std::string why = LockedNote(at, core::ParentOf(p, item.id)); !why.empty()) return Failed(std::move(why));
     if (const std::string partner = core::PartnerOf(p, item.id); !partner.empty()) return Failed(Say("ai_tool.scene.has_pair", {{"name", name}, {"partner", NameOf(p, partner)}}));
-    const int axis = in.Has("across") ? in.Text("across")[0] - 'X' : at.around.MirrorAxis();
+    const int axis = in.Has("across") ? in.Text("across")[0] - 'X' : core::kLeftRight;
     const std::string twin = core::MirrorEntity(p, item.id, axis);
     if (twin.empty()) return Failed(Say("ai_tool.scene.cannot_mirror", {{"name", name}}));
     return Changed(Say("ai_tool.scene.mirrored", {{"name", name}, {"twin", NameOf(p, twin)}}));

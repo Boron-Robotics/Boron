@@ -252,7 +252,7 @@
   }
 
   /* ==================== UE4 SLATE BUTTONS ==================== */
-  .btn, .tool-btn, .filter-pill, .mask-btn, .cb-nav-btn, .cb-view-btn, .dock-tab {
+  .btn, .filter-pill, .mask-btn, .cb-nav-btn, .cb-view-btn, .dock-tab {
     font-family: var(--font-sans);
     font-weight: 600;
     letter-spacing: 0.015em;
@@ -279,7 +279,7 @@
     background-color: var(--bg-hover);
     border-color: #4A5568;
   }
-  .btn:active:not(:disabled), .tool-btn:active, .cb-nav-btn:active:not(:disabled), .cb-view-btn:active:not(:disabled), .mask-btn:active {
+  .btn:active:not(:disabled), .cb-nav-btn:active:not(:disabled), .cb-view-btn:active:not(:disabled), .mask-btn:active {
     transform: translateY(1px);
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
   }
@@ -472,16 +472,17 @@
   .vp-wrap canvas { width: 100%; height: 100%; display: block; }
   .vp-hud { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; justify-content: space-between; pointer-events: none; gap: 8px; }
   .hud-pill { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; background: rgba(19, 22, 27, 0.88); border: 1px solid var(--border); border-radius: 3px; padding: 3px 9px; font-size: 11px; color: var(--text-secondary); }
-  .float-tools { position: absolute; left: 8px; top: 44px; background: rgba(19, 22, 27, 0.92); border: 1px solid var(--border); border-radius: 4px; padding: 4px; display: flex; flex-direction: column; gap: 3px; }
-  .tool-btn {
-    width: 28px; height: 26px; background-color: var(--bg-elevated);
-    background-image: linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.14) 100%);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.10);
-    border: 1px solid var(--border); color: var(--text-secondary); font-size: 11px;
-    display: inline-flex; align-items: center; justify-content: center;
-  }
-  .tool-btn:hover { background-color: var(--bg-hover); color: var(--text-primary); }
-  .tool-btn.active { background: linear-gradient(180deg, #4B9BF2 0%, #2F7BD3 100%); border-color: #205B9E; color: #fff; }
+  .float-tools { position: absolute; left: 8px; top: 48px; flex-direction: column; }
+  .glass { background: rgba(48, 58, 74, 0.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.20); border-radius: 10px; padding: 4px; display: flex; gap: 2px; }
+  .glass-line { height: 1px; background: rgba(255,255,255,0.20); margin: 3px 6px; }
+  .tool-btn { width: 34px; height: 30px; background: none; border: 0; border-radius: 6px; color: var(--text-primary); display: inline-flex; align-items: center; justify-content: center; }
+  .tool-btn:hover { background: rgba(255,255,255,0.14); }
+  .tool-btn.active { background: var(--accent); color: #fff; }
+  .tool-btn.on { color: var(--accent-hover); }
+  .tool-btn.fold { height: 18px; }
+  .glass-choice { height: 22px; padding: 0 8px; background: none; border: 0; border-radius: 6px; color: var(--text-primary); font-size: 11px; }
+  .glass-choice:hover { background: rgba(255,255,255,0.14); }
+  .glass-choice.active { background: var(--accent); color: #fff; }
 
   .foldout > summary { cursor: pointer; font-size: 11px; font-weight: 500; color: var(--text-secondary); padding: 4px 0; }
   .foldout > summary:hover, .group-title { color: var(--text-primary); }
@@ -888,18 +889,8 @@
             <canvas id="canvas-edit"></canvas>
             <div class="vp-hud">
               <div class="hud-pill"><span style="color:#3B8EEA;font-weight:600;">Edit Mode</span><span>&nbsp;Right-drag orbit, middle-drag pan, scroll zoom, F focus, W/E/R move/rotate/scale</span></div>
-              <div class="hud-pill">Tool: <strong id="edit-tool-lbl" style="color:var(--text-primary);">Move</strong></div>
             </div>
-            <div class="float-tools">
-              <button class="tool-btn active" data-tool="Move" title="Move (W)" onclick="setEditTool('Move', this)">M</button>
-              <button class="tool-btn" data-tool="Rotate" title="Rotate (E)" onclick="setEditTool('Rotate', this)">R</button>
-              <button class="tool-btn" data-tool="Scale" title="Scale (R)" onclick="setEditTool('Scale', this)">S</button>
-              <button class="tool-btn" id="tool-terrain" data-tool="Terrain" title="Terrain (B)" onclick="setEditTool('Terrain', this)"></button>
-              <button class="tool-btn" data-tool="Place Tree" title="Place Tree" onclick="setEditTool('Place Tree', this)">T</button>
-              <button class="tool-btn" data-tool="Trigger" title="Trigger Volume" onclick="setEditTool('Trigger', this)">V</button>
-              <button class="tool-btn" style="margin-top:6px;" title="Mirror plane used by right-click &gt; Mirror (default Y)" onclick="cycleMirror(this)">|</button>
-              <button class="tool-btn active" id="tool-icons" title="Icons of engines and sensors" onclick="toggleIcons(this)"></button>
-            </div>
+            <div class="float-tools glass" id="toolbox"></div>
           </div>
 
           <!-- UNITY / UE4-STYLE CONTENT BROWSER -->
@@ -2131,6 +2122,12 @@ function addListHtml(query) {
 // ===================== ICONS =====================
 // Tabler Icons (MIT), the same files as assets/icons/.
 const ICONS = {
+  'arrows-move': '<path d="M18 9l3 3l-3 3" /><path d="M15 12h6" /><path d="M6 9l-3 3l3 3" /><path d="M3 12h6" /><path d="M9 18l3 3l3 -3" /><path d="M12 15v6" /><path d="M15 6l-3 -3l-3 3" /><path d="M12 3v6" />',
+  'rotate': '<path d="M19.95 11a8 8 0 1 0 -.5 4m.5 5v-5h-5" />',
+  'resize': '<path d="M4 11v8a1 1 0 0 0 1 1h8m-9 -14v-1a1 1 0 0 1 1 -1h1m5 0h2m5 0h1a1 1 0 0 1 1 1v1m0 5v2m0 5v1a1 1 0 0 1 -1 1h-1" /><path d="M4 12h7a1 1 0 0 1 1 1v7" />',
+  'magnet': '<path d="M4 13v-8a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v8a2 2 0 0 0 6 0v-8a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v8a8 8 0 0 1 -16 0" /><path d="M4 8l5 0" /><path d="M15 8l4 0" />',
+  'chevron-up': '<path d="M6 15l6 -6l6 6" />',
+  'chevron-down': '<path d="M6 9l6 6l6 -6" />',
   'eye': '<path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" />',
   'eye-off': '<path d="M10.585 10.587a2 2 0 0 0 2.829 2.828" /><path d="M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87" /><path d="M3 3l18 18" />',
   'lock': '<path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6" /><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" /><path d="M8 11v-4a4 4 0 1 1 8 0v4" />',
@@ -2690,8 +2687,6 @@ function addTarget() {
   while (['engine', 'sensor'].includes(TREE[i][4])) { const depth = TREE[i][2]; while (TREE[i][2] >= depth) i--; }
   return TREE[i][1];
 }
-let mirrorAxis = 0;
-function cycleMirror(btn) { mirrorAxis = (mirrorAxis + 1) % 4; btn.textContent = '|XYZ'[mirrorAxis]; btn.classList.toggle('active', mirrorAxis > 0); }
 
 function showBrush() { document.getElementById('insp-body').innerHTML = detailsOf('terrain', 'Terrain'); }
 function pickBrush(name) { brush = name; setEditTool('Terrain'); showBrush(); }
@@ -2867,9 +2862,25 @@ document.querySelectorAll('.side-splitter').forEach(bar => {
 });
 
 // ===================== 3D VIEWPORT & TELEMETRY CANVASES =====================
-function setEditTool(name, btn) {
-  document.querySelectorAll('.tool-btn[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === name));
-  document.getElementById('edit-tool-lbl').textContent = name;
+// The toolbox of the 3D view: tools, snapping, icons. Folded, only the picked tool is left.
+const TOOLS = [['Move', 'arrows-move', 'W', ['0.1 m', '0.25 m', '1 m']], ['Rotate', 'rotate', 'E', ['5\u00b0', '15\u00b0', '45\u00b0']], ['Scale', 'resize', 'R', ['0.1', '0.25', '0.5']], ['Terrain', 'mountain', 'B', null]];
+let editTool = 'Move', toolsOpen = true, snapOn = false, snapStep = { Move: 1, Rotate: 1, Scale: 0 };
+function drawToolbox() {
+  const btn = (cls, title, name, click) => `<button class="tool-btn ${cls}" title="${title}" onclick="${click}">${icon(name, 'currentColor', cls === 'fold' ? 14 : 18)}</button>`;
+  const steps = TOOLS.find(t => t[0] === editTool)[3];
+  let h = btn('fold', toolsOpen ? 'Fold' : 'Show all tools', toolsOpen ? 'chevron-up' : 'chevron-down', 'toolsOpen = !toolsOpen; drawToolbox()');
+  TOOLS.filter(t => toolsOpen || t[0] === editTool).forEach(t => { h += btn(t[0] === editTool ? 'active' : '', `${t[0]} (${t[2]})`, t[1], toolsOpen ? `setEditTool('${t[0]}')` : 'toolsOpen = true; drawToolbox()'); });
+  if (toolsOpen) {
+    h += '<div class="glass-line"></div>';
+    if (steps) h += '<div style="position:relative;">' + btn(snapOn ? 'on' : '', 'Snap: move, turn and scale in steps. Or hold Cmd/Ctrl', 'magnet', 'snapOn = !snapOn; drawToolbox()')
+      + (snapOn ? '<div class="glass" style="position:absolute;left:44px;top:0;white-space:nowrap;">' + steps.map((s, i) => `<button class="glass-choice ${i === snapStep[editTool] ? 'active' : ''}" onclick="snapStep[editTool] = ${i}; drawToolbox()">${s}</button>`).join('') + '</div>' : '') + '</div>';
+    h += btn(showIcons ? 'on' : '', 'Icons of engines and sensors', showIcons ? 'eye' : 'eye-off', 'toggleIcons()');
+  }
+  document.getElementById('toolbox').innerHTML = h;
+}
+function setEditTool(name) {
+  editTool = name;
+  drawToolbox();
   if (name === 'Terrain' && inspKind !== 'terrain') selectHierarchy('terrain');
 }
 function prepCanvas(canvas) {
@@ -2923,9 +2934,8 @@ function drawWorld(ctx, w, h) {
 // Icons of engines and sensors: where they are, seen from the plane, and which way they point.
 const MOUNT_AT = { thruster: [-26, 6, -0.22], rayfan: [22, -6, -0.22], doppler: [12, -4, -0.22], altimeter: [0, 3, 1.57], aileron_l: [2, -22, 1.2], aileron_r: [-3, 22, 1.2], elevator: [-22, 3, 1.2] };
 let showIcons = true, mountIcons = [];
-function toggleIcons(btn) { showIcons = !showIcons; btn.classList.toggle('active', showIcons); btn.innerHTML = icon(showIcons ? 'eye' : 'eye-off', 'currentColor', 14); drawEditCanvas(); }
-document.getElementById('tool-icons').innerHTML = icon('eye', 'currentColor', 14);
-document.getElementById('tool-terrain').innerHTML = icon('mountain', 'currentColor', 14);
+function toggleIcons() { showIcons = !showIcons; drawToolbox(); drawEditCanvas(); }
+drawToolbox();
 function drawMounts(ctx, px, py) {
   mountIcons = [];
   Object.keys(MOUNT_AT).filter(k => !treeAbove(k).some(a => treeHidden.has(a))).forEach(key => {
@@ -2970,7 +2980,7 @@ function drawEditCanvas() {
   const s = prepCanvas(document.getElementById('canvas-edit')); if (!s) return;
   const { ctx, w, h } = s;
   drawWorld(ctx, w, h);
-  const tool = document.getElementById('edit-tool-lbl').textContent;
+  const tool = editTool;
   if (tool === 'Raise' || tool === 'Lower' || tool === 'Smooth') {
     ctx.strokeStyle = 'rgba(56,182,204,0.85)'; ctx.lineWidth = 1.6; ctx.setLineDash([4, 3]);
     ctx.beginPath(); ctx.ellipse(w * 0.36, h * 0.64, 34, 14, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);

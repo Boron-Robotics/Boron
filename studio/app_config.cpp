@@ -216,6 +216,18 @@ bool AppConfigManager::Load() {
 
     if (const auto it = j.find("side_panel_width"); it != j.end() && it->is_number()) side_panel_width_ = std::clamp(it->get<float>(), 50.0f, 4000.0f);
 
+    toolbox_ = {};
+    if (const auto it = j.find("toolbox"); it != j.end() && it->is_object()) {
+        const auto flag = [&](const char* name, bool otherwise) { return it->contains(name) && it->at(name).is_boolean() ? it->at(name).get<bool>() : otherwise; };
+        toolbox_.open = flag("open", true);
+        toolbox_.snap.on = flag("snap", false);
+        if (const auto steps = it->find("steps"); steps != it->end() && steps->is_array()) {
+            for (size_t i = 0; i < std::min(steps->size(), toolbox_.snap.chosen.size()); ++i) {
+                if (steps->at(i).is_number_integer()) toolbox_.snap.chosen[i] = std::clamp(steps->at(i).get<int>(), 0, 2);
+            }
+        }
+    }
+
     panels_.clear();
     if (const auto it = j.find("panels"); it != j.end() && it->is_object()) {
         for (const auto& [id, panel] : it->items()) {
@@ -279,6 +291,7 @@ bool AppConfigManager::Save() const {
     j["content_browser_height"] = content_browser_height_;
     j["hierarchy_width"] = hierarchy_width_;
     j["side_panel_width"] = side_panel_width_;
+    j["toolbox"] = {{"open", toolbox_.open}, {"snap", toolbox_.snap.on}, {"steps", toolbox_.snap.chosen}};
     j["panels"] = nlohmann::json::object();
     for (const auto& [id, panel] : panels_) j["panels"][id] = {{"place", static_cast<unsigned>(panel.place)}, {"open", panel.open}};
     j["train_views"] = train_views_;
@@ -437,6 +450,12 @@ void AppConfigManager::SetContentBrowserHeight(float height) {
 void AppConfigManager::SetHierarchyWidth(float width) {
     if (width == hierarchy_width_) return;
     hierarchy_width_ = width;
+    Save();
+}
+
+void AppConfigManager::SetToolbox(const ToolboxState& toolbox) {
+    if (toolbox == toolbox_) return;
+    toolbox_ = toolbox;
     Save();
 }
 

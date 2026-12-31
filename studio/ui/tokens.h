@@ -163,6 +163,10 @@ inline constexpr ImVec4 ValueLoss          = ColorFromHex("#A675E8");
 inline constexpr ImVec4 RadarRecede        = ColorFromHex("#65B4F0");
 inline constexpr ImVec4 HudPillBg          = ColorFromRGBA(19, 22, 27, 0.88f);
 inline constexpr ImVec4 FloatOverlayBg     = ColorFromRGBA(19, 22, 27, 0.92f);
+inline constexpr ImVec4 GlassTint          = ColorFromRGBA(48, 58, 74, 0.55f);  // over the blurred picture
+inline constexpr ImVec4 GlassBorder        = ColorFromRGBA(255, 255, 255, 0.20f);
+inline constexpr ImVec4 GlassHover         = ColorFromRGBA(255, 255, 255, 0.14f);
+inline constexpr ImVec4 GlassPressed       = ColorFromRGBA(255, 255, 255, 0.22f);
 inline constexpr ImVec4 HeadlessCoverBg    = ColorFromRGBA(19, 22, 27, 0.93f);
 inline constexpr ImVec4 ModalBackdropBg    = ColorFromRGBA(10, 12, 16, 0.72f);
 inline constexpr ImVec4 TrainBannerBg      = ColorFromRGBA(240, 168, 48, 0.14f);
@@ -187,9 +191,10 @@ inline constexpr ImVec4 BannerOkFill       = ColorFromRGBA(46, 196, 134, 0.16f);
 // 6. Geometry, Spacing & Canonical Dimensions (lines 77-80, 89, 156, 242, 323, 347, 363-436, 446-825)
 inline constexpr float RadiusXs            = 2.0f;   // slider track/thumb, tree dot
 inline constexpr float RadiusSm            = 3.0f;   // .btn, .input, .chip, .card-box, .hud-pill
-inline constexpr float RadiusMd            = 4.0f;   // .mode-pills, .proj-card, .float-tools, .bp-node
+inline constexpr float RadiusMd            = 4.0f;   // .mode-pills, .proj-card, .bp-node
 inline constexpr float RadiusLg            = 5.0f;   // .modal-card
-inline constexpr float RadiusGroup         = 6.0f;   // .bp-group
+inline constexpr float RadiusGroup         = 6.0f;   // .bp-group, .tool-btn
+inline constexpr float RadiusGlass         = 10.0f;  // .glass
 
 inline constexpr float SpaceXs             = 4.0f;
 inline constexpr float SpaceSm             = 6.0f;
@@ -232,8 +237,10 @@ inline constexpr float ScrubberHeight      = 142.0f;
 inline constexpr float ScrubberTrackHeight = 24.0f;
 inline constexpr float PlaybackBarHeight   = 10.0f;
 
-inline constexpr float ToolBtnWidth        = 28.0f;
-inline constexpr float ToolBtnHeight       = 26.0f;
+inline constexpr float ToolBtnWidth        = 34.0f;
+inline constexpr float ToolBtnHeight       = 30.0f;
+inline constexpr float ToolFoldHeight      = 18.0f;  // of the arrow that folds the toolbox
+inline constexpr float ToolIconSize        = 18.0f;
 inline constexpr float AssetTileMinWidth   = 112.0f;
 inline constexpr float AssetTileHeight     = 90.0f;
 inline constexpr float AssetThumbHeight    = 48.0f;

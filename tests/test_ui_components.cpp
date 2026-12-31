@@ -153,7 +153,7 @@ TEST_CASE("UE4 Slate Buttons handle variants, bevel toggle, clicks, and disabled
         CHECK_FALSE(open);
     }
 
-    SUBCASE("ToggleButton flips state and ToolButton enforces exact 28x26 pixel geometry") {
+    SUBCASE("ToggleButton flips state and ToolButton has the size of the toolbox") {
         bool bevel_toggle = true;
         ImVec2 toggle_center{};
         ImVec2 tool_size{};
@@ -164,7 +164,7 @@ TEST_CASE("UE4 Slate Buttons handle variants, bevel toggle, clicks, and disabled
                 (ImGui::GetItemRectMin().x + ImGui::GetItemRectMax().x) * 0.5f,
                 (ImGui::GetItemRectMin().y + ImGui::GetItemRectMax().y) * 0.5f);
 
-            ToolButton("move_tool", "M", true, "Move");
+            ToolButton("move_tool", {.icon = "arrows-move", .picked = true, .tooltip = "Move"});
             tool_size = ImGui::GetItemRectSize();
         };
 

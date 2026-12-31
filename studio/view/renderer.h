@@ -46,6 +46,10 @@ public:
 
     // Of the view begun last, for ImGui::Image. Zero without a device.
     ImTextureID ViewTexture() const { return view_->resolve ? reinterpret_cast<ImTextureID>(&view_->binding) : 0; }
+    // The same picture, once Render() was called, and its size in pixels.
+    SDL_GPUTexture* ViewPicture() const { return view_->resolve; }
+    Uint32 ViewWidth() const { return view_->width; }
+    Uint32 ViewHeight() const { return view_->height; }
     size_t QueuedDraws() const noexcept { return view_->solid.size() + view_->translucent.size(); }
 
 private:

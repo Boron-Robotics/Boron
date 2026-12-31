@@ -95,8 +95,15 @@ bool Button(const char* label, const ButtonProps& props = {});
 float ButtonWidth(const char* label, ButtonSize size = ButtonSize::Md);  // how wide it is by itself
 bool PrimaryButton(const char* label, ButtonSize size = ButtonSize::Md, float width = 0.0f, bool disabled = false);
 bool ToggleButton(const char* label, bool* active, ButtonSize size = ButtonSize::Md, bool disabled = false);
-// `short_glyph` is a letter, or the name of an icon.
-bool ToolButton(const char* id, const char* short_glyph, bool active, const char* tooltip = nullptr);
+struct ToolButtonProps {
+    const char* icon;       // a name from assets/icons
+    bool picked = false;    // of several tools, the one in use
+    bool on = false;        // a switch that is on
+    const char* tooltip = nullptr;
+    float height = tokens::ToolBtnHeight;
+};
+// A button without a frame, for a GlassPanel.
+bool ToolButton(const char* id, const ToolButtonProps& props);
 // Small buttons of the same width in rows. `active` is highlighted, -1 = none. Returns which one was clicked, or -1.
 int ButtonGrid(const char* id, std::span<const char* const> labels, int columns, int active = -1);
 // Buttons side by side, as many lines as they need, of which one or none is chosen: a click on the chosen one takes it

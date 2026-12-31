@@ -1569,14 +1569,15 @@
   },
   "tool": {
     "icons_tip": "Icons of engines and sensors",
-    "current": "Tool: {tool}",
     "move": "Move",
     "rotate": "Rotate",
     "terrain": "Terrain",
-    "place_tree": "Place Tree",
     "mouse": "Right-drag orbit, middle-drag pan, scroll zoom, F focus, W/E/R move/rotate/scale",
     "terrain_mouse": "Drag to shape the ground, [ and ] brush size, right-drag orbit, scroll zoom",
-    "mirror_tip": "Mirror plane used by right-click > Mirror (default Y)"
+    "with_key": "{tool} ({key})",
+    "snap_tip": "Snap: move, turn and scale in steps. Or hold Cmd/Ctrl",
+    "fold": "Fold",
+    "unfold": "Show all tools"
   },
   "hub": {
     "template": {

@@ -96,6 +96,6 @@ std::string LockedInsideNote(const Workplace& at, std::string_view id) {
     return {};
 }
 
-void KeepPair(const Workplace& at, std::string_view id) { core::SyncPartner(at.project, id, at.around.MirrorAxis()); }
+void KeepPair(const Workplace& at, std::string_view id) { core::SyncPartner(at.project, id); }
 
 }  // namespace boron::agent

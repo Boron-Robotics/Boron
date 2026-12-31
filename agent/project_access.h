@@ -25,8 +25,6 @@ public:
     virtual const std::set<std::string>& Locked() const = 0;
     // Ids of what the user has selected.
     virtual std::vector<std::string> Selected() const = 0;
-    // The other side of a mirrored pair follows across this plane: 0 = X, 1 = Y, 2 = Z.
-    virtual int MirrorAxis() const = 0;
     // Moves a new sensor from the middle of its part to the outside.
     virtual void PutOnSurface(core::ProjectData& p, const std::string& sensor_id) const = 0;
 

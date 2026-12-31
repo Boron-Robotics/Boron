@@ -9,6 +9,7 @@
 #include "studio/agent/agent_view.h"
 #include "studio/agent/ai_agent.h"
 #include "studio/agent/tool_agent.h"
+#include "studio/view/toolbox.h"
 #include "studio/view/tools.h"
 #include "studio/model_import.h"
 #include "studio/package.h"
@@ -514,40 +515,24 @@ void StudioWorkspace::RenderViewport() {
     const ImVec2 origin = ImGui::GetWindowPos();
     const ImVec2 size = ImGui::GetWindowSize();
 
+    viewport_.snap = config_.Toolbox().snap;
     viewport_.EditFrame(editor_);
 
     const ToolSpec& now = SpecOf(editor_.tool);
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(tokens::SpaceSm, 3));
     ImGui::SetCursorScreenPos(ImVec2(origin.x + 8, origin.y + 8));
-    const std::string tool = Say("tool.current", {{"tool", Word(now.name)}});
-    const float pills = MeasureText(TextVariant::Control, std::string(Word("menu.edit_mode")) + tool).x + MeasureText(TextVariant::Label, Word(now.mouse)).x;
+    const float pill = MeasureText(TextVariant::Control, Word("menu.edit_mode")).x + MeasureText(TextVariant::Label, Word(now.mouse)).x;
     HudPill("##hud_mode", [&] {
         TextColored(TextVariant::Control, tokens::AccentHover, Word("menu.edit_mode"));
-        if (pills + 70 > size.x) return;  // no room for the help beside the tool
+        if (pill + 40 > size.x) return;  // no room for the help
         ImGui::SameLine();
         Text(TextVariant::Label, TextTone::Secondary, Word(now.mouse));
     });
-    ImGui::SetCursorScreenPos(ImVec2(origin.x + size.x - MeasureText(TextVariant::Control, tool).x - 26, origin.y + 8));
-    HudPill("##hud_tool", [&] { Text(TextVariant::Control, tool); });
+    ImGui::PopStyleVar();
 
-    ImGui::SetCursorScreenPos(ImVec2(origin.x + 8, origin.y + 48));
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, tokens::FloatOverlayBg);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(tokens::SpaceXs, tokens::SpaceXs));
-    ImGui::BeginChild("##tools", ImVec2(0, 0), ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY);
-    for (const ToolSpec* spec : AllTools()) {
-        if (ToolButton(spec->name, spec->icon, editor_.tool == spec->tool, Word(spec->name))) PickTool(editor_, spec->tool);
-    }
-    Gap(tokens::SpaceXs);
-    static constexpr const char* kMirror[] = {"|", "X", "Y", "Z"};
-    if (ToolButton("mirror", kMirror[editor_.mirror_axis + 1], editor_.mirror_axis >= 0,
-                   Word("tool.mirror_tip"))) {
-        editor_.mirror_axis = editor_.mirror_axis == 2 ? -1 : editor_.mirror_axis + 1;
-    }
-    if (ToolButton("icons", viewport_.show_icons ? "eye" : "eye-off", viewport_.show_icons, Word("tool.icons_tip"))) viewport_.show_icons = !viewport_.show_icons;
-    ImGui::EndChild();
-    ImGui::PopStyleVar();
-    ImGui::PopStyleColor();
-    ImGui::PopStyleVar();
+    ToolboxState toolbox = config_.Toolbox();
+    RenderToolbox(editor_, toolbox, viewport_.show_icons, viewport_.Behind(), ImVec2(origin.x + 8, origin.y + 48));
+    config_.SetToolbox(toolbox);
 }
 
 void StudioWorkspace::RenderStatusBar() {

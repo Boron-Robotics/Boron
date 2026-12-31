@@ -73,7 +73,7 @@ ScenePoses EditPoses(const core::ProjectData& p) {
     return out;
 }
 
-Viewport::Viewport(SDL_GPUDevice* device) : renderer_(device) {
+Viewport::Viewport(SDL_GPUDevice* device) : renderer_(device), blur_(device) {
     box_ = renderer_.Upload(MakeBox());
     sphere_ = renderer_.Upload(MakeSphere());
     cylinder_ = renderer_.Upload(MakeCylinder());
@@ -537,8 +537,7 @@ OrbitCamera Viewport::FocusOnOne(const core::ProjectData& p, const ScenePoses& p
 
 bool Viewport::Manipulate(EditTool tool, glm::mat4& m) {
     const glm::mat4 view = camera.View(), proj = camera.Projection(size_.x / std::max(1.0f, size_.y));
-    const bool snap = ImGui::GetIO().KeyCtrl;
-    const float step = tool == EditTool::Move ? 0.25f : tool == EditTool::Rotate ? 15.0f : 0.1f;
+    const float step = StepOf(tool, snap);
     const float steps[3] = {step, step, step};
 
     ImGuizmo::SetDrawlist(ImGui::GetWindowDrawList());
@@ -547,7 +546,7 @@ bool Viewport::Manipulate(EditTool tool, glm::mat4& m) {
     ImGuizmo::AllowAxisFlip(false);
     const auto op = tool == EditTool::Move ? ImGuizmo::TRANSLATE : tool == EditTool::Rotate ? ImGuizmo::ROTATE : ImGuizmo::SCALE;
     return ImGuizmo::Manipulate(glm::value_ptr(view), glm::value_ptr(proj), op, tool == EditTool::Move ? ImGuizmo::WORLD : ImGuizmo::LOCAL,
-                             glm::value_ptr(m), nullptr, snap ? steps : nullptr);
+                             glm::value_ptr(m), nullptr, snap.on != ImGui::GetIO().KeyCtrl ? steps : nullptr);
 }
 
 bool Viewport::HandleGroupGizmo(Editor& ed) {

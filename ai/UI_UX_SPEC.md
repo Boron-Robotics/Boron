@@ -35,7 +35,7 @@ These apply to every screen, panel and dialog in `studio/`:
 **Older code that does not follow these yet.** Fix it when you work on that screen, and do not copy it:
 * Messages about files, import, export and setting up Python, and what the Python scripts say, are still written in the code. They move when that part is worked on.
 * Some gaps are off the scale (such as 3, 10, 14, 16 and 20), mostly on the Welcome screen.
-* Viewport tools, Content Browser arrows and the blueprint zoom buttons use letters or symbols instead of icons.
+* Content Browser arrows and the blueprint zoom buttons use letters or symbols instead of icons.
 * The Content Browser list, "Unsaved changes", "Unsaved Changes Found" and "Take it out of the robot?" prompts, and centred empty messages are built by hand.
 
 ---
@@ -116,13 +116,13 @@ Matches the `:root` variables of both design files. `BgProto` is only used by th
   * `MonoCode` (`12px`, weight `400`, mono, `1.55` line height) — `#code-modal` Python editor.
 
 ### C. UE4 Slate Chrome & Geometry Metrics
-* **Radii:** `2px` (slider track/thumb, `.t-dot`), `3px` (`.btn`, `.input`, `.chip`, `.card-box`, `.hud-pill`), `4px` (`.mode-pills`, `.proj-card`, `.float-tools`, `.bp-node`), `5px` (`.modal-card`), `6px` (`.bp-group`).
+* **Radii:** `2px` (slider track/thumb, `.t-dot`), `3px` (`.btn`, `.input`, `.chip`, `.card-box`, `.hud-pill`), `4px` (`.mode-pills`, `.proj-card`, `.bp-node`), `5px` (`.modal-card`), `6px` (`.bp-group`, `.tool-btn`), `10px` (`.glass`).
 * **UE4 Bevel Mode (`ue4_bevel = true` by default):**
   * Top-to-bottom subtle sheen (`rgba(255,255,255,0.08)` $\rightarrow$ `rgba(0,0,0,0.14)`), `1px` top inner highlight (`rgba(255,255,255,0.10)`), `1px` active downward press shift (`translateY(1px)`), primary blue vertical gradient (`#4B9BF2` $\rightarrow$ `#2F7BD3`, border `#205B9E`), warning/train amber gradient (`#F6B94E` $\rightarrow$ `#D9921D`, border `#A46B0F`, dark `#13161B` text with no shadow).
 * **Bar & Panel Dimensions (product UI):**
   * Heights: title bar `28px` | menu bar `38px` | status bar `24px` | `.panel-hdr`: `27px` | `.dock-tab`: `25px` | `.modal-hdr`: `35px` | `.bp-bar`: `34px`
   * Widths: `.hub-sidebar`: `220px` | `.hierarchy`: `225px` | `.inspector`: `290px` | `.train-right`: `292px`
-  * `.cb-dock`: `200px` H (`.cb-tree`: `168px` W, `.cb-toolbar`: `30px` H, `.cb-tile`: `112px` min W) | `.mini-bp`: `142px` H | `.scrubber`: `138px` H (`.scrub-track`: `24px` H) | `.tool-btn`: `28x26`
+  * `.cb-dock`: `200px` H (`.cb-tree`: `168px` W, `.cb-toolbar`: `30px` H, `.cb-tile`: `112px` min W) | `.mini-bp`: `142px` H | `.scrubber`: `138px` H (`.scrub-track`: `24px` H) | `.tool-btn`: `34x30`
 * **The app is deliberately a little larger** to suit its enlarged fonts (for example menu bar `40px`, blueprint bar `38px`, panel header `31px`, Content Browser `220px`). `studio/ui/tokens.h` holds the real values; do not shrink them to match the HTML.
 
 ---
@@ -136,7 +136,8 @@ All Studio views assemble exclusively from these tested building blocks:
    * `ui::WrapLayout(gap)` — items side by side that keep their size; one that no longer fits starts the next line, like `flex-wrap`. Works for any item with a known width: call `Next(width)` before each.
 1. **Buttons & Tool Controls:**
    * `ui::Button(label, ButtonProps)` — Variants: `Secondary` (default dark), `Primary` (blue), `Success` (green), `Warning` (amber), `Danger` (red), `ToggleOn` (translucent accent), `Ghost`; sizes: `Md` (`5px 10px`), `Sm` (`3px 8px`), `FullWidth`; respects `disabled` (`0.45` opacity) and `ue4_bevel`. `limit = {.max_length, .keep_end}` shortens labels with names in them (`DriveWheel_... Details`); the tooltip then has the full text. `FilterPills` takes the same limit.
-   * `ui::ToolButton(id, glyph, active, tooltip)` — `28x26` floating viewport tool button. `glyph` is a letter or the name of an icon.
+   * `ui::GlassPanel(id, behind, body_fn)` (`glass.h`) — a floating panel of frosted glass, as large as its content. `behind` is the blurred view, from `Viewport::Behind()`; without it the panel is dark. `ui::GlassChoice(label, chosen)` is one of a few choices in it, `ui::GlassLine()` a line between two groups.
+   * `ui::ToolButton(id, {.icon, .picked, .on, .tooltip})` — `34x30` button without a frame for a `GlassPanel`: a tool that can be picked (blue) or a switch (its icon turns blue). Its tooltip stands beside it.
    * `ui::ButtonGrid(id, labels, columns, active)` — `.btn-grid`: small buttons of one width in rows, with one highlighted. Returns the one that was clicked. Used for `Point Along` and the terrain brushes.
    * `ui::ChoiceButtons(id, labels, &chosen)` — `.choice-btns`: buttons side by side that move to the next line when there is no room. One or none is chosen (`-1`): a click chooses, a second click on the same one takes it back. Used for the starter templates of a new project.
    * `ui::Foldout(id, label)` — `.foldout`: a title with an arrow that opens and closes what is below it. Closed at first; returns whether it is open.
@@ -189,7 +190,7 @@ All Studio views assemble exclusively from these tested building blocks:
      * The SVG files in use are in `assets/icons/` with Tabler's licence. They are built into the program and need no files at run time.
      * To add one, copy its SVG there and call `ui::DrawIcon(dl, "file-name", center, size, color)`. To swap an asset's icon, change `ui::AssetIconName`.
      * Icons take their colour from the design tokens and are sharp up to `ui::kIconSize` (26 px).
-     * The viewport tools (`M`, `R`, `S`...) and arrow buttons still use letters and should move to Tabler later. The design HTML files show the same icons.
+     * The arrow buttons of the Content Browser still use letters and should move to Tabler later. The design HTML files show the same icons.
    * `ui::HorizontalSplitter(...)` / `ui::VerticalSplitter(...)` — `.cb-splitter` / `.side-splitter`: drag bar that resizes a bottom panel or one at its left or right; double-click restores the default size.
    * `PanelDock` (`studio/dock/panel_dock.h`) — holds panels as tabs at the bottom, at the side or over the whole screen, and remembers where. A new panel goes in there and never makes its own place.
    * `ui::PromptField` (`prompt_field.h`) — `.ai-prompt`: a text field of up to six lines that wraps. `Enter` sends, `Shift+Enter` starts a new line, `Esc` leaves it and keeps the text.
@@ -222,7 +223,10 @@ All Studio views assemble exclusively from these tested building blocks:
    * **Settings, `Python for Training` card:** every Python on the computer, the best one first and marked `Recommended`. Only ready ones can be chosen; the others say why not. `Test` trains a small network, `Search Again` looks again, and `Add` / `Browse...` take one that was not found, or a virtual environment's folder. `Set Up Own Copy...` says what is downloaded and asks first, then shows how far it is and can be cancelled; `Remove Own Copy` deletes it, unless a training uses it.
 3. **Edit Mode (`#screen-edit`):** `Hierarchy` on the left, `Inspector` on the right, and a center column with two tabs, `3D Viewport` and `NN Blueprint`.
    * **The Hierarchy is resized by its right edge**, 160 to 600 px, for trees with many levels. Preview uses the same width, and it is remembered on this computer. At least 480 px stay for the center, so a narrow window shows it narrower and a wide one brings the chosen width back.
-   * **3D Viewport:** `.vp-hud` on top and vertical `.float-tools` (`Move`, `Rotate`, `Scale`, `Terrain`, `Place Tree`, `Trigger Volume`). All of them are listed in `studio/view/tools.cpp`.
+   * **3D Viewport:** `.vp-hud` on top and the toolbox on the left (`.float-tools`, `studio/view/toolbox.h`), on glass: `Move`, `Rotate`, `Scale`, `Terrain`, then snapping and the icons of engines and sensors. The tools are listed in `studio/view/tools.cpp`.
+     * **Only what is used in the view itself belongs there.** Adding things is for the Content Browser and right-click > `Add`, mirroring for right-click > `Mirror` (left to right).
+     * **Snap** (magnet) makes the handles move in steps, chosen beside the button, for each tool its own. Holding Cmd/Ctrl turns it around for a moment. It is not there for `Terrain`.
+     * **Folded** by the arrow on top, only the picked tool is left; a click on it opens the rest. Whether it is folded, snapping and the steps are remembered on this computer, for all projects.
    * **Engines and sensors in the 3D view:**
      * Each has a small shape (nozzle, axle, rod, housing with a lens), about 5 % of the robot's size, and a line in its direction. Shapes are only drawn: no weight, no collisions, and sensors do not see them.
      * In Edit Mode an icon floats above each one, the same as in the Hierarchy. It keeps its size, shows through the robot, and stands beside its neighbor when both are in the same place. The eye button below the tools turns the icons off.

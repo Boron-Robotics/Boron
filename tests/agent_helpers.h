@@ -27,7 +27,6 @@ public:
     void Replace(core::ProjectData changed) override { p = std::move(changed), ++version, ++steps; }
     const std::set<std::string>& Locked() const override { return locked; }
     std::vector<std::string> Selected() const override { return selected; }
-    int MirrorAxis() const override { return 1; }
     void PutOnSurface(core::ProjectData&, const std::string&) const override {}
     const core::Training* LastTraining() const override { return training ? &*training : nullptr; }
     std::vector<core::CheckNote> CheckTraining() override { return notes; }

@@ -14,7 +14,7 @@
 
 namespace boron::studio {
 
-enum class EditTool : uint8_t { Move, Rotate, Scale, Terrain, PlaceTree, Trigger };
+enum class EditTool : uint8_t { Move, Rotate, Scale, Terrain };
 enum class WorkspaceView : uint8_t { Scene, Blueprint };
 
 // Selection ids. Only the robot is a scene entity.
@@ -84,7 +84,6 @@ public:
     std::string rename_text;
     bool rename_focus = false;
 
-    int mirror_axis = -1;          // -1 = off, else the axis normal to the mirror plane (0=X, 1=Y, 2=Z)
     core::Brush brush;             // of the Terrain tool
     struct {
         core::GroundSize of, next;  // the size of the ground, and what the user typed for it

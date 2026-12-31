@@ -553,7 +553,7 @@ void RowMenu(Editor& ed, const HierarchyRow& row, std::function<void()>& action)
     if (MenuItem(Word("common.rename"), {.shortcut = "F2", .disabled = !one})) action = [&ed, id = row.id] { StartRename(ed, id); };
     if (one && kind >= EntityKind::Part && MenuItem(Word("menu.mirror"))) {
         action = [&ed, id = row.id] {
-            const std::string twin = core::MirrorEntity(ed.project, id, ed.mirror_axis < 0 ? 1 : ed.mirror_axis);
+            const std::string twin = core::MirrorEntity(ed.project, id);
             if (twin.empty()) {
                 ed.toast.Show(Word("hierarchy.already_mirrored"));
             } else {

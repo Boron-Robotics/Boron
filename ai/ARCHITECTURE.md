@@ -113,6 +113,7 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   ├── ui/                       # Web-style Design System & Reusable Component Library (built BEFORE panel screens)
 │   │   ├── tokens.h              # Exact #HEX color, spacing, radius, bevel & syntax tokens from docs/design/
 │   │   ├── typography.h/.cpp     # Sans & Mono font scale, weights (400/500/600/700), shadowed text & key-value text helpers
+│   │   ├── glass.h/.cpp          # Panels of frosted glass over the 3D view
 │   │   ├── icons.h/.cpp          # Draws the Tabler SVG icons in `assets/icons/`
 │   │   ├── theme.h/.cpp          # Applies tokens & UE4 Slate metrics to ImGuiStyle
 │   │   └── components.h/.cpp     # Reusable widgets: UE4 Bevel Buttons, ModePills, FilterPills, Chips, CardBox, PanelHeader, PropertyRows, MaskRow, TreeRow, AssetTile, FolderTreeRow, Breadcrumbs, HorizontalSplitter, VerticalSplitter, Modal, ScrubberTrack, Toast
@@ -127,7 +128,9 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   ├── components/               # What the studio shows of every kind, one file per sensor and engine: icon, texts, Inspector rows, drawing
 │   │   └── assets.h              # The built-in assets of the Content Browser, made from those
 │   ├── terrain/                  # brush_looks.h: name, settings and ring of every brush. landscape_looks.h: name and ground colors of every ready-made terrain. terrain_tool.h: the mouse
-│   ├── view/tools.h              # The tools of the 3D view: toolbar, keys, and what the mouse does. One line each
+│   ├── view/tools.h              # The tools of the 3D view: icon, key, snap steps, and what the mouse does. One line each
+│   ├── view/toolbox.h            # Their buttons on the left of the 3D view, with snapping and folding. toolbox_state.h: how the user left it
+│   ├── view/backdrop_blur.h      # A blurred copy of the 3D view, for glass panels on top of it (ui/glass.h)
 │   ├── view/pen.h                # What components draw with: lines, arrows, basic meshes
 │   ├── view/renderer.h           # SDL_GPU mesh, heightfield transfer-buffer updates, CoM/lift/thrust HUD, wind, flight trail, sensor rays/cones
 │   ├── view/mounts.h            # Engines and sensors in the 3D view: size, surfaces under the mouse, what a sensor sees in Edit Mode, warnings
@@ -226,7 +229,7 @@ To add a sensor or an engine:
 
 `BrushStroke` does the rest for all of them: no gaps when the mouse is fast, the same result at every frame rate, one step for Undo, and things on the ground that go along (`Standing`). **A new stamp** is a function and a line in `stamps.cpp`, and its name.
 
-**A new editor in the 3D view** is a `ViewTool` with one function, `Frame()`, and a line in `studio/view/tools.cpp` with its icon, key and text. It gets the ray under the mouse and a `Pen` to draw with. Its settings go into a panel of their own, like `studio/panels/terrain_panel.h`.
+**A new editor in the 3D view** is a `ViewTool` with one function, `Frame()`, and a line in `studio/view/tools.cpp` with its icon, key and text; the toolbox shows it by itself. It gets the ray under the mouse and a `Pen` to draw with. Its settings go into a panel of their own, like `studio/panels/terrain_panel.h`.
 
 **A new ready-made terrain** (`Flat`, `Meadow`, `Desert`, `Rocky`, `Mountains`, `Moon`; a *landscape* in the code) needs:
 1. A kind at the end of `LandscapeKind` in `core/scene_data.h` and its saved name in `scene_json.cpp`.

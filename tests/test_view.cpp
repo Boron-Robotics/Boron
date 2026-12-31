@@ -80,14 +80,6 @@ TEST_CASE("Viewport mouse input selects, places, orbits, pans and zooms") {
     view.camera.distance = 15;
     ui.RunFrame(draw);
 
-    ed.tool = EditTool::PlaceTree;
-    ui.ClickAt({300, 450}, draw);
-    CHECK(ed.project.obstacles.size() == 2);
-    ed.tool = EditTool::Trigger;
-    ui.ClickAt({600, 450}, draw);
-    CHECK(ed.project.triggers.size() == 1);
-    ed.tool = EditTool::Move;
-
     ImGuiIO& io = ImGui::GetIO();
     const auto drag = [&](int button) {
         io.AddMousePosEvent(450, 300);

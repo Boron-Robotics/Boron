@@ -505,36 +505,20 @@ bool ChoiceButtons(const char* id, std::span<const std::string_view> labels, int
     return changed;
 }
 
-bool ToolButton(const char* id, const char* short_glyph, bool active, const char* tooltip) {
-    ImGui::PushID(id);
-    const bool clicked = Button("##tool", ButtonProps{
-        .variant = active ? ButtonVariant::Primary : ButtonVariant::Secondary,
-        .size = ButtonSize::Sm,
-        .width = tokens::ToolBtnWidth,
-        .height = tokens::ToolBtnHeight,
-        .tooltip = tooltip,
-    });
-
-    // Overlay crisp centered glyph if short_glyph provided (since label was ##tool)
-    if (short_glyph && short_glyph[0] != '\0') {
-        const ImVec2 p_min = ImGui::GetItemRectMin();
-        const ImVec2 p_max = ImGui::GetItemRectMax();
-        const ImVec2 g_sz = MeasureText(TextVariant::Control, short_glyph);
-        const ImVec4 g_col = active ? tokens::TextOnColor : tokens::TextSecondary;
-        if (HasIcon(short_glyph)) {
-            DrawIcon(ImGui::GetWindowDrawList(), short_glyph, ImVec2((p_min.x + p_max.x) * 0.5f, (p_min.y + p_max.y) * 0.5f), tokens::TreeIconSize, g_col);
-        } else
-        DrawTextShadowed(
-            ImGui::GetWindowDrawList(),
-            TextVariant::Control,
-            ImVec2(std::floor(p_min.x + ((p_max.x - p_min.x) - g_sz.x) * 0.5f),
-                   std::floor(p_min.y + ((p_max.y - p_min.y) - g_sz.y) * 0.5f)),
-            g_col,
-            short_glyph,
-            active);
+bool ToolButton(const char* id, const ToolButtonProps& props) {
+    const bool clicked = ImGui::InvisibleButton(id, ImVec2(tokens::ToolBtnWidth, props.height));
+    const bool hovered = ImGui::IsItemHovered(), held = ImGui::IsItemActive();
+    const ImVec2 lo = ImGui::GetItemRectMin(), hi = ImGui::GetItemRectMax();
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    if (props.picked) dl->AddRectFilled(lo, hi, ImGui::GetColorU32(held ? tokens::AccentPressed : hovered ? tokens::AccentHover : tokens::Accent), tokens::RadiusGroup);
+    else if (hovered) dl->AddRectFilled(lo, hi, ImGui::GetColorU32(held ? tokens::GlassPressed : tokens::GlassHover), tokens::RadiusGroup);
+    const ImVec4& color = props.picked ? tokens::TextOnColor : props.on ? tokens::AccentHover : tokens::TextPrimary;
+    DrawIcon(dl, props.icon, ImVec2(std::floor((lo.x + hi.x) * 0.5f), std::floor((lo.y + hi.y) * 0.5f)), std::min(tokens::ToolIconSize, props.height - 4), color);
+    if (hovered && props.tooltip) {
+        // Beside the button, where it hides none of the others.
+        ImGui::SetNextWindowPos(ImVec2(hi.x + tokens::SpaceLg, (lo.y + hi.y) * 0.5f), ImGuiCond_Always, ImVec2(0, 0.5f));
+        Tooltip(props.tooltip);
     }
-
-    ImGui::PopID();
     return clicked;
 }
 

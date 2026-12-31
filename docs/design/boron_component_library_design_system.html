@@ -82,7 +82,7 @@
   ::-webkit-scrollbar-thumb:hover { background: var(--grid-major); }
 
   /* ==================== BUTTONS & UE4 SLATE CHROME ==================== */
-  button, .btn, .mode-pill, .tool-btn, .filter-pill, .mask-btn, .wt-btn, .cb-nav-btn, .cb-view-btn {
+  button, .btn, .mode-pill, .filter-pill, .mask-btn, .wt-btn, .cb-nav-btn, .cb-view-btn {
     font-family: var(--font-sans);
     font-weight: var(--btn-weight);
     letter-spacing: 0.015em;
@@ -124,7 +124,6 @@
   body.ue4-bevel .mode-pill.active-edit,
   body.ue4-bevel .mode-pill.active-preview,
   body.ue4-bevel .mode-pill.active-train,
-  body.ue4-bevel .tool-btn,
   body.ue4-bevel .filter-pill.active,
   body.ue4-bevel .mask-btn,
   body.ue4-bevel .wt-btn.active,
@@ -135,7 +134,6 @@
   }
   body.ue4-bevel .btn:active:not(:disabled),
   body.ue4-bevel .mode-pill:active,
-  body.ue4-bevel .tool-btn:active,
   body.ue4-bevel .mask-btn:active,
   body.ue4-bevel .cb-nav-btn:active:not(:disabled),
   body.ue4-bevel .cb-view-btn:active:not(:disabled) {
@@ -476,9 +474,16 @@
   .lbl { font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
   .val { font-size: 11px; color: var(--text-primary); font-family: var(--font-mono); min-width: 48px; text-align: right; }
 
-  .tool-btn { width: 28px; height: 26px; background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-secondary); font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
-  .tool-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
-  .tool-btn.active { background: linear-gradient(180deg, #4B9BF2 0%, #2F7BD3 100%); border-color: #205B9E; color: #fff; }
+  .glass { background: rgba(48, 58, 74, 0.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.20); border-radius: 10px; padding: 4px; display: flex; gap: 2px; }
+  .glass-line { height: 1px; background: rgba(255,255,255,0.20); margin: 3px 6px; }
+  .tool-btn { width: 34px; height: 30px; background: none; border: 0; border-radius: 6px; color: var(--text-primary); display: inline-flex; align-items: center; justify-content: center; }
+  .tool-btn:hover { background: rgba(255,255,255,0.14); }
+  .tool-btn.active { background: var(--accent); color: #fff; }
+  .tool-btn.on { color: var(--accent-hover); }
+  .tool-btn.fold { height: 18px; }
+  .glass-choice { height: 22px; padding: 0 8px; background: none; border: 0; border-radius: 6px; color: var(--text-primary); font-size: 11px; }
+  .glass-choice:hover { background: rgba(255,255,255,0.14); }
+  .glass-choice.active { background: var(--accent); color: #fff; }
   .hud-pill { display: inline-flex; align-items: center; gap: 6px; background: rgba(19, 22, 27, 0.90); border: 1px solid var(--border); border-radius: 3px; padding: 4px 9px; font-size: 11px; color: var(--text-secondary); }
 
   .foldout > summary { cursor: pointer; font-size: 11px; font-weight: 500; color: var(--text-secondary); padding: 4px 0; }
@@ -934,22 +939,17 @@
           </div>
         </article>
 
-        <article class="story-card" id="st-vp-hud" data-keywords="viewport toolbar hud pills gizmo move rotate scale terrain">
+        <article class="story-card" id="st-vp-hud" data-keywords="viewport toolbar hud pills gizmo move rotate scale terrain snap glass toolbox">
           <div class="story-hdr">
             <span class="story-title">Viewport Toolbar &amp; HUD Pills</span>
-            <span class="story-spec">tool: 28&times;26px &middot; HUD: #13161B @ 90%</span>
+            <span class="story-spec">tool: 34&times;30px on glass &middot; HUD: #13161B @ 90%</span>
           </div>
           <div class="story-stage" style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;">
-            <div style="background:rgba(19,22,27,0.92);border:1px solid var(--border);border-radius:4px;padding:4px;display:flex;gap:3px;">
-              <button class="tool-btn active" title="Move" onclick="setHudTool('Move', this)">M</button>
-              <button class="tool-btn" title="Rotate" onclick="setHudTool('Rotate', this)">R</button>
-              <button class="tool-btn" title="Scale" onclick="setHudTool('Scale', this)">S</button>
-              <button class="tool-btn" id="hud-terrain" title="Terrain" onclick="setHudTool('Terrain', this)"></button>
-              <button class="tool-btn" title="Place Tree" onclick="setHudTool('Place Tree', this)">T</button>
-              <button class="tool-btn" title="Trigger Volume" onclick="setHudTool('Trigger Volume', this)">V</button>
+            <div style="background:linear-gradient(115deg,#202630 35%,#5f7a45 36%,#8b8f7a 70%,#202630 71%);padding:14px;border-radius:3px;display:flex;gap:6px;align-items:flex-end;">
+              <div class="glass" id="hud-tools" style="flex-direction:column;"></div>
+              <div class="glass"><button class="glass-choice">0.1 m</button><button class="glass-choice active">0.25 m</button><button class="glass-choice">1 m</button></div>
             </div>
             <div class="hud-pill"><strong style="color:var(--accent-hover);">Edit Mode</strong><span>|</span><span>Right-drag orbit, middle-drag pan, scroll zoom, F focus, W/E/R move/rotate/scale</span></div>
-            <div class="hud-pill">Tool: <strong id="hud-tool-lbl" style="color:var(--text-primary);">Move</strong></div>
             <div class="hud-pill"><strong style="color:var(--success);">Preview Mode: 1 Live Fork</strong><span>|</span><button class="btn btn-sm btn-success">Pause</button><button class="btn btn-sm">Reset</button></div>
           </div>
         </article>
@@ -2056,6 +2056,12 @@ function addListHtml(query) {
 // ===================== ICONS =====================
 // Tabler Icons (MIT), the same files as assets/icons/.
 const ICONS = {
+  'arrows-move': '<path d="M18 9l3 3l-3 3" /><path d="M15 12h6" /><path d="M6 9l-3 3l3 3" /><path d="M3 12h6" /><path d="M9 18l3 3l3 -3" /><path d="M12 15v6" /><path d="M15 6l-3 -3l-3 3" /><path d="M12 3v6" />',
+  'rotate': '<path d="M19.95 11a8 8 0 1 0 -.5 4m.5 5v-5h-5" />',
+  'resize': '<path d="M4 11v8a1 1 0 0 0 1 1h8m-9 -14v-1a1 1 0 0 1 1 -1h1m5 0h2m5 0h1a1 1 0 0 1 1 1v1m0 5v2m0 5v1a1 1 0 0 1 -1 1h-1" /><path d="M4 12h7a1 1 0 0 1 1 1v7" />',
+  'magnet': '<path d="M4 13v-8a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v8a2 2 0 0 0 6 0v-8a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v8a8 8 0 0 1 -16 0" /><path d="M4 8l5 0" /><path d="M15 8l4 0" />',
+  'chevron-up': '<path d="M6 15l6 -6l6 6" />',
+  'chevron-down': '<path d="M6 9l6 6l6 -6" />',
   'eye': '<path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" />',
   'eye-off': '<path d="M10.585 10.587a2 2 0 0 0 2.829 2.828" /><path d="M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87" /><path d="M3 3l18 18" />',
   'lock': '<path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6" /><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" /><path d="M8 11v-4a4 4 0 1 1 8 0v4" />',
@@ -2125,7 +2131,9 @@ fill('st-card-env', envCard());
 fill('st-card-terrain', brushCard());
 fill('st-card-landscape', landscapeCard());
 fill('st-card-map', mapCard());
-document.getElementById('hud-terrain').innerHTML = icon('mountain', 'currentColor', 14);
+const toolBtn = (name, title, cls) => '<button class="tool-btn ' + cls + '" title="' + title + '"' + (cls === '' || cls === 'active' ? ' onclick="setHudTool(this)"' : '') + '>' + icon(name, 'currentColor', cls === 'fold' ? 14 : 18) + '</button>';
+document.getElementById('hud-tools').innerHTML = toolBtn('chevron-up', 'Fold', 'fold') + toolBtn('arrows-move', 'Move (W)', 'active') + toolBtn('rotate', 'Rotate (E)', '') + toolBtn('resize', 'Scale (R)', '')
+  + toolBtn('mountain', 'Terrain (B)', '') + '<div class="glass-line"></div>' + toolBtn('magnet', 'Snap', 'on') + toolBtn('eye', 'Icons of engines and sensors', 'on');
 fill('st-card-trainer', trainerCard());
 fill('st-add-list', addListHtml(''));
 
@@ -2341,10 +2349,9 @@ function toggleBannerLW() {
   b.textContent = 'Live Watch: ' + (on ? 'OFF' : 'ON');
   b.className = on ? 'btn btn-sm' : 'btn btn-sm btn-success';
 }
-function setHudTool(name, btn) {
+function setHudTool(btn) {
   btn.parentElement.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  document.getElementById('hud-tool-lbl').textContent = name;
 }
 document.querySelectorAll('.side-splitter').forEach(bar => {
   const panel = bar.previousElementSibling;

@@ -341,7 +341,7 @@ void EntityEdited(Editor& ed) {
         // With both sides selected, each was edited itself.
         const std::string partner = core::PartnerOf(ed.project, id);
         if (std::none_of(tops.begin(), tops.end(), [&](const auto& top) { return core::IsWithin(ed.project, partner, top); })) {
-            core::SyncPartner(ed.project, id, ed.mirror_axis < 0 ? 1 : ed.mirror_axis);
+            core::SyncPartner(ed.project, id);
         }
     }
     ed.Changed();

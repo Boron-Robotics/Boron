@@ -4,10 +4,13 @@
 #include "core/simulation.h"
 #include "studio/editor.h"
 #include "studio/glb_model.h"
+#include "studio/ui/glass.h"
+#include "studio/view/backdrop_blur.h"
 #include "studio/view/camera.h"
 #include "studio/view/mounts.h"
 #include "studio/view/pen.h"
 #include "studio/view/renderer.h"
+#include "studio/view/toolbox_state.h"
 #include "studio/view/tools.h"
 
 #include <functional>
@@ -54,16 +57,23 @@ public:
     bool show_rays = true;
     // Whether lift, drag and wind are drawn in Preview.
     bool show_forces = true;
-    // Whether Edit Mode shows an icon above every engine and sensor.
     // Whether the ground on screen is that of `p`. For tests.
     bool ShowsTerrainOf(const core::ProjectData& p) const { return terrain_cache_ == p.terrain_heights; }
+    // Whether Edit Mode shows an icon above every engine and sensor.
     bool show_icons = true;
+    // Whether the handles move in steps. Ctrl turns it around while it is held.
+    Snap snap;
     // Where the icon of an engine or sensor was in the last frame of Edit Mode.
     std::optional<ImVec2> IconAt(std::string_view id) const;
     // Glides to the robot, or stays when there is none.
     void ShowRobot(const core::ProjectData& p, const ScenePoses& poses);
 
-    void RenderGpu(SDL_GPUCommandBuffer* cmd) { renderer_.Render(cmd); }
+    void RenderGpu(SDL_GPUCommandBuffer* cmd) {
+        renderer_.Render(cmd);
+        blur_.Render(cmd, renderer_.ViewPicture());
+    }
+    // The view, blurred, for glass panels on top of it. Only for a frame that has just been drawn.
+    ui::Backdrop Behind() { return {blur_.Texture(renderer_.ViewWidth(), renderer_.ViewHeight()), origin_, size_}; }
 
     // Nearest entity under the ray, or empty. Without `models`, imported meshes are tested as boxes. The ray goes
     // through anything in `passes`.
@@ -155,6 +165,7 @@ private:
     glm::mat4 group_from_{1.0f}, group_to_{1.0f};
 
     SceneRenderer renderer_;
+    BackdropBlur blur_;
     ModelCache models_;
     std::map<std::string, GpuModel> gpu_models_;
     MeshId box_, sphere_, cylinder_, cone_, terrain_ = 0, grid_ = 0;

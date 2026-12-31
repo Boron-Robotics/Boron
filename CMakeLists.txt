@@ -589,6 +589,7 @@ add_library(studio_ui STATIC
     studio/ui/typography.cpp
     studio/ui/icons.cpp
     studio/ui/components.cpp
+    studio/ui/glass.cpp
     studio/ui/chat.cpp
     studio/ui/prompt_field.cpp
     studio/ui/property_row.cpp
@@ -655,6 +656,7 @@ set(BORON_COMPONENT_LOOKS
 # Shaping the ground in the 3D view. What the brushes do is in core/terrain.
 set(BORON_TERRAIN_EDITOR
     studio/view/tools.cpp
+    studio/view/toolbox.cpp
     studio/terrain/brush_looks.cpp
     studio/terrain/landscape_looks.cpp
     studio/terrain/terrain_tool.cpp
@@ -739,6 +741,7 @@ add_executable(boron_studio
     studio/view/particles.cpp
     studio/view/pen.cpp
     studio/view/renderer.cpp
+    studio/view/backdrop_blur.cpp
     studio/view/viewport.cpp
 )
 
@@ -866,6 +869,7 @@ if(BUILD_TESTING)
         tests/test_python.cpp
         tests/test_observation.cpp
         tests/test_view.cpp
+        tests/test_toolbox.cpp
         tests/test_models.cpp
         tests/test_limits.cpp
         tests/test_play.cpp
@@ -937,6 +941,7 @@ if(BUILD_TESTING)
         studio/view/particles.cpp
     studio/view/pen.cpp
         studio/view/renderer.cpp
+    studio/view/backdrop_blur.cpp
         studio/view/viewport.cpp
     )
 

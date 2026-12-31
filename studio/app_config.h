@@ -4,6 +4,7 @@
 #include "mcp/door.h"
 #include "studio/dock/panel_place.h"
 #include "studio/python_setup.h"
+#include "studio/view/toolbox_state.h"
 
 #include <array>
 #include <cstdint>
@@ -106,6 +107,9 @@ public:
     float HierarchyWidth() const noexcept { return hierarchy_width_; }
     void SetHierarchyWidth(float width);
 
+    const ToolboxState& Toolbox() const noexcept { return toolbox_; }
+    void SetToolbox(const ToolboxState& toolbox);
+
     // Seconds between two safety copies of unsaved changes, 0 = off.
     static constexpr std::array<int, 4> kAutosaveChoices = {0, 30, 60, 300};
     int AutosaveSeconds() const noexcept { return autosave_seconds_; }
@@ -129,6 +133,7 @@ private:
     float content_browser_height_ = 220.0f;
     float hierarchy_width_ = 225.0f;
     float side_panel_width_ = 400.0f;
+    ToolboxState toolbox_;
     std::map<std::string, PanelPlace, std::less<>> panels_;
     int train_views_ = 4;
     int autosave_seconds_ = 60;
