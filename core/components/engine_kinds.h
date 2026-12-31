@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/scene_data.h"
+#include "core/settings/setting_names.h"
 
 #include <array>
 #include <span>
@@ -35,7 +36,7 @@ struct EngineSpec {
     double gives_all_at = 0;
 
     // How its settings are called, as keys of their texts, and their limits. One that moves nothing has no places.
-    const char* max_force = "field.max_force";
+    const char* max_force = setting::kMaxForce;
     const char* hold;                 // what it does while the network does not control it
     const char* sets = nullptr;       // "the brain sets its ...", when that is a place
     const char* lowest = nullptr;

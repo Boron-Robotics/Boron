@@ -1,0 +1,132 @@
+#pragma once
+
+// What every setting in core/settings/ and core/components/ is called: the key of its text, which is also how the
+// panels, the tools of an AI and the list of changes find it. A test checks that every name here belongs to a setting.
+namespace boron::core::setting {
+
+// Of a thing in the scene.
+inline constexpr const char* kAeroCenterM = "field.aero_center_m";
+inline constexpr const char* kAirDrag = "field.air_drag";
+inline constexpr const char* kArea = "field.area";
+inline constexpr const char* kBeam = "field.beam";
+inline constexpr const char* kBearingFriction = "field.bearing_friction";
+inline constexpr const char* kBlindZone = "field.blind_zone";
+inline constexpr const char* kBrainSets = "field.brain_sets";
+inline constexpr const char* kCalmNearGround = "field.calm_near_ground";
+inline constexpr const char* kCanBeBlocked = "field.can_be_blocked";
+inline constexpr const char* kChordDirection = "field.chord_direction";
+inline constexpr const char* kColumns = "field.columns";
+inline constexpr const char* kDamping = "field.damping";
+inline constexpr const char* kDelay = "field.delay";
+inline constexpr const char* kDirectionNoise = "field.direction_noise";
+inline constexpr const char* kDragBase = "field.drag_base";
+inline constexpr const char* kDropout = "field.dropout";
+inline constexpr const char* kFallSpeed = "field.fall_speed";
+inline constexpr const char* kFieldOfView = "field.field_of_view";
+inline constexpr const char* kFieldOfViewUp = "field.field_of_view_up";
+inline constexpr const char* kFinish = "field.finish";
+inline constexpr const char* kFixedError = "field.fixed_error";
+inline constexpr const char* kFixedInPlace = "field.fixed_in_place";
+inline constexpr const char* kFollowShare = "field.follow_share";
+inline constexpr const char* kFollows = "field.follows";
+inline constexpr const char* kFriction = "field.friction";
+inline constexpr const char* kGhosts = "field.ghosts";
+inline constexpr const char* kGoalFor = "field.goal_for";
+inline constexpr const char* kGravity = "field.gravity";
+inline constexpr const char* kGrip = "field.grip";
+inline constexpr const char* kGusts = "field.gusts";
+inline constexpr const char* kHalfExtentsM = "field.half_extents_m";
+inline constexpr const char* kHalfExtentsScaled = "field.half_extents_scaled";
+inline constexpr const char* kHighestAngle = "field.highest_angle";
+inline constexpr const char* kHold = "field.hold";
+inline constexpr const char* kInNetwork = "field.in_network";
+inline constexpr const char* kKind = "field.kind";
+inline constexpr const char* kLiftAt0 = "field.lift_at_0";
+inline constexpr const char* kLiftDirection = "field.lift_direction";
+inline constexpr const char* kLiftOn = "field.lift_on";
+inline constexpr const char* kLiftSlope = "field.lift_slope";
+inline constexpr const char* kLongest = "field.longest";
+inline constexpr const char* kLostEdges = "field.lost_edges";
+inline constexpr const char* kLowestAngle = "field.lowest_angle";
+inline constexpr const char* kMass = "field.mass";
+inline constexpr const char* kMaxForce = "field.max_force";
+inline constexpr const char* kMaxPower = "field.max_power";
+inline constexpr const char* kMaxRange = "field.max_range";
+inline constexpr const char* kMaxSpeed = "field.max_speed";
+inline constexpr const char* kMaxTilt = "field.max_tilt";
+inline constexpr const char* kMaxTorque = "field.max_torque";
+inline constexpr const char* kMeasuresUpTo = "field.measures_up_to";
+inline constexpr const char* kMinPower = "field.min_power";
+inline constexpr const char* kNeedsEcho = "field.needs_echo";
+inline constexpr const char* kNoiseGrowth = "field.noise_growth";
+inline constexpr const char* kNoiseStd = "field.noise_std";
+inline constexpr const char* kRays = "field.rays";
+inline constexpr const char* kResponseLag = "field.response_lag";
+inline constexpr const char* kRolls = "field.rolls";
+inline constexpr const char* kRows = "field.rows";
+inline constexpr const char* kScale = "field.scale";
+inline constexpr const char* kSeesObjects = "field.sees_objects";
+inline constexpr const char* kSeesRobot = "field.sees_robot";
+inline constexpr const char* kSeesTerrain = "field.sees_terrain";
+inline constexpr const char* kShape = "field.shape";
+inline constexpr const char* kShapeCenterM = "field.shape_center_m";
+inline constexpr const char* kShapeCenterScaled = "field.shape_center_scaled";
+inline constexpr const char* kShortest = "field.shortest";
+inline constexpr const char* kSpeedLimit = "field.speed_limit";
+inline constexpr const char* kSpeedNoise = "field.speed_noise";
+inline constexpr const char* kSpins = "field.spins";
+inline constexpr const char* kStallAngle = "field.stall_angle";
+inline constexpr const char* kStartJitterM = "field.start_jitter_m";
+inline constexpr const char* kStartSpeed = "field.start_speed";
+inline constexpr const char* kStep = "field.step";
+inline constexpr const char* kStraightAhead = "field.straight_ahead";
+inline constexpr const char* kSunLimit = "field.sun_limit";
+inline constexpr const char* kSunlight = "field.sunlight";
+inline constexpr const char* kSurface = "field.surface";
+inline constexpr const char* kTemperature = "field.temperature";
+inline constexpr const char* kTiltJitter = "field.tilt_jitter";
+inline constexpr const char* kTouchesGround = "field.touches_ground";
+inline constexpr const char* kTouchesObjects = "field.touches_objects";
+inline constexpr const char* kUpdateRate = "field.update_rate";
+inline constexpr const char* kWindChange = "field.wind_change";
+inline constexpr const char* kWindMs = "field.wind_ms";
+inline constexpr const char* kWorksLike = "field.works_like";
+inline constexpr const char* kYawJitter = "field.yaw_jitter";
+
+// Of the project.
+inline constexpr const char* kAlgorithm = "setting.algorithm";
+inline constexpr const char* kAlive = "setting.alive";
+inline constexpr const char* kAttitude = "setting.attitude";
+inline constexpr const char* kBatchSize = "setting.batch_size";
+inline constexpr const char* kBrainRate = "setting.brain_rate";
+inline constexpr const char* kClearance = "setting.clearance";
+inline constexpr const char* kCrash = "setting.crash";
+inline constexpr const char* kEffort = "setting.effort";
+inline constexpr const char* kEntropy = "setting.entropy";
+inline constexpr const char* kEpochs = "setting.epochs";
+inline constexpr const char* kGamma = "setting.gamma";
+inline constexpr const char* kGoalBonus = "setting.goal_bonus";
+inline constexpr const char* kHardLanding = "setting.hard_landing";
+inline constexpr const char* kInstances = "setting.instances";
+inline constexpr const char* kKeepSmooth = "setting.keep_smooth";
+inline constexpr const char* kLearnRate = "setting.learn_rate";
+inline constexpr const char* kLift = "setting.lift";
+inline constexpr const char* kMaxEpisode = "setting.max_episode";
+inline constexpr const char* kMiniBatch = "setting.mini_batch";
+inline constexpr const char* kObjectBonus = "setting.object_bonus";
+inline constexpr const char* kOptimizer = "setting.optimizer";
+inline constexpr const char* kPace = "setting.pace";
+inline constexpr const char* kPaceSpeed = "setting.pace_speed";
+inline constexpr const char* kPhysicsRate = "setting.physics_rate";
+inline constexpr const char* kProgress = "setting.progress";
+inline constexpr const char* kProgressAround = "setting.progress_around";
+inline constexpr const char* kReach = "setting.reach";
+inline constexpr const char* kSmoothness = "setting.smoothness";
+inline constexpr const char* kTime = "setting.time";
+inline constexpr const char* kTouch = "setting.touch";
+
+// What an engine does while the network does not control it.
+inline constexpr const char* kFixedPower = "blueprint.fixed_power";
+inline constexpr const char* kStaysAt = "blueprint.stays_at";
+
+}  // namespace boron::core::setting

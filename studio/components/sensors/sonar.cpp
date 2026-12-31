@@ -1,5 +1,7 @@
 #include "studio/components/sensors/looks.h"
 
+#include "core/settings/setting_names.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -9,7 +11,7 @@ namespace {
 
 bool Rows(const Editor& ed, SettingRows& rows, const core::SensorMount& s) {
     const bool c = RayRows(ed, rows, s);
-    return rows.Row("field.needs_echo") || c;
+    return rows.Row(core::setting::kNeedsEcho) || c;
 }
 
 // The rim of its cone, and of its blind zone.

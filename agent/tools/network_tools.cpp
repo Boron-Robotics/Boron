@@ -5,6 +5,7 @@
 #include "core/numbers.h"
 #include "core/settings/names.h"
 #include "core/settings/setting.h"
+#include "core/settings/setting_names.h"
 #include "core/text.h"
 
 #include <algorithm>
@@ -232,7 +233,7 @@ ToolResult SetEngine(const Workplace& at, const std::string& name, const nlohman
     if (!item) return Failed(item.why);
     if (std::string why = LockedNote(at, item.id); !why.empty()) return Failed(std::move(why));
     auto settings = core::SettingsOf(p, item.id);
-    core::Setting* s = core::FindSetting(settings, "field.in_network");
+    core::Setting* s = core::FindSetting(settings, core::setting::kInNetwork);
     if (!s) return Failed(Say("ai_tool.network.not_an_engine", {{"name", NameOf(p, item.id)}}));
     const std::string before = core::ValueText(*s);
     if (std::string why = core::SetValue(*s, value); !why.empty()) return Failed(std::move(why));

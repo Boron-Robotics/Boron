@@ -2,6 +2,7 @@
 
 #include "core/scene_ops.h"
 
+#include "core/settings/setting_names.h"
 #include "core/text.h"
 
 #include <algorithm>
@@ -11,18 +12,18 @@ namespace boron::core {
 namespace {
 
 std::vector<Setting> SpawnSettings(TriggerVolume& t) {
-    return {{.name = "field.yaw_jitter", .value = &t.yaw_jitter_deg, .limits = {.max = 180, .slider_max = 180, .unit = "deg"}},
-            {.name = "field.start_speed", .value = &t.initial_speed, .limits = {.max = 500, .unit = "m/s"}},
-            {.name = "field.fall_speed", .value = &t.fall_speed, .limits = {.max = 500, .unit = "m/s"}},
-            {.name = "field.tilt_jitter", .value = &t.tilt_jitter_deg, .limits = {.max = 180, .slider_max = 90, .unit = "deg"}}};
+    return {{.name = setting::kYawJitter, .value = &t.yaw_jitter_deg, .limits = {.max = 180, .slider_max = 180, .unit = "deg"}},
+            {.name = setting::kStartSpeed, .value = &t.initial_speed, .limits = {.max = 500, .unit = "m/s"}},
+            {.name = setting::kFallSpeed, .value = &t.fall_speed, .limits = {.max = 500, .unit = "m/s"}},
+            {.name = setting::kTiltJitter, .value = &t.tilt_jitter_deg, .limits = {.max = 180, .slider_max = 90, .unit = "deg"}}};
 }
 
 std::vector<Setting> GoalSettings(TriggerVolume& t) {
     std::vector<Setting> out = {
-        {.name = "field.goal_for", .value = Choice{{Word("entity.robot"), Word("goal.objects")}, t.for_objects, [&t](int who) { t.for_objects = who == 1; }}},
-        {.name = "field.max_speed", .value = &t.max_speed, .limits = {.max = 500, .unit = "m/s"}}};
-    if (!t.for_objects) out.push_back({.name = "field.max_tilt", .value = &t.max_tilt_deg, .limits = {.max = 180, .slider_max = 90, .unit = "deg"}});
-    out.push_back({.name = "field.hold", .value = &t.hold_sec, .limits = {.max = 60, .unit = "s"}});
+        {.name = setting::kGoalFor, .value = Choice{{Word("entity.robot"), Word("goal.objects")}, t.for_objects, [&t](int who) { t.for_objects = who == 1; }}},
+        {.name = setting::kMaxSpeed, .value = &t.max_speed, .limits = {.max = 500, .unit = "m/s"}}};
+    if (!t.for_objects) out.push_back({.name = setting::kMaxTilt, .value = &t.max_tilt_deg, .limits = {.max = 180, .slider_max = 90, .unit = "deg"}});
+    out.push_back({.name = setting::kHold, .value = &t.hold_sec, .limits = {.max = 60, .unit = "s"}});
     return out;
 }
 

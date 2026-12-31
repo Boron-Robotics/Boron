@@ -1,3 +1,4 @@
+#include "core/settings/setting_names.h"
 #include "studio/components/sensors/looks.h"
 #include "core/text.h"
 #include "studio/amount.h"
@@ -15,7 +16,7 @@ using core::Word;
 
 bool Rows(const Editor& ed, SettingRows& rows, const core::SensorMount& s) {
     bool c = RayRows(ed, rows, s);
-    for (const char* name : {"field.speed_limit", "field.speed_noise", "field.ghosts"}) c |= rows.Row(name);
+    for (const char* name : {core::setting::kSpeedLimit, core::setting::kSpeedNoise, core::setting::kGhosts}) c |= rows.Row(name);
     return c;
 }
 

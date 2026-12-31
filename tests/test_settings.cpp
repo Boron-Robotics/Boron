@@ -9,6 +9,10 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <regex>
 #include <set>
 
 using namespace boron;
@@ -143,4 +147,35 @@ TEST_CASE("Names are compared the way people read them") {
     CHECK(SameName("(none)", "None"));
     CHECK(SameName("Mini-Batch", "minibatch"));
     CHECK_FALSE(SameName("Mass", "Max"));
+}
+
+TEST_CASE("Every name in setting_names.h belongs to a setting") {
+    Scene scene;
+    auto& p = scene.p;
+    std::set<std::string> made;
+    const auto collect = [&] { for (const auto& id : scene.all) for (const auto& s : SettingsOf(p, id)) made.emplace(s.name); };
+    collect();
+    // Now with everything on that brings more settings along.
+    p.rewards.pace = 1;
+    p.obstacles[0].mass = 1;
+    p.obstacles[0].transform.scale = {2, 2, 2};
+    p.triggers[0].for_objects = true;
+    p.parts[0].aero.enabled = true;
+    p.parts[0].roll = RollKind::Y;
+    for (auto& e : p.engines) e.in_network = false;
+    collect();
+    for (auto& e : p.engines) e.range_min = e.range_max = 0;  // turns without end, like a wheel
+    collect();
+    const std::string follower = AddEngine(p, p.engines[0].kind, scene.body);
+    p.engines.back().follows_id = p.engines[0].id;
+    p.engines[0].in_network = true;
+    scene.all.push_back(follower);
+    collect();
+
+    std::ifstream in(std::filesystem::path(BORON_SOURCE) / "core" / "settings" / "setting_names.h", std::ios::binary);
+    const std::string header{std::istreambuf_iterator<char>(in), {}};
+    const std::regex name("= \"([a-z0-9_.]+)\";");
+    size_t names = 0;
+    for (std::sregex_iterator it(header.begin(), header.end(), name), end; it != end; ++it, ++names) CHECK_MESSAGE(made.contains((*it)[1]), (*it)[1].str());
+    CHECK(names == made.size());
 }

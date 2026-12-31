@@ -1,3 +1,4 @@
+#include "core/settings/setting_names.h"
 #include "studio/components/sensors/looks.h"
 #include "studio/amount.h"
 
@@ -13,7 +14,7 @@ using namespace ui;
 
 bool Rows(const Editor& ed, SettingRows& rows, const core::SensorMount& s) {
     const bool c = RayRows(ed, rows, s);
-    return rows.Row("field.spins") || c;
+    return rows.Row(core::setting::kSpins) || c;
 }
 
 void Reading(const core::SensorMount& s, const core::SensorReading& now, size_t hits) {

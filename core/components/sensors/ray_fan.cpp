@@ -1,5 +1,7 @@
 #include "core/components/sensors/sensors.h"
 
+#include "core/settings/setting_names.h"
+
 // Distances side by side, like a flat LiDAR.
 namespace boron::core::sensors {
 
@@ -16,7 +18,7 @@ constexpr SensorPreset kPresets[] = {
 
 std::vector<Setting> Settings(const ProjectData& p, SensorMount& s) {
     auto out = RaySettings(p, s);
-    out.push_back({.name = "field.spins", .value = &s.errors.spins});
+    out.push_back({.name = setting::kSpins, .value = &s.errors.spins});
     return out;
 }
 

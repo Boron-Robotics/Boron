@@ -1,5 +1,7 @@
 #include "core/components/sensors/sensors.h"
 
+#include "core/settings/setting_names.h"
+
 #include <cmath>
 
 // Like a ray fan, and for each ray how fast what it sees comes closer.
@@ -40,9 +42,9 @@ void Spoil(const SensorMount& s, std::span<const Echo>, std::mt19937& random, Se
 
 std::vector<Setting> Settings(const ProjectData& p, SensorMount& s) {
     auto out = RaySettings(p, s);
-    out.push_back({.name = "field.speed_limit", .value = &s.errors.speed_limit, .limits = {.max = 200, .slider_max = 20, .unit = "m/s"}});
-    out.push_back({.name = "field.speed_noise", .value = &s.errors.speed_noise, .limits = {.max = 10, .slider_max = 0.5, .unit = "m/s"}});
-    out.push_back({.name = "field.ghosts", .value = &s.errors.ghosts, .limits = {.slider_max = 0.2}});
+    out.push_back({.name = setting::kSpeedLimit, .value = &s.errors.speed_limit, .limits = {.max = 200, .slider_max = 20, .unit = "m/s"}});
+    out.push_back({.name = setting::kSpeedNoise, .value = &s.errors.speed_noise, .limits = {.max = 10, .slider_max = 0.5, .unit = "m/s"}});
+    out.push_back({.name = setting::kGhosts, .value = &s.errors.ghosts, .limits = {.slider_max = 0.2}});
     return out;
 }
 

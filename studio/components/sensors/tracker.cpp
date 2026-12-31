@@ -1,3 +1,4 @@
+#include "core/settings/setting_names.h"
 #include "studio/components/sensors/looks.h"
 #include "core/text.h"
 #include "studio/amount.h"
@@ -16,15 +17,15 @@ using namespace ui;
 using core::Word;
 
 bool TargetRow(const Editor& ed, SettingRows& rows, const core::SensorMount& s) {
-    const bool changed = rows.Row("field.follows", 150);
+    const bool changed = rows.Row(core::setting::kFollows, 150);
     if (!core::HasTarget(ed.project, s)) Text(TextVariant::Label, TextTone::Warning, Word("inspector.no_target"));
     return changed;
 }
 
 bool Rows(const Editor&, SettingRows& rows, const core::SensorMount&) {
-    bool c = rows.Row("field.field_of_view");
-    c |= rows.Row("field.can_be_blocked");
-    c |= rows.Row("field.direction_noise");
+    bool c = rows.Row(core::setting::kFieldOfView);
+    c |= rows.Row(core::setting::kCanBeBlocked);
+    c |= rows.Row(core::setting::kDirectionNoise);
     Paragraph(TextVariant::Label, TextTone::Disabled, Word("inspector.tracker"));
     return c;
 }

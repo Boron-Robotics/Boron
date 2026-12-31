@@ -1,3 +1,4 @@
+#include "core/settings/setting_names.h"
 #include "studio/components/sensors/looks.h"
 #include "core/text.h"
 #include "studio/amount.h"
@@ -14,15 +15,15 @@ using core::Say;
 using core::Word;
 
 bool Rows(const Editor& ed, SettingRows& settings, const core::SensorMount& s) {
-    bool c = settings.Row("field.columns");
-    c |= settings.Row("field.rows");
+    bool c = settings.Row(core::setting::kColumns);
+    c |= settings.Row(core::setting::kRows);
     if (const auto [columns, rows] = core::GridOf(s); std::max(columns, rows) > kEditGridSide && ed.mode == StudioMode::Edit) {
         Paragraph(TextVariant::Label, TextTone::Disabled, Say("mount.fewer_rays", {{"shown", std::min(columns, kEditGridSide) * std::min(rows, kEditGridSide)}, {"count", columns * rows}}));
     }
-    c |= settings.Row("field.field_of_view");
-    c |= settings.Row("field.field_of_view_up");
-    c |= settings.Row("field.straight_ahead");
-    c |= settings.Row("field.lost_edges");
+    c |= settings.Row(core::setting::kFieldOfView);
+    c |= settings.Row(core::setting::kFieldOfViewUp);
+    c |= settings.Row(core::setting::kStraightAhead);
+    c |= settings.Row(core::setting::kLostEdges);
     return c;
 }
 

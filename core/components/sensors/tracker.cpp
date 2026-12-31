@@ -1,5 +1,6 @@
 #include "core/components/sensors/sensors.h"
 
+#include "core/settings/setting_names.h"
 #include "core/text.h"
 
 #include <algorithm>
@@ -80,8 +81,8 @@ std::vector<Setting> Settings(const ProjectData& p, SensorMount& s) {
     for (const auto& t : p.triggers) target.Add(t.name, t.id);
     target.now = target.IndexOf(s.target_id);
     target.set = [&s, ids = target.ids](int i) { s.target_id = ids[static_cast<size_t>(i)]; };
-    return {{.name = "field.follows", .value = std::move(target)}, ViewSetting(s, 360), {.name = "field.can_be_blocked", .value = &s.errors.can_be_blocked},
-            {.name = "field.direction_noise", .value = &s.errors.direction_noise, .limits = {.max = 45, .slider_max = 5, .unit = "deg"}}};
+    return {{.name = setting::kFollows, .value = std::move(target)}, ViewSetting(s, 360), {.name = setting::kCanBeBlocked, .value = &s.errors.can_be_blocked},
+            {.name = setting::kDirectionNoise, .value = &s.errors.direction_noise, .limits = {.max = 45, .slider_max = 5, .unit = "deg"}}};
 }
 
 }  // namespace

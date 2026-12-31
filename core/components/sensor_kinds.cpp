@@ -1,6 +1,7 @@
 #include "core/components/sensors/sensors.h"
 
 #include "core/graph.h"
+#include "core/settings/setting_names.h"
 
 #include <algorithm>
 #include <cmath>
@@ -78,11 +79,11 @@ std::vector<Vec3> FanRays(const SensorMount& s) {
 }
 
 Setting ViewSetting(SensorMount& s, double slider_max) {
-    return {.name = "field.field_of_view", .value = &s.fov_deg, .limits = {.min = 1, .max = 360, .slider_min = 1, .slider_max = slider_max, .unit = "deg"}};
+    return {.name = setting::kFieldOfView, .value = &s.fov_deg, .limits = {.min = 1, .max = 360, .slider_min = 1, .slider_max = slider_max, .unit = "deg"}};
 }
 
 std::vector<Setting> RaySettings(const ProjectData&, SensorMount& s) {
-    return {{.name = "field.rays", .value = &s.num_rays, .limits = {.min = 1, .max = kMaxRays}}, ViewSetting(s, 360)};
+    return {{.name = setting::kRays, .value = &s.num_rays, .limits = {.min = 1, .max = kMaxRays}}, ViewSetting(s, 360)};
 }
 
 int RayCount(const SensorMount& s) { return static_cast<int>(std::clamp<uint32_t>(s.num_rays, 1, kMaxSignalValues)); }

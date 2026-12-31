@@ -3,6 +3,7 @@
 #include "core/graph.h"
 #include "core/scene_json.h"
 #include "core/scene_ops.h"
+#include "core/settings/setting_names.h"
 #include "core/text.h"
 #include "core/torch_code.h"
 #include "core/touch_rules.h"
@@ -30,31 +31,31 @@ const std::set<std::string_view> kUnnoticed = {
 // As the panels call them. Every other key reads well once its underscores are gone.
 const std::map<std::string_view, std::string_view> kLabels = {
     {"pos", "field.position"}, {"rot_deg", "field.rotation"}, {"parent_id", "field.place"}, {"part_id", "field.place"},
-    {"proxy_center", "field.shape_center"}, {"roll", "field.rolls"}, {"roll_friction", "field.bearing_friction"}, {"aero", "card.aero"},
-    {"air_drag", "field.air_drag"}, {"yaw_jitter_deg", "field.yaw_jitter"}, {"initial_speed", "field.start_speed"}, {"fall_speed", "field.fall_speed"},
-    {"tilt_jitter_deg", "field.tilt_jitter"}, {"for_objects", "field.goal_for"}, {"max_tilt_deg", "field.max_tilt"}, {"hold_sec", "field.hold"}, {"start_jitter", "field.start_jitter"},
-    {"lag_alpha", "field.response_lag"}, {"range_min", "field.lowest_angle"}, {"range_max", "field.highest_angle"}, {"power_min", "field.min_power"}, {"power_max", "field.max_power"}, {"max_speed", "field.max_speed"}, {"in_network", "field.in_network"}, {"to_position", "field.brain_sets"}, {"follows_id", "field.follows"}, {"follow_share", "field.follow_share"},
-    {"num_rays", "field.rays"}, {"rows", "field.rows"}, {"fov_up_deg", "field.field_of_view_up"}, {"straight_ahead", "field.straight_ahead"}, {"target_id", "field.follows"}, {"fov_deg", "field.field_of_view"}, {"min_range", "field.blind_zone"}, {"noise_std", "field.noise_std"},
-    {"update_hz", "field.update_rate"}, {"geomgroup", "field.group"}, {"geomgroup_mask", "field.sees"},
-    {"parallel_instances", "setting.instances"}, {"physics_hz", "setting.physics_rate"}, {"brain_hz", "setting.brain_rate"},
-    {"max_episode_sec", "setting.max_episode"}, {"base_wind", "field.wind"}, {"wind_gust_amplitude", "field.gusts"}, {"wind_change", "field.wind_change"}, {"calm_near_ground", "field.calm_near_ground"},
-    {"ambient_temp_celsius", "field.temperature"}, {"sunlight", "field.sunlight"}, {"finish", "field.finish"},
-    {"beam_deg", "field.beam"}, {"noise_growth", "field.noise_growth"}, {"fixed_error", "field.fixed_error"}, {"step", "field.step"}, {"delay_ms", "field.delay"},
-    {"sun_limit", "field.sun_limit"}, {"spins", "field.spins"}, {"needs_echo", "field.needs_echo"}, {"speed_limit", "field.speed_limit"}, {"speed_noise", "field.speed_noise"},
-    {"ghosts", "field.ghosts"}, {"lost_edges", "field.lost_edges"}, {"can_be_blocked", "field.can_be_blocked"}, {"direction_noise", "field.direction_noise"},
+    {"proxy_center", "field.shape_center"}, {"roll", setting::kRolls}, {"roll_friction", setting::kBearingFriction}, {"aero", "card.aero"},
+    {"air_drag", setting::kAirDrag}, {"yaw_jitter_deg", setting::kYawJitter}, {"initial_speed", setting::kStartSpeed}, {"fall_speed", setting::kFallSpeed},
+    {"tilt_jitter_deg", setting::kTiltJitter}, {"for_objects", setting::kGoalFor}, {"max_tilt_deg", setting::kMaxTilt}, {"hold_sec", setting::kHold}, {"start_jitter", "field.start_jitter"},
+    {"lag_alpha", setting::kResponseLag}, {"range_min", setting::kLowestAngle}, {"range_max", setting::kHighestAngle}, {"power_min", setting::kMinPower}, {"power_max", setting::kMaxPower}, {"max_speed", setting::kMaxSpeed}, {"in_network", setting::kInNetwork}, {"to_position", setting::kBrainSets}, {"follows_id", setting::kFollows}, {"follow_share", setting::kFollowShare},
+    {"num_rays", setting::kRays}, {"rows", setting::kRows}, {"fov_up_deg", setting::kFieldOfViewUp}, {"straight_ahead", setting::kStraightAhead}, {"target_id", setting::kFollows}, {"fov_deg", setting::kFieldOfView}, {"min_range", setting::kBlindZone}, {"noise_std", setting::kNoiseStd},
+    {"update_hz", setting::kUpdateRate}, {"geomgroup", "field.group"}, {"geomgroup_mask", "field.sees"},
+    {"parallel_instances", setting::kInstances}, {"physics_hz", setting::kPhysicsRate}, {"brain_hz", setting::kBrainRate},
+    {"max_episode_sec", setting::kMaxEpisode}, {"base_wind", "field.wind"}, {"wind_gust_amplitude", setting::kGusts}, {"wind_change", setting::kWindChange}, {"calm_near_ground", setting::kCalmNearGround},
+    {"ambient_temp_celsius", setting::kTemperature}, {"sunlight", setting::kSunlight}, {"finish", setting::kFinish},
+    {"beam_deg", setting::kBeam}, {"noise_growth", setting::kNoiseGrowth}, {"fixed_error", setting::kFixedError}, {"step", setting::kStep}, {"delay_ms", setting::kDelay},
+    {"sun_limit", setting::kSunLimit}, {"spins", setting::kSpins}, {"needs_echo", setting::kNeedsEcho}, {"speed_limit", setting::kSpeedLimit}, {"speed_noise", setting::kSpeedNoise},
+    {"ghosts", setting::kGhosts}, {"lost_edges", setting::kLostEdges}, {"can_be_blocked", setting::kCanBeBlocked}, {"direction_noise", setting::kDirectionNoise},
     {"width", "field.terrain_width"}, {"height", "field.terrain_height"},
-    {"cell_size", "field.terrain_cell"}, {"crash_penalty", "setting.crash"}, {"attitude_penalty", "setting.attitude"},
-    {"effort_penalty", "setting.effort"}, {"smoothness_penalty", "setting.smoothness"}, {"time_penalty", "setting.time"},
-    {"touch_penalty", "setting.touch"}, {"hard_landing", "setting.hard_landing"}, {"pace", "setting.pace"}, {"pace_speed", "setting.pace_speed"},
-    {"reach", "setting.reach"}, {"lift", "setting.lift"}, {"object_bonus", "setting.object_bonus"}, {"custom_enabled", "field.custom_reward"}, {"custom_python", "field.custom_script"},
-    {"algo", "setting.algorithm"}, {"mini_batch", "setting.mini_batch"}, {"learning_rate", "setting.learn_rate"},
-    {"entropy_coef", "setting.entropy"}, {"gae_lambda", "setting.gae_lambda"}, {"clip_eps", "setting.clip"},
-    {"value_coef", "setting.value_weight"}, {"checkpoint_every", "setting.checkpoint_every"}, {"mass", "field.mass"},
-    {"grip", "field.grip"}, {"shape", "field.shape"}, {"kind", "field.kind"}, {"scale", "field.scale"}, {"axis", "field.axis"},
-    {"damping", "field.damping"}, {"friction", "field.friction"}, {"max_force", "field.max_force"}, {"max_range", "field.max_range"},
-    {"dropout", "field.dropout"}, {"area", "field.area"}, {"gravity", "field.gravity"}, {"progress", "setting.progress"}, {"progress_around", "setting.progress_around"},
-    {"goal_bonus", "setting.goal_bonus"}, {"alive", "setting.alive"}, {"clearance", "setting.clearance"},
-    {"optimizer", "setting.optimizer"}, {"batch_size", "setting.batch_size"}, {"epochs", "setting.epochs"}, {"gamma", "setting.gamma"}};
+    {"cell_size", "field.terrain_cell"}, {"crash_penalty", setting::kCrash}, {"attitude_penalty", setting::kAttitude},
+    {"effort_penalty", setting::kEffort}, {"smoothness_penalty", setting::kSmoothness}, {"time_penalty", setting::kTime},
+    {"touch_penalty", setting::kTouch}, {"hard_landing", setting::kHardLanding}, {"pace", setting::kPace}, {"pace_speed", setting::kPaceSpeed},
+    {"reach", setting::kReach}, {"lift", setting::kLift}, {"object_bonus", setting::kObjectBonus}, {"custom_enabled", "field.custom_reward"}, {"custom_python", "field.custom_script"},
+    {"algo", setting::kAlgorithm}, {"mini_batch", setting::kMiniBatch}, {"learning_rate", setting::kLearnRate},
+    {"entropy_coef", setting::kEntropy}, {"gae_lambda", "setting.gae_lambda"}, {"clip_eps", "setting.clip"},
+    {"value_coef", "setting.value_weight"}, {"checkpoint_every", "setting.checkpoint_every"}, {"mass", setting::kMass},
+    {"grip", setting::kGrip}, {"shape", setting::kShape}, {"kind", setting::kKind}, {"scale", setting::kScale}, {"axis", "field.axis"},
+    {"damping", setting::kDamping}, {"friction", setting::kFriction}, {"max_force", setting::kMaxForce}, {"max_range", setting::kMaxRange},
+    {"dropout", setting::kDropout}, {"area", setting::kArea}, {"gravity", setting::kGravity}, {"progress", setting::kProgress}, {"progress_around", setting::kProgressAround},
+    {"goal_bonus", setting::kGoalBonus}, {"alive", setting::kAlive}, {"clearance", setting::kClearance},
+    {"optimizer", setting::kOptimizer}, {"batch_size", setting::kBatchSize}, {"epochs", setting::kEpochs}, {"gamma", setting::kGamma}};
 
 std::string LabelOf(std::string_view key) {
     if (const auto it = kLabels.find(key); it != kLabels.end()) return Word(it->second);
@@ -88,7 +89,7 @@ void Fields(const json& a, const json& b, std::vector<std::string>& out) {
             continue;
         }
         std::string text = LabelOf(key);
-        if (b.value("kind", json()) == "Piston" && (key == "range_min" || key == "range_max")) text = Word(key == "range_min" ? "field.shortest" : "field.longest");
+        if (b.value("kind", json()) == "Piston" && (key == "range_min" || key == "range_max")) text = Word(key == "range_min" ? setting::kShortest : setting::kLongest);
         const std::string from = ValueText(*before), to = ValueText(now);
         if (!key.ends_with("_id") && !from.empty() && !to.empty() && from != to) text = Say("change.from_to", {{"setting", text}, {"from", from}, {"to", to}});
         out.push_back(std::move(text));

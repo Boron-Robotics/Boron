@@ -1,5 +1,7 @@
 #include "core/components/engines/engines.h"
 
+#include "core/settings/setting_names.h"
+
 // Slides the part it is on along its axis.
 namespace boron::core::engines {
 
@@ -14,10 +16,10 @@ constinit const EngineSpec kPiston = {
     .range = {-0.1f, 0.1f},
     .farthest = 10,
     .gives_all_at = 0.01,
-    .hold = "blueprint.stays_at",
+    .hold = setting::kStaysAt,
     .sets = "engine_sets.position",
-    .lowest = "field.shortest",
-    .highest = "field.longest",
+    .lowest = setting::kShortest,
+    .highest = setting::kLongest,
     .longest_range = 100,
 };
 

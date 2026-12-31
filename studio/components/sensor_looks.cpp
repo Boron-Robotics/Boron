@@ -1,5 +1,6 @@
 #include "studio/components/sensors/looks.h"
 
+#include "core/settings/setting_names.h"
 #include "core/text.h"
 
 namespace boron::studio {
@@ -20,9 +21,9 @@ using core::Say;
 using core::Word;
 
 bool RayRows(const Editor& ed, SettingRows& rows, const core::SensorMount& s) {
-    bool c = rows.Row("field.rays");
+    bool c = rows.Row(core::setting::kRays);
     if (s.num_rays > kEditRays && ed.mode == StudioMode::Edit) Paragraph(TextVariant::Label, TextTone::Disabled, Say("mount.fewer_rays", {{"shown", kEditRays}, {"count", s.num_rays}}));
-    c |= rows.Row("field.field_of_view");
+    c |= rows.Row(core::setting::kFieldOfView);
     return c;
 }
 

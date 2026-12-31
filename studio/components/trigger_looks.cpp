@@ -1,5 +1,6 @@
 #include "studio/components/trigger_looks.h"
 
+#include "core/settings/setting_names.h"
 #include "core/text.h"
 
 #include <algorithm>
@@ -15,7 +16,7 @@ using core::Word;
 
 bool SpawnRows(const core::ProjectData& p, SettingRows& rows, const core::TriggerVolume&) {
     bool c = false;
-    for (const char* name : {"field.yaw_jitter", "field.start_speed", "field.fall_speed", "field.tilt_jitter"}) c |= rows.Row(name);
+    for (const char* name : {core::setting::kYawJitter, core::setting::kStartSpeed, core::setting::kFallSpeed, core::setting::kTiltJitter}) c |= rows.Row(name);
     const auto spawns = std::count_if(p.triggers.begin(), p.triggers.end(), [](const auto& o) { return o.kind == TriggerKind::SpawnPoint; });
     if (spawns > 1) Paragraph(TextVariant::Label, TextTone::Disabled, Say("inspector.several_spawns", {{"count", spawns}}));
     return c;
@@ -23,7 +24,7 @@ bool SpawnRows(const core::ProjectData& p, SettingRows& rows, const core::Trigge
 
 bool GoalRows(const core::ProjectData&, SettingRows& rows, const core::TriggerVolume& t) {
     bool c = false;
-    for (const char* name : {"field.goal_for", "field.max_speed", "field.max_tilt", "field.hold"}) c |= rows.Row(name);
+    for (const char* name : {core::setting::kGoalFor, core::setting::kMaxSpeed, core::setting::kMaxTilt, core::setting::kHold}) c |= rows.Row(name);
     Paragraph(TextVariant::Label, TextTone::Disabled, t.for_objects ? Word("inspector.goal_objects") : Word("inspector.goal_robot"));
     return c;
 }

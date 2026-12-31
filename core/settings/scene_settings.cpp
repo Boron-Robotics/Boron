@@ -7,6 +7,7 @@
 #include "core/components/trigger_kinds.h"
 #include "core/engine_control.h"
 #include "core/scene_ops.h"
+#include "core/settings/setting_names.h"
 #include "core/text.h"
 
 #include <algorithm>
@@ -40,13 +41,13 @@ Choice EnumChoice(E& value, std::vector<std::string> names) {
 bool Scaled(const Transform& t) { return t.scale != Vec3{1, 1, 1}; }
 
 void AddShape(std::vector<Setting>& out, ProxyShape& shape, Vec3& half, Vec3& center, const Transform& t) {
-    out.push_back({.name = "field.shape", .value = KindChoice(shape, AllShapeSpecs())});
-    out.push_back({.name = Scaled(t) ? "field.half_extents_scaled" : "field.half_extents_m", .value = &half, .limits = kSize});
-    out.push_back({.name = Scaled(t) ? "field.shape_center_scaled" : "field.shape_center_m", .value = &center, .limits = kAnywhere});
+    out.push_back({.name = setting::kShape, .value = KindChoice(shape, AllShapeSpecs())});
+    out.push_back({.name = Scaled(t) ? setting::kHalfExtentsScaled : setting::kHalfExtentsM, .value = &half, .limits = kSize});
+    out.push_back({.name = Scaled(t) ? setting::kShapeCenterScaled : setting::kShapeCenterM, .value = &center, .limits = kAnywhere});
 }
 
 Setting ScaleSetting(Transform& t) {
-    return {.name = "field.scale", .value = &t.scale, .limits = kAnywhere, .then = [&t] {
+    return {.name = setting::kScale, .value = &t.scale, .limits = kAnywhere, .then = [&t] {
         for (float& s : t.scale) s = std::copysign(std::max(std::abs(s), 0.001f), s);  // negative = mirrored
     }};
 }
@@ -60,8 +61,8 @@ void AddGrip(std::vector<Setting>& out, float& grip) {
     if (at == kGrips.end()) surface.names.emplace_back(Word("surface.custom"));
     surface.now = static_cast<int>(at - kGrips.begin());
     surface.set = [&grip](int i) { if (i < static_cast<int>(kGrips.size())) grip = kGrips[static_cast<size_t>(i)]; };
-    out.push_back({.name = "field.surface", .value = std::move(surface)});
-    out.push_back({.name = "field.grip", .value = &grip, .limits = {.max = kMaxGrip, .slider_max = 1.5}});
+    out.push_back({.name = setting::kSurface, .value = std::move(surface)});
+    out.push_back({.name = setting::kGrip, .value = &grip, .limits = {.max = kMaxGrip, .slider_max = 1.5}});
 }
 
 Choice TouchChoice(TouchRule& rule) {
@@ -77,9 +78,9 @@ void AddFollowing(std::vector<Setting>& out, const ProjectData& p, EngineMount& 
     if (leader.ids.size() == 1 && e.follows_id.empty()) return;
     leader.now = leader.IndexOf(e.follows_id);
     leader.set = [&e, ids = leader.ids](int i) { e.follows_id = ids[static_cast<size_t>(i)]; };
-    out.push_back({.name = "field.follows", .value = std::move(leader)});
+    out.push_back({.name = setting::kFollows, .value = std::move(leader)});
     if (!e.follows_id.empty()) {
-        out.push_back({.name = "field.follow_share", .value = &e.follow_share, .limits = {.min = -100, .max = 100, .slider_min = -100, .slider_max = 100, .unit = "%"}});
+        out.push_back({.name = setting::kFollowShare, .value = &e.follow_share, .limits = {.min = -100, .max = 100, .slider_min = -100, .slider_max = 100, .unit = "%"}});
     }
 }
 
@@ -103,7 +104,7 @@ Setting PresetSetting(SensorMount& s) {
         if (at < presets.size()) ApplyPreset(s, presets[at]);
         else if (at == presets.size()) ApplyPreset(s, kPerfect);
     };
-    return {.name = "field.works_like", .value = std::move(out)};
+    return {.name = setting::kWorksLike, .value = std::move(out)};
 }
 
 // What every kind can get wrong.
@@ -111,20 +112,20 @@ void AddErrors(std::vector<Setting>& out, SensorMount& s) {
     const SensorSpec& spec = SpecOf(s.kind);
     SensorErrors& e = s.errors;
     const char* unit = spec.feels ? "m/s2" : "m";
-    out.push_back({.name = "field.noise_std", .value = &s.noise_std, .limits = {.max = 10, .slider_max = 0.5, .unit = unit}});
-    if (!spec.feels) out.push_back({.name = "field.noise_growth", .value = &e.noise_growth, .limits = {.max = 50, .slider_max = 5, .unit = "%"}});
-    out.push_back({.name = "field.fixed_error", .value = &e.fixed_error, .limits = {.max = 10, .slider_max = 0.5, .unit = unit}});
-    out.push_back({.name = "field.step", .value = &e.step, .limits = {.max = 10, .slider_max = 0.2, .unit = unit}});
-    out.push_back({.name = "field.dropout", .value = &s.dropout, .limits = {.slider_max = 1}});
-    out.push_back({.name = "field.delay", .value = &e.delay_ms, .limits = {.max = 2000, .slider_max = 200, .unit = "ms"}});
-    if (spec.has_beam) out.push_back({.name = "field.beam", .value = &e.beam_deg, .limits = {.max = 90, .slider_max = 20, .unit = "deg"}});
-    if (spec.wave == Wave::Light) out.push_back({.name = "field.sun_limit", .value = &e.sun_limit, .limits = {.max = 200, .slider_max = 120, .unit = "klux"}});
+    out.push_back({.name = setting::kNoiseStd, .value = &s.noise_std, .limits = {.max = 10, .slider_max = 0.5, .unit = unit}});
+    if (!spec.feels) out.push_back({.name = setting::kNoiseGrowth, .value = &e.noise_growth, .limits = {.max = 50, .slider_max = 5, .unit = "%"}});
+    out.push_back({.name = setting::kFixedError, .value = &e.fixed_error, .limits = {.max = 10, .slider_max = 0.5, .unit = unit}});
+    out.push_back({.name = setting::kStep, .value = &e.step, .limits = {.max = 10, .slider_max = 0.2, .unit = unit}});
+    out.push_back({.name = setting::kDropout, .value = &s.dropout, .limits = {.slider_max = 1}});
+    out.push_back({.name = setting::kDelay, .value = &e.delay_ms, .limits = {.max = 2000, .slider_max = 200, .unit = "ms"}});
+    if (spec.has_beam) out.push_back({.name = setting::kBeam, .value = &e.beam_deg, .limits = {.max = 90, .slider_max = 20, .unit = "deg"}});
+    if (spec.wave == Wave::Light) out.push_back({.name = setting::kSunLimit, .value = &e.sun_limit, .limits = {.max = 200, .slider_max = 120, .unit = "klux"}});
 }
 
 }  // namespace
 
 std::vector<Setting> TriggerSettings(TriggerVolume& t) {
-    std::vector<Setting> out = {{.name = "field.kind", .value = KindChoice(t.kind, AllTriggerSpecs())}, {.name = "field.half_extents_m", .value = &t.half_extents, .limits = kSize}};
+    std::vector<Setting> out = {{.name = setting::kKind, .value = KindChoice(t.kind, AllTriggerSpecs())}, {.name = setting::kHalfExtentsM, .value = &t.half_extents, .limits = kSize}};
     if (const auto own = SpecOf(t.kind).settings) for (auto& s : own(t)) out.push_back(std::move(s));
     return out;
 }
@@ -132,69 +133,69 @@ std::vector<Setting> TriggerSettings(TriggerVolume& t) {
 std::vector<Setting> ObstacleSettings(Obstacle& o) {
     std::vector<Setting> out = {ScaleSetting(o.transform)};
     AddShape(out, o.shape, o.half_extents, o.proxy_center, o.transform);
-    out.push_back({.name = "field.mass", .value = &o.mass, .limits = {.max = 100000, .unit = "kg"}});
-    if (o.mass > 0) out.push_back({.name = "field.start_jitter_m", .value = &o.start_jitter, .limits = kAnywhere});
+    out.push_back({.name = setting::kMass, .value = &o.mass, .limits = {.max = 100000, .unit = "kg"}});
+    if (o.mass > 0) out.push_back({.name = setting::kStartJitterM, .value = &o.start_jitter, .limits = kAnywhere});
     AddGrip(out, o.grip);
-    out.push_back({.name = "field.finish", .value = EnumChoice(o.finish, {Word("finish.normal"), Word("finish.dark"), Word("finish.shiny"), Word("finish.glass"), Word("finish.soft")})});
+    out.push_back({.name = setting::kFinish, .value = EnumChoice(o.finish, {Word("finish.normal"), Word("finish.dark"), Word("finish.shiny"), Word("finish.glass"), Word("finish.soft")})});
     return out;
 }
 
 std::vector<Setting> PartSettings(RobotPart& part) {
-    std::vector<Setting> out = {ScaleSetting(part.transform), {.name = "field.mass", .value = &part.mass, .limits = {.min = 0.0001, .max = 10000, .unit = "kg"}}};
+    std::vector<Setting> out = {ScaleSetting(part.transform), {.name = setting::kMass, .value = &part.mass, .limits = {.min = 0.0001, .max = 10000, .unit = "kg"}}};
     AddGrip(out, part.grip);
-    out.push_back({.name = "field.rolls", .value = EnumChoice(part.roll, {Word("common.no"), Word("roll.x"), Word("roll.y"), Word("roll.z"), Word("roll.free")})});
-    if (part.roll != RollKind::None) out.push_back({.name = "field.bearing_friction", .value = &part.roll_friction, .limits = {.max = 1000, .unit = "Nm"}});
+    out.push_back({.name = setting::kRolls, .value = EnumChoice(part.roll, {Word("common.no"), Word("roll.x"), Word("roll.y"), Word("roll.z"), Word("roll.free")})});
+    if (part.roll != RollKind::None) out.push_back({.name = setting::kBearingFriction, .value = &part.roll_friction, .limits = {.max = 1000, .unit = "Nm"}});
     AddShape(out, part.shape, part.half_extents, part.proxy_center, part.transform);
-    out.push_back({.name = "field.touches_ground", .value = TouchChoice(part.touch_ground)});
-    out.push_back({.name = "field.touches_objects", .value = TouchChoice(part.touch_objects)});
+    out.push_back({.name = setting::kTouchesGround, .value = TouchChoice(part.touch_ground)});
+    out.push_back({.name = setting::kTouchesObjects, .value = TouchChoice(part.touch_objects)});
     auto& a = part.aero;
-    out.push_back({.name = "field.lift_on", .value = &a.enabled, .then = [&part] {
+    out.push_back({.name = setting::kLiftOn, .value = &a.enabled, .then = [&part] {
         // Turned on for the first time: the size and directions of its shape are a good start.
         if (part.aero != AeroSurface{.enabled = true}) return;
         part.aero = WingOfShape(part);
         part.aero.enabled = true;
     }});
     if (!a.enabled) {
-        out.push_back({.name = "field.air_drag", .value = &part.air_drag, .limits = {.max = 3}});
+        out.push_back({.name = setting::kAirDrag, .value = &part.air_drag, .limits = {.max = 3}});
         return out;
     }
-    out.push_back({.name = "field.area", .value = &a.area, .limits = {.min = 0.0001, .max = 1000, .unit = "m2"}});
-    out.push_back({.name = "field.lift_at_0", .value = &a.cl0, .limits = {.min = -3, .max = 3, .slider_min = -1, .slider_max = 1}});
-    out.push_back({.name = "field.lift_slope", .value = &a.cl_alpha, .limits = {.max = 20, .slider_max = 7, .unit = "/rad"}});
-    out.push_back({.name = "field.drag_base", .value = &a.cd0, .limits = {.max = 3, .slider_max = 0.3}});
-    out.push_back({.name = "field.stall_angle", .value = &a.stall_deg, .limits = {.min = 1, .max = 90, .slider_min = 5, .slider_max = 30, .unit = "deg"}});
-    out.push_back({.name = "field.aero_center_m", .value = &a.center, .limits = kAnywhere});
-    out.push_back({.name = "field.chord_direction", .value = &a.chord_dir, .limits = kAnywhere});
-    out.push_back({.name = "field.lift_direction", .value = &a.normal_dir, .limits = kAnywhere});
+    out.push_back({.name = setting::kArea, .value = &a.area, .limits = {.min = 0.0001, .max = 1000, .unit = "m2"}});
+    out.push_back({.name = setting::kLiftAt0, .value = &a.cl0, .limits = {.min = -3, .max = 3, .slider_min = -1, .slider_max = 1}});
+    out.push_back({.name = setting::kLiftSlope, .value = &a.cl_alpha, .limits = {.max = 20, .slider_max = 7, .unit = "/rad"}});
+    out.push_back({.name = setting::kDragBase, .value = &a.cd0, .limits = {.max = 3, .slider_max = 0.3}});
+    out.push_back({.name = setting::kStallAngle, .value = &a.stall_deg, .limits = {.min = 1, .max = 90, .slider_min = 5, .slider_max = 30, .unit = "deg"}});
+    out.push_back({.name = setting::kAeroCenterM, .value = &a.center, .limits = kAnywhere});
+    out.push_back({.name = setting::kChordDirection, .value = &a.chord_dir, .limits = kAnywhere});
+    out.push_back({.name = setting::kLiftDirection, .value = &a.normal_dir, .limits = kAnywhere});
     return out;
 }
 
 std::vector<Setting> EngineSettings(const ProjectData& p, EngineMount& e) {
     const EngineSpec& spec = SpecOf(e.kind);
     std::vector<Setting> out = {
-        {.name = "field.kind", .value = KindChoice(e.kind, AllEngineSpecs()), .then = [&e] {
+        {.name = setting::kKind, .value = KindChoice(e.kind, AllEngineSpecs()), .then = [&e] {
             e.hold = 0;  // its unit is different now
             SetUsualPowerLimits(e);
         }},
         {.name = spec.max_force, .value = &e.max_force, .limits = {.min = 0.001, .max = spec.most_force, .unit = spec.ForceUnit()}}};
     AddFollowing(out, p, e);
-    if (HasLimits(e)) out.push_back({.name = "field.brain_sets", .value = Choice{{Word("engine_sets.power"), Word(spec.sets)}, e.to_position, [&e](int place) { e.to_position = place != 0; }}});
+    if (HasLimits(e)) out.push_back({.name = setting::kBrainSets, .value = Choice{{Word("engine_sets.power"), Word(spec.sets)}, e.to_position, [&e](int place) { e.to_position = place != 0; }}});
     if (!GoesToPosition(e)) {
         // Each of the two limits the other, so typing one never changes the other.
         const auto [low, high] = PowerLimits(e);
-        out.push_back({.name = "field.min_power", .value = &e.power_min, .limits = {.min = -100, .max = high - 1, .slider_min = -100, .slider_max = 100, .unit = "%"}});
-        out.push_back({.name = "field.max_power", .value = &e.power_max, .limits = {.min = low + 1, .max = 100, .slider_min = -100, .slider_max = 100, .unit = "%"}});
+        out.push_back({.name = setting::kMinPower, .value = &e.power_min, .limits = {.min = -100, .max = high - 1, .slider_min = -100, .slider_max = 100, .unit = "%"}});
+        out.push_back({.name = setting::kMaxPower, .value = &e.power_max, .limits = {.min = low + 1, .max = 100, .slider_min = -100, .slider_max = 100, .unit = "%"}});
     }
-    if (IsWheel(e)) out.push_back({.name = "field.max_speed", .value = &e.max_speed, .limits = {.max = 100000, .unit = "rpm"}});
-    out.push_back({.name = "field.response_lag", .value = &e.lag_alpha, .limits = {.min = 0.001, .max = 5, .slider_min = 0.001, .slider_max = 0.5, .unit = "s"}});
+    if (IsWheel(e)) out.push_back({.name = setting::kMaxSpeed, .value = &e.max_speed, .limits = {.max = 100000, .unit = "rpm"}});
+    out.push_back({.name = setting::kResponseLag, .value = &e.lag_alpha, .limits = {.min = 0.001, .max = 5, .slider_min = 0.001, .slider_max = 0.5, .unit = "s"}});
     if (spec.moves) {
         out.push_back({.name = spec.lowest, .value = &e.range_min, .limits = {.min = -spec.longest_range, .max = 0, .slider_min = -spec.range_slider, .unit = spec.PlaceUnit()}});
         out.push_back({.name = spec.highest, .value = &e.range_max, .limits = {.max = spec.longest_range, .slider_max = spec.range_slider, .unit = spec.PlaceUnit()}});
-        out.push_back({.name = "field.damping", .value = &e.damping, .limits = {.max = 1000, .slider_max = 2}});
-        out.push_back({.name = "field.friction", .value = &e.friction, .limits = {.max = spec.most_force, .unit = spec.ForceUnit()}});
+        out.push_back({.name = setting::kDamping, .value = &e.damping, .limits = {.max = 1000, .slider_max = 2}});
+        out.push_back({.name = setting::kFriction, .value = &e.friction, .limits = {.max = spec.most_force, .unit = spec.ForceUnit()}});
     }
     if (!LeaderOf(p, e)) {
-        out.push_back({.name = "field.in_network", .value = &e.in_network});
+        out.push_back({.name = setting::kInNetwork, .value = &e.in_network});
         if (!e.in_network) {
             const auto [low, high] = HoldLimits(e);
             const bool slider = !spec.moves || spec.range_slider > 0;
@@ -208,26 +209,26 @@ std::vector<Setting> EngineSettings(const ProjectData& p, EngineMount& e) {
 std::vector<Setting> SensorSettings(const ProjectData& p, SensorMount& s) {
     const SensorSpec& spec = SpecOf(s.kind);
     std::vector<Setting> out = {
-        {.name = "field.kind", .value = KindChoice(s.kind, AllSensorSpecs()), .then = [&p, &s] { SetUsualSensor(p, s); }},
+        {.name = setting::kKind, .value = KindChoice(s.kind, AllSensorSpecs()), .then = [&p, &s] { SetUsualSensor(p, s); }},
         PresetSetting(s)};
     if (spec.feels) {
-        out.push_back({.name = "field.measures_up_to", .value = &s.max_range, .limits = {.min = 0.1, .max = 1000, .slider_min = 2, .slider_max = 16, .unit = "g"}});
+        out.push_back({.name = setting::kMeasuresUpTo, .value = &s.max_range, .limits = {.min = 0.1, .max = 1000, .slider_min = 2, .slider_max = 16, .unit = "g"}});
     } else {
-        out.push_back({.name = "field.max_range", .value = &s.max_range, .limits = {.min = std::max(0.01, static_cast<double>(s.min_range)), .max = 2000, .unit = "m"}});
-        out.push_back({.name = "field.blind_zone", .value = &s.min_range, .limits = {.max = s.max_range, .unit = "m"}});
+        out.push_back({.name = setting::kMaxRange, .value = &s.max_range, .limits = {.min = std::max(0.01, static_cast<double>(s.min_range)), .max = 2000, .unit = "m"}});
+        out.push_back({.name = setting::kBlindZone, .value = &s.min_range, .limits = {.max = s.max_range, .unit = "m"}});
     }
-    out.push_back({.name = "field.update_rate", .value = &s.update_hz, .limits = {.min = 1, .max = 1000, .unit = "Hz"}});
+    out.push_back({.name = setting::kUpdateRate, .value = &s.update_hz, .limits = {.min = 1, .max = 1000, .unit = "Hz"}});
     AddErrors(out, s);
     if (spec.settings) for (auto& own : spec.settings(p, s)) out.push_back(std::move(own));
     if (!spec.follows && !spec.feels) {
-        out.push_back(SeesSetting("field.sees_terrain", s, kGeomGroupTerrain));
-        out.push_back(SeesSetting("field.sees_objects", s, kGeomGroupObstacle));
-        out.push_back(SeesSetting("field.sees_robot", s, kGeomGroupRobot));
+        out.push_back(SeesSetting(setting::kSeesTerrain, s, kGeomGroupTerrain));
+        out.push_back(SeesSetting(setting::kSeesObjects, s, kGeomGroupObstacle));
+        out.push_back(SeesSetting(setting::kSeesRobot, s, kGeomGroupRobot));
     }
     return out;
 }
 
-std::vector<Setting> RobotSettings(ProjectData& p) { return {{.name = "field.fixed_in_place", .value = &p.robot_fixed}}; }
+std::vector<Setting> RobotSettings(ProjectData& p) { return {{.name = setting::kFixedInPlace, .value = &p.robot_fixed}}; }
 
 std::vector<Setting> SettingsOf(ProjectData& p, std::string_view id) {
     if (id == kEnvironmentSettings) return EnvironmentSettings(p.sim);

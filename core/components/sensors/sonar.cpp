@@ -1,5 +1,7 @@
 #include "core/components/sensors/sensors.h"
 
+#include "core/settings/setting_names.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -56,7 +58,7 @@ void Choose(const SensorMount& s, std::span<Echo> echoes, size_t) {
 
 std::vector<Setting> Settings(const ProjectData& p, SensorMount& s) {
     auto out = RaySettings(p, s);
-    out.push_back({.name = "field.needs_echo", .value = &s.errors.needs_echo});
+    out.push_back({.name = setting::kNeedsEcho, .value = &s.errors.needs_echo});
     return out;
 }
 
