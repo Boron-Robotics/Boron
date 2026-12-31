@@ -256,6 +256,7 @@ Needs an API key. Only the user enters keys: Claude never types one and never as
 | 11.17 | C | The same with Boron hidden, with two of them open, on the Welcome screen, and closed | Hidden it answers just as fast. Otherwise it says what to do: close one, open a project, open Boron |
 | 11.18 | U | Add Boron to Antigravity, Claude and any other app that supports MCP with the text from `Connect Apps`. In the rocket project ask: `What is selected in Boron?`, `Add 2 more spawn points around the first one`, `Is anything floating?` | It answers about the open project. The spawn points show at once, and each has its row with `Undo`. Each app counts for itself |
 | 11.19 | U | Ask the app for a change while a training runs | It is refused with the reason, and the training goes on |
+| 11.20 Q | C | Type `/help.read`, `/help.read about="Depth Grid"`, then `/help.read about=Sonar option="Sees Objects"`. With a pretend app that starts `boron_mcp`: call `help_read` | All sensors and engines in a line each, the whole page, then only `GeomGroup Mask`. The app gets the same texts. Nothing in the project changes |
 | 11.12 | U | Connect each provider with your own key. Ask all of them the same in the rocket project: `What is this robot?`, `Is anything missing?`, `Make the main engine 10 % stronger`, `Add an altimeter to the body and connect it to the network`, `Why could it tip over?` | Every answer fits the project. The two changes are right, each is one `Undo`. Claude, Gemini, ChatGPT, Grok and DeepSeek each count for themselves |
 | 11.13 | U | Close Boron and open it again, ask something, then `Disconnect` | It is still connected. The Keychain may ask once for permission, also after a new build. After `Disconnect` there is no `Boron` entry for that provider in Keychain Access |
 | 11.14 | U | Turn the internet off and ask; ask something long and press `Stop` | It says that the company cannot be reached. `Stop` ends it at once, and nothing changed |
@@ -271,6 +272,7 @@ Newest first. Keep the last ten.
 
 | Date | System | Round | Result |
 | :--- | :--- | :--- | :--- |
+| 2026-12-31 | macOS 27 | 11.20 | Passed with the plane: a pretend app read all three through `boron_mcp`, and the page of the Depth Grid was opened in the AI Chat |
 | 2026-12-31 | macOS 27 | 3.43 | Passed, in part, with a Depth Grid and a hinge on the plane. The lists of sensors and of engines were opened from the `Help` menu; searching was not tried in the app. 3.42 was not run; automatic tests cover it |
 | 2026-12-31 | macOS 27 | 3.41 | Passed, in part, with the plane, over mountains, grass and sand: tools, tooltips, steps of 1 m (a pole went up exactly 4 m), `Terrain` and folding. Dragging with `Ctrl`, `Rotate` and `Scale` in steps and a second project were not tried in the app; `Ctrl` and remembering are covered by automatic tests |
 | 2026-12-31 | macOS 27 | 3.40 | Passed with the plane |
@@ -280,4 +282,3 @@ Newest first. Keep the last ten.
 | 2026-12-30 | macOS 27 | 3.36 to 3.38 | Passed, in part, with the plane: the ray fan, its `Errors`, the orange note of a sensor from before, and an `Accelerometer` in Preview while flying. `Make Realistic` was seen, not clicked, and the robot did not stand. 3.39 not clicked (covered by automatic tests) |
 | 2026-12-30 | macOS 27 | 3.35 | Passed, in part: about 2 m/s of 10 at the plane on the ground. Without `Calm Near Ground` it was not tried in the app (covered by automatic tests) |
 | 2026-12-30 | macOS 27 | 5.10 | Passed, in part: the plane slid over the edge and was back at the start, motors at 0, with the message. Getting too far away in the air was not reached in the app (covered by automatic tests) |
-| 2026-12-30 | macOS 27 | 3.34 | Passed, with a copy of a brain the user had trained with the same poles and another start and goal: 70 of 100 flights reached the goal (`Success Test`). About 2,300 pictures of its flights, none dark. The project was made without the dialog; nothing was trained |

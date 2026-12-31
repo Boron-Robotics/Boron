@@ -206,7 +206,7 @@ function(boron_embed header name file)
     file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/${header} CONTENT "#pragma once\ninline constexpr char ${name}[] = ${text};\n" @ONLY)
 endfunction()
 
-# What the help windows say: about settings, and about each kind of engine and sensor.
+# What the help says (core/help.h): about settings, and about each kind of engine and sensor.
 boron_embed(settings_help_data.h kSettingsHelp ${CMAKE_CURRENT_SOURCE_DIR}/assets/help/settings.json)
 set(help_data "#pragma once\n#include <string_view>\nstruct ComponentHelpFile { std::string_view folder, name, text; };\ninline constexpr ComponentHelpFile kComponentHelp[] = {\n")
 foreach(folder engines sensors)
@@ -404,6 +404,7 @@ add_library(boron_core STATIC
     core/graph.cpp
     core/engine_control.cpp
     core/training_text.cpp
+    core/help.cpp
     core/settings/names.cpp
     core/settings/setting.cpp
     core/settings/scene_settings.cpp
@@ -563,6 +564,7 @@ add_library(boron_tools STATIC
     agent/tools/settings_tools.cpp
     agent/tools/network_tools.cpp
     agent/tools/training_tools.cpp
+    agent/tools/help_tools.cpp
 )
 target_link_libraries(boron_tools PUBLIC boron_core)
 
@@ -892,6 +894,7 @@ if(BUILD_TESTING)
         tests/test_content_browser.cpp
         tests/test_dock.cpp
         tests/test_agent.cpp
+        tests/test_help_tools.cpp
         tests/test_agent_tools.cpp
         tests/fake_server.cpp
         tests/test_internet.cpp

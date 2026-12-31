@@ -26,11 +26,11 @@ TEST_CASE("Every setting is explained, and every explanation belongs to a settin
     for (const auto& [label, value] : values) known.insert(label);
     for (const auto& label : asked) {
         CAPTURE(label);
-        CHECK(studio::FindSettingHelp(label));
+        CHECK(core::FindHelp(core::SettingHelpTexts(), label));
         CHECK(known.contains(label));
     }
     std::set<std::string> titles;
-    for (const auto& s : studio::SettingHelpTexts()) {
+    for (const auto& s : core::SettingHelpTexts()) {
         for (const auto& i : s.items) {
             CAPTURE(i.title);
             CHECK(titles.insert(i.title).second);
@@ -86,7 +86,7 @@ TEST_CASE("The help window opens at the setting, searches and closes with Esc") 
     ui.RunRootFrame(draw);
     CHECK(!page());
     float before = -1;
-    for (const auto& s : studio::SettingHelpTexts()) {  // each one further down than the one before, even the last
+    for (const auto& s : core::SettingHelpTexts()) {  // each one further down than the one before, even the last
         for (const auto& i : s.items) {
             help.Open(i.title);
             for (int f = 0; f < 4; ++f) ui.RunRootFrame(draw);

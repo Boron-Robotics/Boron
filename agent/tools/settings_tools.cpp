@@ -1,5 +1,6 @@
 #include "agent/tools/areas.h"
 #include "agent/tools/things.h"
+#include "core/help.h"
 #include "core/settings/names.h"
 #include "core/settings/setting.h"
 #include "core/text.h"
@@ -22,6 +23,9 @@ ToolResult List(const Workplace& at, const Inputs& in) {
     if (settings.empty()) return Answer(Say("ai_tool.settings.none", {{"name", name}}));
     std::string out = "# " + name;
     for (const auto& s : settings) out += "\n- **" + std::string(Word(s.name)) + "** " + core::ValueText(s) + " (" + core::LimitsText(s) + ")";
+    // Where it says what they mean.
+    const auto* page = core::PageOf(at.project, item.id);
+    if (page || item.id == core::kProjectSettings) out += "\n\n" + Say("ai_tool.settings.explained", {{"name", page ? Word(page->name) : name}});
     return Answer(out);
 }
 

@@ -12,5 +12,6 @@ std::span<const Tool> WorldTools();
 std::span<const Tool> SettingsTools();
 std::span<const Tool> NetworkTools();
 std::span<const Tool> TrainingTools();
+std::span<const Tool> HelpTools();
 
 }  // namespace boron::agent

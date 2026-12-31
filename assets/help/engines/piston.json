@@ -80,5 +80,15 @@
       "field.tilt",
       "field.axis"
     ]
+  },
+  {
+    "section": "help.network",
+    "items": [
+      "field.in_network",
+      {
+        "title": "blueprint.stays_at",
+        "text": "The position it stays at while the brain does not control it."
+      }
+    ]
   }
 ]

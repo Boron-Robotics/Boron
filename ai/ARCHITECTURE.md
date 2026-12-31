@@ -52,8 +52,9 @@ A standalone, cross-platform (**Linux, macOS, Windows**) native C++20 desktop ap
 │   ├── tool_runner.h             # Runs the tools of one request on a copy of the project, then puts it in as one undo step
 │   ├── command.h                 # Tools typed by the user: `/scene.add kind=piston on=Body`
 │   ├── project_access.h          # What the tools need from whoever has the project open
-│   └── tools/                    # One file per area: scene, settings, network, training. things.h: finding by name, locks, mirrored pairs
+│   └── tools/                    # One file per area: scene, world, settings, network, training, help. things.h: finding by name, locks, mirrored pairs
 ├── core/                         # Pure C++20 + libmujoco (ZERO graphics/UI dependencies)
+│   ├── help.h                    # What Boron explains, from assets/help/: for the question marks and for the AI's tool help.read
 │   ├── settings/                 # Every setting with its name, unit and limits, used by the Inspector and by the AI's tools
 │   ├── components/               # What every kind of component does, one description per kind (see "Components" below)
 │   │   ├── sensor_kinds.h, sensors/   # One file per sensor: where it looks, what the network reads, what a new one starts with
@@ -292,7 +293,7 @@ To add a sensor or an engine:
 * **State:** Claude, ChatGPT, Gemini, Grok and DeepSeek can be connected with the API key of the user. Only tried against a pretend provider on this computer until the user has tested real keys (`TESTPAD.md`, section 11). The tools also work without an AI: people can type them, such as `/scene.add kind=piston on=Body`, and `/help` lists them.
 * **Two ways in, one set of tools.** An AI with an API key comes through `agent/connector/`, another app through `mcp/`. Both run the tools of `agent/tools/`, so a new tool works for both at once.
 * **Dependencies go one way:** `studio` → `agent` → `core`, `internet`, `security`, and `studio` → `mcp` → `agent/tools`, `local_link`. `internet/` and `security/` use no other part of Boron, not even each other. Nothing in `agent/` includes interface code, and only `agent/connector/` knows the providers. Tests check it.
-* **Tools** are in five areas: `scene`, `world`, `settings`, `network`, `training`. `world` measures the 3D scene: sides of a part, distances, the ground, what a sensor sees, what floats or is stuck. It takes the place of pictures. Each has a name, a text about it, inputs and a function. The text and the inputs are what an AI gets to read, so keep them short and clear. Errors say what is possible instead, so that an AI can correct itself.
+* **Tools** are in six areas: `scene`, `world`, `settings`, `network`, `training`, `help`. `world` measures the 3D scene: sides of a part, distances, the ground, what a sensor sees, what floats or is stuck. It takes the place of pictures. `help.read` gives the same texts as the question marks (`core/help.h`), so a new sensor or engine is explained to an AI as soon as its file is in `assets/help/`; a test fails when a setting is not. Each has a name, a text about it, inputs and a function. The text and the inputs are what an AI gets to read, so keep them short and clear. Errors say what is possible instead, so that an AI can correct itself.
 * **One request is one undo step.** `ToolRunner` lets all its tools work on a copy, then puts the result into the project at once. If the project changed in between, the tools run again on the new one, so nothing of the user is lost.
 * **Undo in the chat** only works while the change is the newest one (`Editor::Version()`), so it never takes back what the user did afterwards. `Cmd/Ctrl+Z` works as always, and the chat follows.
 * During a training, changes are only suggested. What is locked cannot be changed. Tools cannot start or stop a training, shape the terrain, import models or touch files.

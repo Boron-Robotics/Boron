@@ -44,10 +44,10 @@ std::set<std::string> LabelsOf(const core::ProjectData& p, const std::string& id
 }  // namespace
 
 TEST_CASE("Every kind of sensor and engine is explained, with all of its options") {
-    CHECK(studio::ComponentPages().size() == core::AllEngineSpecs().size() + core::AllSensorSpecs().size());
+    CHECK(core::ComponentPages().size() == core::AllEngineSpecs().size() + core::AllSensorSpecs().size());
     core::ProjectData p = Everything();
     const auto check = [&](const std::string& id, const std::function<void()>& more) {
-        const auto* page = studio::PageOf(p, id);
+        const auto* page = core::PageOf(p, id);
         REQUIRE(page);
         CAPTURE(page->name);
         REQUIRE(page->sections.size() >= 3);
@@ -59,7 +59,7 @@ TEST_CASE("Every kind of sensor and engine is explained, with all of its options
         CHECK(drawn.size() > 8);
         for (const auto& label : drawn) {
             CAPTURE(label);
-            CHECK(studio::FindHelp(page->sections, label));
+            CHECK(core::FindHelp(page->sections, label));
         }
         std::set<std::string> titles;
         for (const auto& s : page->sections) {
@@ -69,7 +69,7 @@ TEST_CASE("Every kind of sensor and engine is explained, with all of its options
                 CHECK(titles.insert(i.title).second);
                 CHECK(!i.text.empty());
                 CHECK(i.higher.empty() == i.lower.empty());
-                if (&s != &page->sections[0]) CHECK(drawn.contains(i.title));
+                if (&s != &page->sections[0] && s.title != "In the NN Blueprint") CHECK(drawn.contains(i.title));
             }
         }
         // It never says a setting is called something else than in the Inspector.
@@ -92,13 +92,13 @@ TEST_CASE("The question marks of a sensor open its page, with its own values") {
     core::ProjectData p = Everything();
     const std::string grid = p.sensors[static_cast<size_t>(core::SensorKind::DepthGrid)].id, thruster = p.engines[0].id;
     p.sensors[static_cast<size_t>(core::SensorKind::DepthGrid)].max_range = 7;
-    const auto* page = studio::PageOf(p, grid);
+    const auto* page = core::PageOf(p, grid);
     REQUIRE(page);
     CHECK(std::string(page->name) == "kind.depth_grid.name");
     CHECK(studio::ComponentValuesOf(p, grid).at("Max Range") == "7 m");
     CHECK(studio::NewComponentValues(*page).at("Max Range") == "10 m");
     CHECK(studio::NewComponentValues(*page).at("Measure Straight Ahead") == "On");
-    CHECK(!studio::PageOf(p, p.parts[0].id));
+    CHECK(!core::PageOf(p, p.parts[0].id));
 
     studio::ComponentHelp help;
     const auto click = [&](const std::string& id, const char* label) {
@@ -123,19 +123,19 @@ TEST_CASE("The question marks of a sensor open its page, with its own values") {
     CHECK(&help.Page() == page);
     click(thruster, "Kind");
     CHECK(help.Shown().empty());
-    CHECK(&help.Page() == studio::PageOf(p, thruster));
+    CHECK(&help.Page() == core::PageOf(p, thruster));
     for (int f = 0; f < 3; ++f) ui.RunRootFrame([&] { help.Render(p, grid); });
     CHECK(help.IsOpen());
     // Without a selection it stays at the last page.
     help.Open(p, "", true);
-    CHECK(&help.Page() == studio::PageOf(p, thruster));
+    CHECK(&help.Page() == core::PageOf(p, thruster));
     // Sensors and engines are apart: each has its own last page, and what is selected only counts for its own.
     help.Open(p, thruster, false);
     CHECK(&help.Page() == page);
     help.Open(p, p.sensors[0].id, false);
-    CHECK(&help.Page() == studio::PageOf(p, p.sensors[0].id));
+    CHECK(&help.Page() == core::PageOf(p, p.sensors[0].id));
     help.Open(p, p.sensors[0].id, true);
-    CHECK(&help.Page() == studio::PageOf(p, thruster));
+    CHECK(&help.Page() == core::PageOf(p, thruster));
     // Before anything was shown, each starts with one of its own.
     studio::ComponentHelp fresh;
     fresh.Open(p, "", false);

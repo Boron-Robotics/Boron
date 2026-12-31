@@ -85,6 +85,7 @@
   },
   {
     "title": "field.group_mask",
+    "also": ["field.sees_terrain", "field.sees_objects", "field.sees_robot"],
     "text": "What it can see. 0 is the terrain, 1 are the objects, 2 is the robot itself. What is switched off is invisible to it, and hides nothing."
   },
   {

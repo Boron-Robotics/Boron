@@ -32,6 +32,7 @@ std::string AiAgent::Doing() const {
     if (area == "settings") return tool->changes ? Word("ai.doing.settings_change") : Word("ai.doing.settings_read");
     if (area == "network") return tool->changes ? Word("ai.doing.network_change") : Word("ai.doing.network_read");
     if (area == "training") return Word("ai.doing.training_read");
+    if (area == "help") return Word("ai.doing.help_read");
     return {};
 }
 

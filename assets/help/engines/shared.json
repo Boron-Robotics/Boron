@@ -66,5 +66,9 @@
   {
     "title": "field.axis",
     "text": "The same direction as stored in the project: ahead, left and up, seen from the object it is on."
+  },
+  {
+    "title": "field.in_network",
+    "text": "Whether the brain gets an output for it, with a checkbox at the outputs in the NN Blueprint. Without it the engine always does the same. A trained brain has to learn again when this changes."
   }
 ]

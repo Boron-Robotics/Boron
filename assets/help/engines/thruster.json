@@ -63,5 +63,15 @@
       "field.tilt",
       "field.axis"
     ]
+  },
+  {
+    "section": "help.network",
+    "items": [
+      "field.in_network",
+      {
+        "title": "blueprint.fixed_power",
+        "text": "The power it always gives while the brain does not control it, in percent of its strongest."
+      }
+    ]
   }
 ]

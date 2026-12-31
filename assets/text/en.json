@@ -154,6 +154,7 @@
       "world_read": "Measuring...",
       "settings_read": "Reading the settings...",
       "settings_change": "Changing settings...",
+      "help_read": "Reading the help...",
       "network_read": "Reading the network...",
       "network_change": "Changing the network...",
       "training_read": "Looking at the training..."
@@ -367,7 +368,8 @@
       "network_disconnect": "Removes the wires between two nodes.",
       "network_check": "Tells what keeps the network from working.",
       "training_read": "Tells how the last training goes or went.",
-      "training_check": "Tells what speaks against starting a training."
+      "training_check": "Tells what speaks against starting a training.",
+      "help_read": "Explains sensors, engines and the settings of the project: what they do, what the network gets from them or sends them, when to use which, and what each option changes. Without inputs it lists all sensors and engines."
     },
     "input": {
       "item": "Its name, or its id when several have the same name.",
@@ -386,6 +388,8 @@
       "x": "Metres ahead in the world.",
       "y": "Metres to the left in the world.",
       "look_along": "Only this direction, seen from the robot.",
+      "help_about": "A kind of sensor or engine such as Depth Grid, the name of one in the scene, or Project.",
+      "help_option": "Only this option or setting, such as Max Range.",
       "within": "Only what is at most this many metres away.",
       "across": "The axis between the two sides. Y is left and right.",
       "setting": "The name of the setting, such as Max Force.",
@@ -483,7 +487,17 @@
       "unknown": "{name} has no setting called {setting}. It has: {settings}.",
       "same": "{setting} of {name} already is {value}.",
       "changed": "Set {setting} from {from} to {to}",
-      "changed_of": "Set {setting} of {name} from {from} to {to}"
+      "changed_of": "Set {setting} of {name} from {from} to {to}",
+      "explained": "`help.read about=\"{name}\"` explains what they do."
+    },
+    "explain": {
+      "sensors": "Sensors",
+      "engines": "Engines",
+      "more": "`help.read` with `about` tells everything about one of them. `Project` explains the settings of the project.",
+      "unknown": "There is no help about {about}. Choose one of: {topics}.",
+      "also": "It is set with {settings}.",
+      "about_what": "Say with `about` what {option} belongs to.",
+      "no_option": "The help about {name} has nothing called {option}. It has: {options}."
     },
     "network": {
       "no_node": "The network has no node called {name}. `network.read` shows them all.",
@@ -1089,6 +1103,7 @@
     "overview": "Overview",
     "options": "Options",
     "place": "Place and Direction",
+    "network": "In the NN Blueprint",
     "does": "What It Does",
     "sends": "What the Brain Sends It",
     "gives": "What the Brain Gets",

@@ -14,10 +14,6 @@ struct ProjectData;
 
 namespace boron::studio {
 
-// From assets/help/settings.json.
-const std::vector<HelpSection>& SettingHelpTexts();
-const HelpItem* FindSettingHelp(std::string_view title);
-
 // Every setting of the project as text, by its label.
 HelpValues SettingValuesOf(const core::ProjectData& p);
 
