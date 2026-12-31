@@ -603,6 +603,7 @@
   .match-row select { width: 100%; }
   .match-row .st { font-size: 11px; padding: 6px 0 0 6px; white-space: nowrap; }
   .banner-err { margin-top: 8px; padding: 7px 10px; background: var(--code-err); border: 1px solid var(--danger); border-radius: 3px; font-family: var(--font-mono); font-size: 11px; color: #FFB6B6; }
+  .close-x { width: 14px; height: 14px; display: block; }
   .help-btn { flex: none; width: 16px; height: 16px; margin-left: 6px; padding: 0; vertical-align: -3px; border: 0; background: none; color: var(--text-disabled); cursor: pointer; }
   .help-btn svg { width: 16px; height: 16px; display: block; }
   .help-btn:hover, .help-btn:focus-visible, .help-btn.on { color: var(--accent-hover); }
@@ -929,7 +930,7 @@
               <div class="panel-body" style="color:var(--text-secondary);font-size:11px;">Docked panel body surface (<code>#1B1F27</code>) with crisp <code>1px</code> borders and recessed <code>#13161B</code> headers.</div>
             </div>
             <div class="panel" style="border-radius:5px;box-shadow:0 14px 32px rgba(0,0,0,0.45);">
-              <div class="panel-hdr" style="height:34px;"><span>Project Package, Export &amp; Reuse</span><button class="btn btn-sm">&times;</button></div>
+              <div class="panel-hdr" style="height:34px;"><span>Project Package, Export &amp; Reuse</span><button class="btn btn-sm" aria-label="Close"><svg class="close-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button></div>
               <div class="panel-body" style="font-size:11px;color:var(--text-secondary);">Modal body container for Export (<code>.brn</code> / <code>.mjz</code>) and Code Editor dialogs.</div>
               <div style="padding:8px 10px;background:var(--bg-void);border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
                 <span class="chip chip-green">Package Valid</span>
@@ -1056,7 +1057,7 @@
           <div class="story-note">A question mark behind a setting opens one window for all settings and scrolls to that row. The window can be moved and stays open while the user changes settings. Section names stick to the top. Values follow the setting. The help of sensors and engines is the same window, with a list of the other sensors, or of the other engines, above the search and a first section about what the chosen one does.</div>
           <div class="story-stage" style="display:block;">
             <div class="help-win open" id="help-demo" style="position:relative;top:0;right:0;height:420px;max-width:100%;box-shadow:none;z-index:0;">
-              <div class="help-hdr"><span>Settings Help</span><button class="btn btn-sm" aria-label="Close">&times;</button></div>
+              <div class="help-hdr"><span>Settings Help</span><button class="btn btn-sm" aria-label="Close"><svg class="close-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button></div>
               <div class="help-find"><input class="input" placeholder="Search settings..." oninput="filterHelp(this.closest('.help-win'), this.value)"></div>
               <div class="help-body"></div>
             </div>

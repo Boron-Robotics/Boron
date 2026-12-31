@@ -1098,7 +1098,9 @@ bool WindowHeader(std::string_view title, float width) {
     DrawTextShadowed(dl, TextVariant::HeadingSm, ImVec2(a.x + 14.0f, std::floor(a.y + (tokens::ModalHeaderHeight - size.y) * 0.5f)),
                      tokens::TextPrimary, title, false);
     ImGui::SetCursorScreenPos(ImVec2(b.x - 38.0f, a.y + 6.0f));
-    const bool close = Button("x##modal_close", ButtonProps{.size = ButtonSize::Sm, .width = 24.0f, .height = 22.0f});
+    const bool close = Button("##modal_close", ButtonProps{.size = ButtonSize::Sm, .width = 24.0f, .height = 22.0f});
+    const ImVec2 from = ImGui::GetItemRectMin(), to = ImGui::GetItemRectMax();
+    DrawIcon(dl, "x", ImVec2((from.x + to.x) * 0.5f, (from.y + to.y) * 0.5f), 14.0f, tokens::TextPrimary);
     ImGui::SetCursorScreenPos(ImVec2(a.x, b.y));
     return close;
 }

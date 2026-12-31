@@ -29,7 +29,7 @@ These apply to every screen, panel and dialog in `studio/`:
     * Write whole sentences with named `{placeholders}`; never join pieces of a sentence in code. A text that depends on a number has `one` and `other`, chosen by the value named `count`.
     * Write the key out in the call. `tests/test_text.cpp` finds every call and checks that its text exists, that all values are given and that no text is left over.
     * Not in it: names saved in projects, file formats, generated code, the files of an exported brain, and what is written to logs.
-13. **`Esc` closes every dialog like its `x`** (`ui::ModalCard` does it). A list that is open in it, or a field being edited, comes first. So `x` must never lose work.
+13. **`Esc` closes every dialog like its close icon** (`ui::ModalCard` does it). A list that is open in it, or a field being edited, comes first. So closing must never lose work.
 14. **Buttons stay in place** when a click changes what they say or what is above them. `ui::ButtonWidth` gives the width of the longest text.
 
 **Older code that does not follow these yet.** Fix it when you work on that screen, and do not copy it:

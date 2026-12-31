@@ -643,6 +643,7 @@
   .match-row select { width: 100%; }
   .match-row .st { font-size: 11px; padding: 6px 0 0 6px; white-space: nowrap; }
   .banner-err { margin-top: 8px; padding: 7px 10px; background: var(--code-err); border: 1px solid var(--danger); border-radius: 3px; font-family: var(--font-mono); font-size: 11px; color: #FFB6B6; }
+  .close-x { width: 14px; height: 14px; display: block; }
   .help-btn { flex: none; width: 16px; height: 16px; margin-left: 6px; padding: 0; vertical-align: -3px; border: 0; background: none; color: var(--text-disabled); cursor: pointer; }
   .help-btn svg { width: 16px; height: 16px; display: block; }
   .help-btn:hover, .help-btn:focus-visible, .help-btn.on { color: var(--accent-hover); }
@@ -1296,7 +1297,7 @@
   <div class="modal-card" style="width:620px;">
     <div class="modal-hdr">
       <span>Node Code Editor &middot; Custom: WaveCorrection</span>
-      <button class="btn btn-sm" onclick="closeModals()">&times;</button>
+      <button class="btn btn-sm" onclick="closeModals()" aria-label="Close"><svg class="close-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button>
     </div>
     <div class="modal-body">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -1325,7 +1326,7 @@
 <!-- MODAL: NEW PROJECT -->
 <div class="backdrop" id="new-modal">
   <div class="modal-card" style="width:540px;">
-    <div class="modal-hdr"><span>Create New 1-Scene Project</span><button class="btn btn-sm" onclick="closeModals()">&times;</button></div>
+    <div class="modal-hdr"><span>Create New 1-Scene Project</span><button class="btn btn-sm" onclick="closeModals()" aria-label="Close"><svg class="close-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button></div>
     <div class="modal-body">
       <div class="card-title"><span>1. Project Identity &amp; Folder</span></div>
       <div style="font-size:11px;color:var(--text-secondary);margin-bottom:3px;">Project Name</div>
@@ -1346,7 +1347,7 @@
 <!-- MODAL: UNSAVED CHANGES FROM AN EARLIER RUN (openRecoveryModal() shows it) -->
 <div class="backdrop" id="recovery-modal">
   <div class="modal-card" style="width:460px;">
-    <div class="modal-hdr"><span>Unsaved Changes Found</span><button class="btn btn-sm" onclick="closeModals()">&times;</button></div>
+    <div class="modal-hdr"><span>Unsaved Changes Found</span><button class="btn btn-sm" onclick="closeModals()" aria-label="Close"><svg class="close-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button></div>
     <div class="modal-body">
       <div style="margin-bottom:6px;">Boron closed before your changes to Forest_RC_Plane were saved. There is a safety copy from 2026-12-24 14:05.</div>
       <div style="font-size:11px;color:var(--text-secondary);">Restoring does not change the saved project until you save.</div>
@@ -1362,7 +1363,7 @@
 <!-- MODAL: ABOUT -->
 <div class="backdrop" id="about-modal">
   <div class="modal-card" style="width:380px;">
-    <div class="modal-hdr"><span>About Boron</span><button class="btn btn-sm" onclick="closeModals()">&times;</button></div>
+    <div class="modal-hdr"><span>About Boron</span><button class="btn btn-sm" onclick="closeModals()" aria-label="Close"><svg class="close-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button></div>
     <div class="modal-body">
       <div style="text-align:center;margin:6px 0 10px;"><svg width="72" height="72" style="color:#fff;" role="img" aria-label="Boron"><use href="#boron-logo"/></svg><div style="margin-top:10px;font-weight:600;">Boron v0.1.0</div></div>
       <div style="color:var(--text-secondary);margin-bottom:10px;">Copyright (C) 2026 Ozan Honamlioglu. Free software under the GNU General Public License, version 3 or later. It comes without any warranty.</div>
@@ -1377,7 +1378,7 @@
 <!-- MODAL: CONNECT AI -->
 <div class="backdrop" id="connect-modal">
   <div class="modal-card" style="width:560px;">
-    <div class="modal-hdr"><span>Connect AI</span><button class="btn btn-sm" onclick="closeModals()">&times;</button></div>
+    <div class="modal-hdr"><span>Connect AI</span><button class="btn btn-sm" onclick="closeModals()" aria-label="Close"><svg class="close-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button></div>
     <div class="modal-body">
       <div style="color:var(--text-secondary);margin-bottom:10px;">Choose who answers in the AI Chat. You need an API key from that company. It is paid by use, and is not part of a subscription such as ChatGPT Plus or Claude Pro.</div>
       <div id="connect-rows"></div>
@@ -1390,7 +1391,7 @@
 <!-- MODAL: CONNECT APPS -->
 <div class="backdrop" id="apps-modal">
   <div class="modal-card" style="width:620px;">
-    <div class="modal-hdr"><span>Connect Apps</span><button class="btn btn-sm" onclick="closeModals()">&times;</button></div>
+    <div class="modal-hdr"><span>Connect Apps</span><button class="btn btn-sm" onclick="closeModals()" aria-label="Close"><svg class="close-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button></div>
     <div class="modal-body">
       <div style="color:var(--text-secondary);margin-bottom:12px;">AI apps such as Antigravity and Claude can see and change the project that is open here. Any app that supports MCP works. They use the subscription you have there, so you need no API key.</div>
       <div class="row"><span class="lbl">Let other apps control Boron</span><input type="checkbox" id="apps-on" aria-label="Let other apps control Boron" onchange="allowApps(this.checked)"></div>
@@ -1411,7 +1412,7 @@
   <div class="modal-card" style="width:600px;">
     <div class="modal-hdr">
       <span>Reward Script &middot; trainer/reward_runner.py</span>
-      <button class="btn btn-sm" onclick="closeModals()">&times;</button>
+      <button class="btn btn-sm" onclick="closeModals()" aria-label="Close"><svg class="close-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button>
     </div>
     <div class="modal-body">
       <pre class="mono" style="background:var(--bg-void);border:1px solid var(--border);border-radius:3px;padding:12px;font-size:11.5px;line-height:1.6;color:var(--text-primary);overflow-x:auto;"><span class="syn-kw">def</span> compute_reward(info: <span class="syn-bi">dict</span>) -&gt; np.ndarray:
@@ -1434,7 +1435,7 @@
   <div class="modal-card" style="width:460px;">
     <div class="modal-hdr">
       <span>Add 3D Model</span>
-      <button class="btn btn-sm" onclick="closeModals()">&times;</button>
+      <button class="btn btn-sm" onclick="closeModals()" aria-label="Close"><svg class="close-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button>
     </div>
     <div class="modal-body">
       <div class="row"><span class="lbl">File</span><span class="val" id="imp-name">VTOL_Scout.glb</span></div>
@@ -1462,7 +1463,7 @@
 
 <!-- MODAL: PACKAGE, EXPORT & REUSE -->
 <div class="help-win" id="kind-win" role="dialog" aria-label="Sensors Help">
-  <div class="help-hdr"><span id="kind-title">Sensors Help</span><button class="btn btn-sm" onclick="closeKindHelp()" aria-label="Close">&times;</button></div>
+  <div class="help-hdr"><span id="kind-title">Sensors Help</span><button class="btn btn-sm" onclick="closeKindHelp()" aria-label="Close"><svg class="close-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button></div>
   <div class="help-find">
     <div class="row" style="margin-bottom:8px;"><span class="lbl">About</span><select id="kind-pick" style="width:60%;" onchange="openKindHelp(this.value)"></select></div>
     <input class="input" placeholder="Search settings..." oninput="filterKindHelp(this.value)">
@@ -1470,14 +1471,14 @@
   <div class="help-body"></div>
 </div>
 <div class="help-win" id="help-win" role="dialog" aria-label="Settings Help">
-  <div class="help-hdr"><span>Settings Help</span><button class="btn btn-sm" onclick="closeHelp()" aria-label="Close">&times;</button></div>
+  <div class="help-hdr"><span>Settings Help</span><button class="btn btn-sm" onclick="closeHelp()" aria-label="Close"><svg class="close-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button></div>
   <div class="help-find"><input class="input" placeholder="Search settings..." oninput="filterHelp(this.closest('.help-win'), this.value)"></div>
   <div class="help-body"></div>
 </div>
 
 <div class="backdrop" id="compile-modal">
   <div class="modal-card" style="width:720px;">
-    <div class="modal-hdr"><span>Compile to PyTorch</span><button class="btn btn-sm" onclick="closeModals()">&times;</button></div>
+    <div class="modal-hdr"><span>Compile to PyTorch</span><button class="btn btn-sm" onclick="closeModals()" aria-label="Close"><svg class="close-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button></div>
     <div class="modal-body">
       <div class="banner-ok" style="margin:0 0 10px;">The network works with PyTorch 2.13.0. It decides, learns, saves and loads.</div>
       <div class="row"><span>Inputs</span><span class="mono">21</span></div>
@@ -1502,7 +1503,7 @@ class Policy(nn.Module):
   <div class="modal-card" style="width:660px;">
     <div class="modal-hdr">
       <span>Project Package, Export &amp; Reuse</span>
-      <button class="btn btn-sm" onclick="closeModals()">&times;</button>
+      <button class="btn btn-sm" onclick="closeModals()" aria-label="Close"><svg class="close-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button>
     </div>
     <div class="modal-body">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
