@@ -1,6 +1,7 @@
 #include "core/training_changes.h"
 
 #include "core/graph.h"
+#include "core/project_layout.h"
 #include "core/scene_json.h"
 #include "core/scene_ops.h"
 #include "core/settings/setting_names.h"
@@ -22,6 +23,7 @@ namespace boron::core {
 namespace {
 
 using nlohmann::json;
+namespace layout = project_layout;
 
 // Nothing in here changes how a robot moves or learns.
 const std::set<std::string_view> kUnnoticed = {
@@ -89,7 +91,7 @@ void Fields(const json& a, const json& b, std::vector<std::string>& out) {
             continue;
         }
         std::string text = LabelOf(key);
-        if (b.value("kind", json()) == "Piston" && (key == "range_min" || key == "range_max")) text = Word(key == "range_min" ? setting::kShortest : setting::kLongest);
+        if (b.value("kind", json()) == SpecOf(EngineKind::Piston).saved && (key == "range_min" || key == "range_max")) text = Word(key == "range_min" ? setting::kShortest : setting::kLongest);
         const std::string from = ValueText(*before), to = ValueText(now);
         if (!key.ends_with("_id") && !from.empty() && !to.empty() && from != to) text = Say("change.from_to", {{"setting", text}, {"from", from}, {"to", to}});
         out.push_back(std::move(text));
@@ -100,9 +102,9 @@ class Differences {
 public:
     Differences(const ProjectData& a, const ProjectData& b) : a_(ProjectToJson(a)), b_(ProjectToJson(b)) {}
 
-    void Settings(ChangeKind kind, const char* section, std::initializer_list<const char*> keys = {}) {
+    void Settings(ChangeKind kind, const char* section, const std::vector<const char*>& keys = {}) {
         json a = a_.at(section), b = b_.at(section);
-        if (keys.size()) {
+        if (!keys.empty()) {
             const auto only = [&](const json& all) {
                 json some = json::object();
                 for (const char* key : keys) some[key] = all.at(key);
@@ -196,6 +198,12 @@ size_t ValuesOf(const Signal& s) {
 
 }  // namespace
 
+std::vector<std::string_view> NamedValues() {
+    std::vector<std::string_view> out(kUnnoticed.begin(), kUnnoticed.end());
+    for (const auto& [name, label] : kLabels) out.push_back(name);
+    return out;
+}
+
 std::string ListText(std::span<const std::string> items, size_t most) {
     // "and 1 more" would take the place of the one it hides.
     const size_t shown = items.size() <= most + 1 ? items.size() : most;
@@ -211,19 +219,19 @@ std::vector<ProjectChange> ChangesSince(const ProjectData& all_trained, const Pr
     Differences d(AsRead(trained), AsRead(now));
     d.hidden_before = [&](const std::string& id) { return IsHidden(all_trained, id); };
     d.hidden_now = [&](const std::string& id) { return IsHidden(all_now, id); };
-    for (const char* list : {"parts", "engines", "sensors", "containers"}) d.Entities(ChangeKind::Robot, "robot_rig", list);
+    for (const char* list : {layout::kParts, layout::kEngines, layout::kSensors, layout::kContainers}) d.Entities(ChangeKind::Robot, layout::kRobot, list);
     // Where it stands does not matter, episodes start at the spawn point.
     if (trained.robot_pose.rot_deg != now.robot_pose.rot_deg) d.out.push_back({ChangeKind::Robot, Say("change.robot_rotation")});
     if (trained.robot_fixed != now.robot_fixed) d.out.push_back({ChangeKind::Robot, Say(now.robot_fixed ? "change.robot_fixed" : "change.robot_free")});
-    d.Settings(ChangeKind::Rewards, "rewards");
+    d.Settings(ChangeKind::Rewards, layout::kRewards);
     TouchChanges(trained, now, d.out);
-    for (const char* list : {"triggers", "obstacles", "containers"}) d.Entities(ChangeKind::Scene, "environment", list);
+    for (const char* list : {layout::kTriggers, layout::kObstacles, layout::kContainers}) d.Entities(ChangeKind::Scene, layout::kEnvironment, list);
     if (trained.terrain_width != now.terrain_width || trained.terrain_height != now.terrain_height ||
         trained.terrain_cell_size != now.terrain_cell_size || trained.terrain_heights != now.terrain_heights) d.out.push_back({ChangeKind::Scene, Say("entity.terrain")});
-    d.Settings(ChangeKind::Scene, "environment", {"gravity", "base_wind", "wind_gust_amplitude", "wind_change", "calm_near_ground", "ambient_temp_celsius", "sunlight"});
-    d.Settings(ChangeKind::Scene, "simulation_settings", {"physics_hz", "brain_hz", "max_episode_sec"});
-    d.Settings(ChangeKind::Learning, "simulation_settings", {"parallel_instances"});
-    d.Settings(ChangeKind::Learning, "trainer");
+    d.Settings(ChangeKind::Scene, layout::kEnvironment, layout::NamesIn(layout::kWeatherFields));
+    d.Settings(ChangeKind::Scene, layout::kSimulation, layout::NamesIn(layout::kTimeFields));
+    d.Settings(ChangeKind::Learning, layout::kSimulation, layout::NamesIn(layout::kSpeedFields));
+    d.Settings(ChangeKind::Learning, layout::kTrainer);
     return std::move(d.out);
 }
 

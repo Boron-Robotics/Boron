@@ -19,6 +19,53 @@ namespace boron::studio {
 
 namespace {
 
+// The names in the file. Older files have them too, so they never change.
+namespace key {
+// The file
+constexpr const char* kDefaultProjectsDir = "default_projects_dir";
+constexpr const char* kCustomPythonPath = "custom_python_path";
+constexpr const char* kPythonPaths = "python_paths";
+constexpr const char* kContentBrowserHeight = "content_browser_height";
+constexpr const char* kHierarchyWidth = "hierarchy_width";
+constexpr const char* kSidePanelWidth = "side_panel_width";
+constexpr const char* kToolbox = "toolbox";
+constexpr const char* kPanels = "panels";
+constexpr const char* kTrainViews = "train_views";
+constexpr const char* kAutosaveSeconds = "autosave_seconds";
+constexpr const char* kOtherApps = "other_apps";
+constexpr const char* kAi = "ai";
+constexpr const char* kRecentProjects = "recent_projects";
+// kToolbox and kPanels
+constexpr const char* kOpen = "open";
+constexpr const char* kSnap = "snap";
+constexpr const char* kSteps = "steps";
+constexpr const char* kPlace = "place";
+// One of kRecentProjects
+constexpr const char* kName = "name";
+constexpr const char* kProjectDir = "project_dir";
+constexpr const char* kBotSummary = "bot_summary";
+constexpr const char* kTemplateId = "template_id";
+constexpr const char* kRlAlgo = "rl_algo";
+constexpr const char* kParallelForks = "parallel_forks";
+constexpr const char* kIsImported = "is_imported";
+constexpr const char* kLastOpenedUnix = "last_opened_unix";
+constexpr const char* kView = "view";
+// Its kView
+constexpr const char* kCamera = "camera";
+constexpr const char* kSelected = "selected";
+constexpr const char* kCollapsed = "collapsed";
+constexpr const char* kLocked = "locked";
+constexpr const char* kBlueprint = "blueprint";
+constexpr const char* kIcons = "icons";
+constexpr const char* kSettings = "settings";
+// kAi
+constexpr const char* kProvider = "provider";
+constexpr const char* kConnected = "connected";
+constexpr const char* kModel = "model";
+constexpr const char* kModelName = "model_name";
+constexpr const char* kKeyEnd = "key_end";
+}  // namespace key
+
 int64_t CurrentUnixSeconds() {
     using namespace std::chrono;
     return duration_cast<seconds>(system_clock::now().time_since_epoch()).count();
@@ -52,14 +99,14 @@ std::string RecentProjectEntry::RelativeTimeLabel() const {
 namespace {
 
 nlohmann::json ViewToJson(const ProjectView& v) {
-    return {{"camera", {v.camera_target[0], v.camera_target[1], v.camera_target[2], v.camera_yaw, v.camera_pitch, v.camera_distance}},
-            {"selected", v.selected}, {"collapsed", v.collapsed}, {"locked", v.locked}, {"blueprint", v.blueprint}, {"icons", v.icons}, {"settings", v.settings}};
+    return {{key::kCamera, {v.camera_target[0], v.camera_target[1], v.camera_target[2], v.camera_yaw, v.camera_pitch, v.camera_distance}},
+            {key::kSelected, v.selected}, {key::kCollapsed, v.collapsed}, {key::kLocked, v.locked}, {key::kBlueprint, v.blueprint}, {key::kIcons, v.icons}, {key::kSettings, v.settings}};
 }
 
 // Nothing when it is damaged. The project then opens as if for the first time.
 std::optional<ProjectView> ViewFromJson(const nlohmann::json& j) {
     try {
-        const auto camera = j.at("camera").get<std::array<float, 6>>();
+        const auto camera = j.at(key::kCamera).get<std::array<float, 6>>();
         for (const float f : camera) if (!std::isfinite(f)) return std::nullopt;
         if (camera[5] <= 0) return std::nullopt;
         ProjectView v;
@@ -67,12 +114,12 @@ std::optional<ProjectView> ViewFromJson(const nlohmann::json& j) {
         v.camera_yaw = camera[3];
         v.camera_pitch = std::clamp(camera[4], -1.5f, 1.5f);
         v.camera_distance = std::clamp(camera[5], 0.2f, 800.0f);
-        v.selected = j.at("selected").get<std::string>();
-        v.collapsed = j.at("collapsed").get<std::vector<std::string>>();
-        v.locked = j.value("locked", std::vector<std::string>());  // not in older files
-        v.blueprint = j.at("blueprint").get<bool>();
-        v.icons = j.value("icons", true);  // likewise
-        v.settings = j.at("settings").get<bool>();
+        v.selected = j.at(key::kSelected).get<std::string>();
+        v.collapsed = j.at(key::kCollapsed).get<std::vector<std::string>>();
+        v.locked = j.value(key::kLocked, std::vector<std::string>());  // not in older files
+        v.blueprint = j.at(key::kBlueprint).get<bool>();
+        v.icons = j.value(key::kIcons, true);  // likewise
+        v.settings = j.at(key::kSettings).get<bool>();
         return v;
     } catch (const nlohmann::json::exception&) {
         return std::nullopt;
@@ -83,15 +130,15 @@ std::optional<ProjectView> ViewFromJson(const nlohmann::json& j) {
 std::optional<RecentProjectEntry> RecentFromJson(const nlohmann::json& j) {
     try {
         RecentProjectEntry entry;
-        entry.name = j.value("name", "Untitled Bot");
-        entry.project_dir = j.value("project_dir", "");
-        entry.bot_summary = j.value("bot_summary", "1 Scene • Motor-Agnostic Rig");
-        entry.made_from = core::ProjectOrigin::FromSaved(j.value("template_id", entry.made_from.Saved()));
-        entry.algorithm = core::KindNamed<core::Algorithm>(j.value("rl_algo", "")).value_or(entry.algorithm);
-        entry.parallel_forks = j.value("parallel_forks", 8u);
-        entry.is_imported = j.value("is_imported", false);
-        entry.last_opened_unix = j.value("last_opened_unix", int64_t{0});
-        if (const auto view = j.find("view"); view != j.end()) entry.view = ViewFromJson(*view);
+        entry.name = j.value(key::kName, "Untitled Bot");
+        entry.project_dir = j.value(key::kProjectDir, "");
+        entry.bot_summary = j.value(key::kBotSummary, "1 Scene • Motor-Agnostic Rig");
+        entry.made_from = core::ProjectOrigin::FromSaved(j.value(key::kTemplateId, entry.made_from.Saved()));
+        entry.algorithm = core::KindNamed<core::Algorithm>(j.value(key::kRlAlgo, "")).value_or(entry.algorithm);
+        entry.parallel_forks = j.value(key::kParallelForks, 8u);
+        entry.is_imported = j.value(key::kIsImported, false);
+        entry.last_opened_unix = j.value(key::kLastOpenedUnix, int64_t{0});
+        if (const auto view = j.find(key::kView); view != j.end()) entry.view = ViewFromJson(*view);
         if (entry.project_dir.empty()) return std::nullopt;
         return entry;
     } catch (const nlohmann::json::exception&) {
@@ -103,17 +150,17 @@ nlohmann::json AccountsToJson(const agent::Accounts& a) {
     nlohmann::json connected = nlohmann::json::object();
     for (const auto& [id, account] : a.connected) {
         if (account.until_closed) continue;  // its key is gone the next time
-        connected[id] = {{"model", account.model}, {"model_name", account.model_name}, {"key_end", account.key_end}};
+        connected[id] = {{key::kModel, account.model}, {key::kModelName, account.model_name}, {key::kKeyEnd, account.key_end}};
     }
-    return {{"provider", a.provider}, {"connected", std::move(connected)}};
+    return {{key::kProvider, a.provider}, {key::kConnected, std::move(connected)}};
 }
 
 agent::Accounts AccountsFromJson(const nlohmann::json& j) {
     agent::Accounts out;
     try {
-        out.provider = j.at("provider").get<std::string>();
-        for (const auto& [id, account] : j.at("connected").items()) {
-            out.connected[id] = {.model = account.at("model").get<std::string>(), .model_name = account.at("model_name").get<std::string>(), .key_end = account.at("key_end").get<std::string>()};
+        out.provider = j.at(key::kProvider).get<std::string>();
+        for (const auto& [id, account] : j.at(key::kConnected).items()) {
+            out.connected[id] = {.model = account.at(key::kModel).get<std::string>(), .model_name = account.at(key::kModelName).get<std::string>(), .key_end = account.at(key::kKeyEnd).get<std::string>()};
         }
     } catch (const nlohmann::json::exception&) {
         return {};  // damaged: the user connects again
@@ -214,35 +261,35 @@ bool AppConfigManager::Load() {
         return false;
     }
 
-    if (j.contains("default_projects_dir") && j["default_projects_dir"].is_string()) {
-        const std::string dir = j["default_projects_dir"].get<std::string>();
+    if (j.contains(key::kDefaultProjectsDir) && j[key::kDefaultProjectsDir].is_string()) {
+        const std::string dir = j[key::kDefaultProjectsDir].get<std::string>();
         if (!dir.empty()) {
             default_projects_dir_ = dir;
         }
     }
 
-    if (j.contains("custom_python_path") && j["custom_python_path"].is_string()) {
-        python_.chosen = j["custom_python_path"].get<std::string>();
+    if (j.contains(key::kCustomPythonPath) && j[key::kCustomPythonPath].is_string()) {
+        python_.chosen = j[key::kCustomPythonPath].get<std::string>();
     }
     python_.added.clear();
-    if (const auto it = j.find("python_paths"); it != j.end() && it->is_array()) {
+    if (const auto it = j.find(key::kPythonPaths); it != j.end() && it->is_array()) {
         for (const auto& path : *it) if (path.is_string()) python_.added.push_back(path.get<std::string>());
     }
 
-    if (j.contains("content_browser_height") && j["content_browser_height"].is_number()) {
-        content_browser_height_ = std::clamp(j["content_browser_height"].get<float>(), 50.0f, 4000.0f);
+    if (j.contains(key::kContentBrowserHeight) && j[key::kContentBrowserHeight].is_number()) {
+        content_browser_height_ = std::clamp(j[key::kContentBrowserHeight].get<float>(), 50.0f, 4000.0f);
     }
 
-    if (const auto it = j.find("hierarchy_width"); it != j.end() && it->is_number()) hierarchy_width_ = std::clamp(it->get<float>(), 50.0f, 4000.0f);
+    if (const auto it = j.find(key::kHierarchyWidth); it != j.end() && it->is_number()) hierarchy_width_ = std::clamp(it->get<float>(), 50.0f, 4000.0f);
 
-    if (const auto it = j.find("side_panel_width"); it != j.end() && it->is_number()) side_panel_width_ = std::clamp(it->get<float>(), 50.0f, 4000.0f);
+    if (const auto it = j.find(key::kSidePanelWidth); it != j.end() && it->is_number()) side_panel_width_ = std::clamp(it->get<float>(), 50.0f, 4000.0f);
 
     toolbox_ = {};
-    if (const auto it = j.find("toolbox"); it != j.end() && it->is_object()) {
+    if (const auto it = j.find(key::kToolbox); it != j.end() && it->is_object()) {
         const auto flag = [&](const char* name, bool otherwise) { return it->contains(name) && it->at(name).is_boolean() ? it->at(name).get<bool>() : otherwise; };
-        toolbox_.open = flag("open", true);
-        toolbox_.snap.on = flag("snap", false);
-        if (const auto steps = it->find("steps"); steps != it->end() && steps->is_array()) {
+        toolbox_.open = flag(key::kOpen, true);
+        toolbox_.snap.on = flag(key::kSnap, false);
+        if (const auto steps = it->find(key::kSteps); steps != it->end() && steps->is_array()) {
             for (size_t i = 0; i < std::min(steps->size(), toolbox_.snap.chosen.size()); ++i) {
                 if (steps->at(i).is_number_integer()) toolbox_.snap.chosen[i] = std::clamp(steps->at(i).get<int>(), 0, 2);
             }
@@ -250,33 +297,33 @@ bool AppConfigManager::Load() {
     }
 
     panels_.clear();
-    if (const auto it = j.find("panels"); it != j.end() && it->is_object()) {
+    if (const auto it = j.find(key::kPanels); it != j.end() && it->is_object()) {
         for (const auto& [id, panel] : it->items()) {
-            if (!panel.is_object() || !panel.contains("place") || !panel["place"].is_number_unsigned() || !panel.contains("open") || !panel["open"].is_boolean()) continue;
-            const unsigned place = panel["place"].get<unsigned>();
-            if (place <= static_cast<unsigned>(DockPlace::Full)) panels_[id] = {static_cast<DockPlace>(place), panel["open"].get<bool>()};
+            if (!panel.is_object() || !panel.contains(key::kPlace) || !panel[key::kPlace].is_number_unsigned() || !panel.contains(key::kOpen) || !panel[key::kOpen].is_boolean()) continue;
+            const unsigned place = panel[key::kPlace].get<unsigned>();
+            if (place <= static_cast<unsigned>(DockPlace::Full)) panels_[id] = {static_cast<DockPlace>(place), panel[key::kOpen].get<bool>()};
         }
     }
 
-    if (const auto it = j.find("autosave_seconds"); it != j.end() && it->is_number_integer()) {
+    if (const auto it = j.find(key::kAutosaveSeconds); it != j.end() && it->is_number_integer()) {
         const int seconds = it->get<int>();
         if (std::find(kAutosaveChoices.begin(), kAutosaveChoices.end(), seconds) != kAutosaveChoices.end()) autosave_seconds_ = seconds;
     }
 
-    if (j.contains("train_views") && j["train_views"].is_number_integer()) {
-        const int count = j["train_views"].get<int>();
+    if (j.contains(key::kTrainViews) && j[key::kTrainViews].is_number_integer()) {
+        const int count = j[key::kTrainViews].get<int>();
         if (count == 1 || count == 2 || count == 4 || count == 8) train_views_ = count;
     }
 
-    const auto apps = j.find("other_apps");
+    const auto apps = j.find(key::kOtherApps);
     apps_wanted_ = apps != j.end() && apps->is_boolean() && apps->get<bool>();
     apps_.Open(apps_wanted_);
 
-    if (const auto it = j.find("ai"); it != j.end()) ai_->Remember(AccountsFromJson(*it));
+    if (const auto it = j.find(key::kAi); it != j.end()) ai_->Remember(AccountsFromJson(*it));
 
     recent_projects_.clear();
-    if (j.contains("recent_projects") && j["recent_projects"].is_array()) {
-        for (const auto& item : j["recent_projects"]) {
+    if (j.contains(key::kRecentProjects) && j[key::kRecentProjects].is_array()) {
+        for (const auto& item : j[key::kRecentProjects]) {
             if (auto entry = RecentFromJson(item)) recent_projects_.push_back(std::move(*entry));
         }
     }
@@ -291,35 +338,35 @@ bool AppConfigManager::Save() const {
 
     nlohmann::json j;
     j["version"] = 1;
-    j["default_projects_dir"] = default_projects_dir_;
-    j["custom_python_path"] = python_.chosen;
-    j["python_paths"] = python_.added;
-    j["content_browser_height"] = content_browser_height_;
-    j["hierarchy_width"] = hierarchy_width_;
-    j["side_panel_width"] = side_panel_width_;
-    j["toolbox"] = {{"open", toolbox_.open}, {"snap", toolbox_.snap.on}, {"steps", toolbox_.snap.chosen}};
-    j["panels"] = nlohmann::json::object();
-    for (const auto& [id, panel] : panels_) j["panels"][id] = {{"place", static_cast<unsigned>(panel.place)}, {"open", panel.open}};
-    j["train_views"] = train_views_;
-    j["autosave_seconds"] = autosave_seconds_;
-    j["other_apps"] = apps_wanted_;
-    j["ai"] = AccountsToJson(ai_->Known());
+    j[key::kDefaultProjectsDir] = default_projects_dir_;
+    j[key::kCustomPythonPath] = python_.chosen;
+    j[key::kPythonPaths] = python_.added;
+    j[key::kContentBrowserHeight] = content_browser_height_;
+    j[key::kHierarchyWidth] = hierarchy_width_;
+    j[key::kSidePanelWidth] = side_panel_width_;
+    j[key::kToolbox] = {{key::kOpen, toolbox_.open}, {key::kSnap, toolbox_.snap.on}, {key::kSteps, toolbox_.snap.chosen}};
+    j[key::kPanels] = nlohmann::json::object();
+    for (const auto& [id, panel] : panels_) j[key::kPanels][id] = {{key::kPlace, static_cast<unsigned>(panel.place)}, {key::kOpen, panel.open}};
+    j[key::kTrainViews] = train_views_;
+    j[key::kAutosaveSeconds] = autosave_seconds_;
+    j[key::kOtherApps] = apps_wanted_;
+    j[key::kAi] = AccountsToJson(ai_->Known());
 
     nlohmann::json arr = nlohmann::json::array();
     for (const auto& item : recent_projects_) {
         arr.push_back({
-            {"name", item.name},
-            {"project_dir", item.project_dir},
-            {"bot_summary", item.bot_summary},
-            {"template_id", item.made_from.Saved()},
-            {"rl_algo", core::NameOf(item.algorithm)},
-            {"parallel_forks", item.parallel_forks},
-            {"is_imported", item.is_imported},
-            {"last_opened_unix", item.last_opened_unix},
+            {key::kName, item.name},
+            {key::kProjectDir, item.project_dir},
+            {key::kBotSummary, item.bot_summary},
+            {key::kTemplateId, item.made_from.Saved()},
+            {key::kRlAlgo, core::NameOf(item.algorithm)},
+            {key::kParallelForks, item.parallel_forks},
+            {key::kIsImported, item.is_imported},
+            {key::kLastOpenedUnix, item.last_opened_unix},
         });
-        if (item.view) arr.back()["view"] = ViewToJson(*item.view);
+        if (item.view) arr.back()[key::kView] = ViewToJson(*item.view);
     }
-    j["recent_projects"] = std::move(arr);
+    j[key::kRecentProjects] = std::move(arr);
 
     std::ofstream out(config_file_path_, std::ios::trunc);
     if (!out.is_open()) {

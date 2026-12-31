@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 // What the user changed since a training started, to decide whether its brain can go on and to tell them.
@@ -28,5 +29,8 @@ std::string NetworkMisfit(const ProjectData& trained, const ProjectData& now);
 
 // "a, b, c and 4 more"
 std::string ListText(std::span<const std::string> items, size_t most);
+
+// The values in project.json that the list of changes knows by name. For a test: each has to be there.
+std::vector<std::string_view> NamedValues();
 
 }  // namespace boron::core

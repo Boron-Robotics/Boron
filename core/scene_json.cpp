@@ -6,6 +6,7 @@
 #include "core/components/trigger_kinds.h"
 #include "core/file_names.h"
 #include "core/graph.h"
+#include "core/project_layout.h"
 #include "core/scene_ops.h"
 
 #include <nlohmann/json.hpp>
@@ -15,6 +16,7 @@
 namespace boron::core {
 
 using nlohmann::json;
+namespace layout = project_layout;
 
 // The kinds of components have their saved names in their own descriptions. An unknown name becomes the first kind.
 #define BORON_SAVED_KIND(Kind, all, field)                                                      \
@@ -92,52 +94,28 @@ json ProjectToJson(const ProjectData& p) {
     std::vector<Container> env_containers, robot_containers;
     for (const auto& c : p.containers) (InRobot(p, c.id) ? robot_containers : env_containers).push_back(c);
     json j;
-    j["schema_version"] = kProjectSchemaVersion;
-    j["metadata"] = {
-        {"name", p.name},
-        {"template_id", p.made_from},
-        {"pending_glb_import", p.pending_glb_import},
-    };
-    j["simulation_settings"] = {
-        {"parallel_instances", p.sim.parallel_instances},
-        {"ui_friendly_priority", p.sim.ui_friendly_priority},
-        {"physics_hz", p.sim.physics_hz},
-        {"brain_hz", p.sim.brain_hz},
-        {"max_episode_sec", p.sim.max_episode_sec},
-    };
-    // Environment and robot_rig stay separate so either can be imported into another project.
-    j["environment"] = {
-        {"terrain", {
-            {"file", file_names::kTerrain},
-            {"width", p.terrain_width},
-            {"height", p.terrain_height},
-            {"cell_size", p.terrain_cell_size},
-            {"landscape", p.landscape},
-        }},
-        {"gravity", p.sim.gravity},
-        {"base_wind", p.sim.base_wind},
-        {"wind_gust_amplitude", p.sim.wind_gust_amplitude},
-        {"wind_change", p.sim.wind_change},
-        {"calm_near_ground", p.sim.calm_near_ground},
-        {"ambient_temp_celsius", p.sim.ambient_temp_celsius},
-        {"sunlight", p.sim.sunlight},
-        {"containers", env_containers},
-        {"triggers", p.triggers},
-        {"obstacles", p.obstacles},
-    };
-    j["robot_rig"] = {
-        {"exists", p.has_robot},
-        {"name", p.robot_name},
-        {"fixed", p.robot_fixed},
-        {"transform", p.robot_pose},
-        {"containers", robot_containers},
-        {"parts", p.parts},
-        {"engines", p.engines},
-        {"sensors", p.sensors},
-    };
-    j["blueprint"] = p.blueprint;
-    j["rewards"] = p.rewards;
-    j["trainer"] = p.trainer;
+    const auto save = [&p](json& section, const auto& fields) { fields(p, [&](const char* name, const auto& value) { section[name] = value; }); };
+    j[layout::kVersion] = kProjectSchemaVersion;
+    save(j[layout::kMetadata], layout::kMetadataFields);
+    save(j[layout::kSimulation], layout::kTimeFields);
+    save(j[layout::kSimulation], layout::kSpeedFields);
+    // Environment and robot stay separate so either can be imported into another project.
+    json& env = j[layout::kEnvironment];
+    env[layout::kTerrain]["file"] = file_names::kTerrain;
+    save(env[layout::kTerrain], layout::kTerrainFields);
+    save(env, layout::kWeatherFields);
+    env[layout::kContainers] = env_containers;
+    env[layout::kTriggers] = p.triggers;
+    env[layout::kObstacles] = p.obstacles;
+    json& robot = j[layout::kRobot];
+    save(robot, layout::kRobotFields);
+    robot[layout::kContainers] = robot_containers;
+    robot[layout::kParts] = p.parts;
+    robot[layout::kEngines] = p.engines;
+    robot[layout::kSensors] = p.sensors;
+    j[layout::kBlueprint] = p.blueprint;
+    j[layout::kRewards] = p.rewards;
+    j[layout::kTrainer] = p.trainer;
     return j;
 }
 
@@ -158,8 +136,8 @@ void Read(const json& obj, const char* key, T& out) {
 
 // v1 stored summaries only: trigger radius, reward keys with a tier prefix, mounts without a part.
 void MigrateV1(const json& doc, ProjectData& p) {
-    const json& env = Section(doc, "environment");
-    if (const auto it = env.find("triggers"); it != env.end()) {
+    const json& env = Section(doc, layout::kEnvironment);
+    if (const auto it = env.find(layout::kTriggers); it != env.end()) {
         for (size_t i = 0; i < p.triggers.size(); ++i) {
             if (const auto r = (*it)[i].find("radius"); r != (*it)[i].end()) {
                 p.triggers[i].half_extents.fill(r->get<float>());
@@ -169,7 +147,7 @@ void MigrateV1(const json& doc, ProjectData& p) {
             }
         }
     }
-    const json& r = Section(doc, "rewards");
+    const json& r = Section(doc, layout::kRewards);
     Read(r, "tier1_goal_progress_weight", p.rewards.progress);
     Read(r, "tier1_goal_reached_bonus", p.rewards.goal_bonus);
     Read(r, "tier1_alive_weight", p.rewards.alive);
@@ -183,76 +161,58 @@ void MigrateV1(const json& doc, ProjectData& p) {
 
 bool ProjectFromJson(const json& doc, ProjectData& out_project, std::string& out_error) {
     if (!doc.is_object()) {
-        out_error = "Invalid project.json: expected an object";
+        out_error = std::string("Invalid ") + file_names::kProject + ": expected an object";
         return false;
     }
     try {
-        const int version = doc.value("schema_version", 1);
+        const int version = doc.value(layout::kVersion, 1);
         if (version > kProjectSchemaVersion) {
-            out_error = "project.json uses schema v" + std::to_string(version) +
+            out_error = std::string(file_names::kProject) + " uses schema v" + std::to_string(version) +
                         "; this build supports up to v" + std::to_string(kProjectSchemaVersion);
             return false;
         }
 
         ProjectData p;
-        const json& meta = Section(doc, "metadata");
-        Read(meta, "name", p.name);
-        Read(meta, "template_id", p.made_from);
-        Read(meta, "pending_glb_import", p.pending_glb_import);
+        const auto load = [&p](const json& section, const auto& fields) { fields(p, [&](const char* name, auto& value) { Read(section, name, value); }); };
+        load(Section(doc, layout::kMetadata), layout::kMetadataFields);
 
-        const json& s = Section(doc, "simulation_settings");
-        Read(s, "parallel_instances", p.sim.parallel_instances);
-        Read(s, "ui_friendly_priority", p.sim.ui_friendly_priority);
-        Read(s, "physics_hz", p.sim.physics_hz);
-        Read(s, "brain_hz", p.sim.brain_hz);
-        Read(s, "max_episode_sec", p.sim.max_episode_sec);
+        const json& sim = Section(doc, layout::kSimulation);
+        load(sim, layout::kTimeFields);
+        load(sim, layout::kSpeedFields);
         p.sim.parallel_instances = std::clamp(p.sim.parallel_instances, 1u, 256u);
         p.sim.physics_hz = std::clamp(p.sim.physics_hz, 10u, 10000u);
         p.sim.brain_hz = std::clamp(p.sim.brain_hz, 1u, p.sim.physics_hz);
         p.sim.max_episode_sec = std::max(1.0f, p.sim.max_episode_sec);
 
-        const json& env = Section(doc, "environment");
-        const json& t = Section(env, "terrain");
-        Read(t, "width", p.terrain_width);
-        Read(t, "height", p.terrain_height);
-        Read(t, "cell_size", p.terrain_cell_size);
-        Read(t, "landscape", p.landscape);
+        const json& env = Section(doc, layout::kEnvironment);
+        load(Section(env, layout::kTerrain), layout::kTerrainFields);
         p.terrain_width = std::clamp(p.terrain_width, 2u, 4096u);
         p.terrain_height = std::clamp(p.terrain_height, 2u, 4096u);
         p.terrain_cell_size = std::max(0.05f, p.terrain_cell_size);
-        Read(env, "gravity", p.sim.gravity);
-        Read(env, "base_wind", p.sim.base_wind);
-        Read(env, "wind_gust_amplitude", p.sim.wind_gust_amplitude);
-        Read(env, "wind_change", p.sim.wind_change);
-        Read(env, "calm_near_ground", p.sim.calm_near_ground);
-        Read(env, "ambient_temp_celsius", p.sim.ambient_temp_celsius);
-        Read(env, "sunlight", p.sim.sunlight);
-        Read(env, "containers", p.containers);
-        Read(env, "triggers", p.triggers);
-        Read(env, "obstacles", p.obstacles);
+        load(env, layout::kWeatherFields);
+        Read(env, layout::kContainers, p.containers);
+        Read(env, layout::kTriggers, p.triggers);
+        Read(env, layout::kObstacles, p.obstacles);
 
-        const json& rig = Section(doc, "robot_rig");
-        Read(rig, "exists", p.has_robot);
-        Read(rig, "name", p.robot_name);
-        Read(rig, "fixed", p.robot_fixed);
-        Read(rig, "transform", p.robot_pose);
+        const json& rig = Section(doc, layout::kRobot);
+        load(rig, layout::kRobotFields);
         std::vector<Container> robot_containers;
-        Read(rig, "containers", robot_containers);
+        Read(rig, layout::kContainers, robot_containers);
         p.containers.insert(p.containers.end(), robot_containers.begin(), robot_containers.end());
-        Read(rig, "parts", p.parts);
-        Read(rig, "engines", p.engines);
-        Read(rig, "sensors", p.sensors);
+        Read(rig, layout::kParts, p.parts);
+        Read(rig, layout::kEngines, p.engines);
+        Read(rig, layout::kSensors, p.sensors);
 
         if (version >= 2) {
-            Read(doc, "blueprint", p.blueprint);
-            Read(doc, "rewards", p.rewards);
-            Read(doc, "trainer", p.trainer);
+            Read(doc, layout::kBlueprint, p.blueprint);
+            Read(doc, layout::kRewards, p.rewards);
+            Read(doc, layout::kTrainer, p.trainer);
         } else {
             MigrateV1(doc, p);
         }
         if (version < 6) {
             // One switch for the whole robot used to decide.
-            const json& r = Section(doc, "rewards");
+            const json& r = Section(doc, layout::kRewards);
             bool ground = true, objects = true;
             Read(r, "crash_on_terrain", ground);
             Read(r, "crash_on_objects", objects);
@@ -262,7 +222,7 @@ bool ProjectFromJson(const json& doc, ProjectData& out_project, std::string& out
             }
         }
         RepairHierarchy(p);
-        if (const auto saved = env.find("triggers"); saved != env.end()) {
+        if (const auto saved = env.find(layout::kTriggers); saved != env.end()) {
             // They could not turn once, not even with their container, and stay as they were.
             for (size_t i = 0; i < p.triggers.size(); ++i) {
                 auto& zone = p.triggers[i];
@@ -283,7 +243,7 @@ bool ProjectFromJson(const json& doc, ProjectData& out_project, std::string& out
         out_project = std::move(p);
         return true;
     } catch (const json::exception& ex) {
-        out_error = std::string("Invalid project.json: ") + ex.what();
+        out_error = std::string("Invalid ") + file_names::kProject + ": " + ex.what();
         return false;
     }
 }

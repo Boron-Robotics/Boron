@@ -1,8 +1,10 @@
 #include "core/file_names.h"
 #include "core/scene_data.h"
 #include "core/scene_json.h"
+#include "core/scene_ops.h"
 #include "core/signals.h"
 #include "core/text.h"
+#include "core/training_changes.h"
 #include "studio/app_config.h"
 #include "tests/config_folder.h"
 
@@ -128,4 +130,24 @@ TEST_CASE("The scripts in trainer/ and Boron call their files the same") {
     check("brain.py", {names::kBrainInput, names::kNetworkCode});
     check("export_brain.py", {names::kExportInput, names::kNetworkCode});
     check("run_brain.py", {names::kManifest, names::kNetworkCode});
+}
+
+TEST_CASE("The list of changes only names values that a project has") {
+    ProjectData p;
+    p.containers.emplace_back();
+    p.triggers.emplace_back();
+    p.obstacles.emplace_back();
+    p.parts.emplace_back();
+    p.engines.emplace_back();
+    p.sensors.emplace_back();
+    const json all = ProjectToJson(p).flatten();
+    std::set<std::string, std::less<>> names;
+    for (const auto& [path, value] : all.items()) {
+        for (size_t at = 0; at != std::string::npos;) {
+            const size_t next = path.find('/', at + 1);
+            names.insert(path.substr(at + 1, next == std::string::npos ? next : next - at - 1));
+            at = next;
+        }
+    }
+    for (const auto name : NamedValues()) CHECK_MESSAGE(names.contains(name), std::string(name));
 }
