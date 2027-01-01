@@ -1,5 +1,6 @@
 # Builds Boron and runs its tests on macOS, Windows and Linux: at every push to main or ci, and from the
-# "Run workflow" button in the Actions tab, for any branch that has this file.
+# "Run workflow" button in the Actions tab, for any branch that has this file. A push runs the normal tests. The button
+# has a checkbox for the long ones too: training robots, and setting up Boron's own Python.
 name: Build
 
 on:
@@ -7,6 +8,11 @@ on:
     branches: [main, ci]
     paths-ignore: ['**.md', 'docs/**']  # nothing to build
   workflow_dispatch:
+    inputs:
+      long_tests:
+        description: Also run the long tests (training, Python download)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,7 +27,7 @@ jobs:
       matrix:
         include:
           # The maintainer's own Mac, because GitHub often has none free. People work on it, so nothing is installed
-          # on it and no robot is trained. Never add a pull_request trigger: it would run code of strangers there.
+          # on it: its tests use the PyTorch it has. Never add a pull_request trigger: it would run code of strangers there.
           - { name: macOS, runner: self-hosted }
           - { name: Windows, runner: windows-latest, python: windows-x64 }
           - { name: Linux, runner: ubuntu-24.04, python: linux-x64 }
@@ -53,7 +59,7 @@ jobs:
       - name: Build
         run: cmake --build build ${{ runner.os == 'macOS' && '--parallel 8 -- -k' || '-- -k 0' }}
 
-      # The same packages that Boron sets up for a user, with the same installer. Without them the tests that train a robot are left out.
+      # The same packages that Boron sets up for a user, with the same installer. Without them every test that needs PyTorch is left out.
       - uses: actions/setup-python@v7
         if: runner.os != 'macOS'
         with:
@@ -70,6 +76,6 @@ jobs:
       - name: Test
         timeout-minutes: 30
         env:
-          BORON_TEST_DOWNLOAD: ${{ runner.os != 'macOS' && '1' || '' }}  # also sets up Boron's own Python for real, as a user would
-          BORON_TEST_NO_TRAINING: ${{ runner.os == 'macOS' && '1' || '' }}
+          BORON_TEST_DOWNLOAD: ${{ inputs.long_tests && '1' || '' }}  # also sets up Boron's own Python for real, as a user would
+          BORON_TEST_NO_TRAINING: ${{ !inputs.long_tests && '1' || '' }}
         run: ctest --test-dir build -R boron --verbose
