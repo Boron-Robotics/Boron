@@ -60,6 +60,7 @@ jobs:
         run: cmake --build build ${{ runner.os == 'macOS' && '--parallel 8 -- -k' || '-- -k 0' }}
 
       # The same packages that Boron sets up for a user, with the same installer. Without them every test that needs PyTorch is left out.
+      # Important: MacOS tests are exception. they're running on self-hosted runners. So in future if we wanna switch to cloud mac testing, we need to change this part!
       - uses: actions/setup-python@v7
         if: runner.os != 'macOS'
         with:
